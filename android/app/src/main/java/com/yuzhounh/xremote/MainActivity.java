@@ -5,6 +5,8 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Bitmap;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -25,6 +27,7 @@ import android.widget.Toast;
 import com.freerdp.freerdpcore.services.LibFreeRDP;
 import org.json.JSONObject;
 import java.io.InputStream;
+import java.util.ArrayList;
 
 public final class MainActivity extends Activity implements TunnelController.Listener {
     private XRemoteApp app;
@@ -56,13 +59,16 @@ public final class MainActivity extends Activity implements TunnelController.Lis
     private static final int IMPORT=410;
     private static final int IMPORT_CONTROL=411;
     private static final int PREVIEW_CAPTURE=412;
+    private static final int DESKTOP_CONNECT=413;
     private int previewNext=-1,previewCompleted,previewSkipped;
     private String previewFailures="";
     private ControlClient control;
     private String pendingControlDevice;
+    private DesktopCredentials.Retry pendingReconnect;
     private boolean deviceInfoRefreshing;
     private final int[] reachable=new int[Device.ALL.length];
     private record DeviceUsage(int remoteConnections, boolean local) {
+        boolean inUse() { return remoteConnections > 0 || local; }
         String text() {
             if (remoteConnections > 0) return L10n.text(R.string.ui_in_remote_use) + remoteConnections + ")";
             return L10n.text(local ? R.string.ui_in_local_use : R.string.ui_no_active_remote_connections);
@@ -72,9 +78,26 @@ public final class MainActivity extends Activity implements TunnelController.Lis
     private final boolean[] querying=new boolean[Device.ALL.length];
     private final android.os.Handler controlTimer=new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable pollControl=new Runnable(){public void run(){refreshUsage();controlTimer.postDelayed(this,10000);}};
+    private boolean resumed;
+    private int connectCheck = -1;
+    private int connectRequest;
+    private Network defaultNetwork;
+    private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback() {
+        @Override public void onAvailable(Network network) {
+            if (!resumed || network.equals(defaultNetwork)) return;
+            defaultNetwork = network;
+            app.tunnel.networkChanged();
+        }
+        @Override public void onLost(Network network) {
+            if (!resumed || !network.equals(defaultNetwork)) return;
+            defaultNetwork = null;
+            app.tunnel.networkChanged();
+        }
+    };
     @Override public void onCreate(Bundle state){
         super.onCreate(state);app=(XRemoteApp)getApplication();loadAliases();
-        control=new ControlClient(app.store);if(state!=null){pendingControlDevice=state.getString("pendingControlDevice");view=state.getInt("view");}
+        control=new ControlClient(app.store);if(state!=null){pendingControlDevice=state.getString("pendingControlDevice");view=state.getInt("view");
+            pendingReconnect=DesktopCredentials.Retry.fromResult(state.getParcelable("pendingReconnect",Intent.class));}
         buildOverview();
         Theme.applySystemBars(this);
         if(state!=null){previewNext=state.getInt("previewNext",-1);previewEnd=state.getInt("previewEnd",Device.ALL.length);previewCompleted=state.getInt("previewCompleted");previewSkipped=state.getInt("previewSkipped");previewFailures=state.getString("previewFailures","");int selected=state.getInt("selectedDevice",-1);if(selected>=0&&selected<Device.ALL.length)showDeviceDetails(selected);else if(state.getBoolean("menuVisible")){showMenu(state.getInt("menuScrollY"));if(state.getBoolean("helpVisible"))showHelp();}}
@@ -148,7 +171,27 @@ public final class MainActivity extends Activity implements TunnelController.Lis
         emptyBody.setText(configured?L10n.text(R.string.ui_no_matching_devices):L10n.text(R.string.ui_tap_the_button_at_the_bottom_right_and_import_the_netwo));title.setText(viewName());
     }
     private String version(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "";}}
-    @Override public void onResume(){super.onResume();Theme.applySystemBars(this);refreshDetails();refreshPreviews();app.ensureTunnel();app.tunnel.listen(this);app.tunnel.start();controlTimer.post(pollControl);applyFilter();}
+    @Override public void onResume() {
+        super.onResume();
+        resumed = true;
+        Theme.applySystemBars(this);
+        refreshDetails();
+        refreshPreviews();
+        app.ensureTunnel();
+        app.tunnel.listen(this);
+        ConnectivityManager connectivity = getSystemService(ConnectivityManager.class);
+        Network current = connectivity.getActiveNetwork();
+        if (!java.util.Objects.equals(defaultNetwork, current)) {
+            defaultNetwork = current;
+            app.tunnel.networkChanged();
+        } else {
+            app.tunnel.refresh();
+        }
+        connectivity.registerDefaultNetworkCallback(networkCallback, controlTimer);
+        controlTimer.post(pollControl);
+        applyFilter();
+        reconnectIfRequested();
+    }
     private void refreshPreviews(){
         for(int i=0;i<Device.ALL.length;i++){
             Bitmap image=DesktopPreview.load(this,Device.ALL[i]);
@@ -166,7 +209,32 @@ public final class MainActivity extends Activity implements TunnelController.Lis
     private String shortAccount(Device d,String user){String prefix=d.hostName()+"\\";return user.regionMatches(true,0,prefix,0,prefix.length())?user.substring(prefix.length()):user;}
     private String displayAccount(Device d){return shortAccount(d,account(d));}
     private void refreshDetails(){if(selectedDevice>=0){detailAccount.setText(displayAccount(Device.ALL[selectedDevice]));detailStatus.setText(status[selectedDevice].getText());detailStatus.setTextColor(status[selectedDevice].getCurrentTextColor());}}
-    private void connectIfReady(int index){if(reachable[index]==1)connectDevice(Device.ALL[index]);else Toast.makeText(this,L10n.text(R.string.ui_device_temporarily_unavailable_to_connect_wait_for_the),Toast.LENGTH_SHORT).show();}
+    private void connectIfReady(int index) {
+        connectIfReady(index, null);
+    }
+    private void connectIfReady(int index, DesktopCredentials.Retry retry) {
+        if (connectCheck == index) return;
+        connectCheck = index;
+        int request = ++connectRequest;
+        app.tunnel.checkForConnection(index, online -> {
+            if (!resumed || request != connectRequest || isFinishing()) return;
+            connectCheck = -1;
+            if (online) connectDevice(Device.ALL[index], retry);
+            else Toast.makeText(this, L10n.text(R.string.ui_device_temporarily_unavailable_to_connect_wait_for_the), Toast.LENGTH_SHORT).show();
+        });
+    }
+    private void reconnectIfRequested() {
+        if (!resumed || isFinishing() || pendingReconnect == null) return;
+        DesktopCredentials.Retry retry = pendingReconnect;
+        pendingReconnect = null;
+        for (int i = 0; i < Device.ALL.length; i++) {
+            Device device = Device.ALL[i];
+            if (device.protocol() == Device.Protocol.RDP && device.id().equals(retry.deviceId())) {
+                connectIfReady(i, retry);
+                return;
+            }
+        }
+    }
     private TextView infoRow(LinearLayout content,String label,String value){
         if(content.getChildCount()>0)content.addView(Ui.divider(this));
         TextView caption=Ui.text(this,label,12,Ui.muted(this),false);caption.setPadding(0,Ui.dp(this,12),0,Ui.dp(this,4));content.addView(caption);
@@ -177,12 +245,16 @@ public final class MainActivity extends Activity implements TunnelController.Lis
         selectedDevice=index;Device d=Device.ALL[index];
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);Ui.page(root);
         ImageButton back=Ui.iconButton(this,XIcon.BACK,Ui.ink(this),L10n.text(R.string.ui_back));back.setOnClickListener(v->showOverview());root.addView(Ui.header(this,L10n.text(R.string.ui_device_details_2),back),new LinearLayout.LayoutParams(-1,Ui.dp(this,60)));
-        ScrollView scroll=new ScrollView(this);LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(Ui.dp(this,16),Ui.dp(this,8),Ui.dp(this,16),Ui.dp(this,24));
+        ScrollView scroll=new ScrollView(this);scroll.setId(R.id.device_detail_scroll);LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(Ui.dp(this,16),Ui.dp(this,8),Ui.dp(this,16),Ui.dp(this,24));
         detailPreview=new ImageView(this);detailPreview.setBackground(Ui.background(Ui.tint(this),Ui.dp(this,16)));detailPreview.setClipToOutline(true);content.addView(detailPreview,new LinearLayout.LayoutParams(-1,Ui.dp(this,190)));
         detailPreviewLabel=Ui.text(this,"",12,Ui.muted(this),false);detailPreviewLabel.setPadding(0,Ui.dp(this,6),0,Ui.dp(this,18));content.addView(detailPreviewLabel);
         content.addView(Ui.text(this,d.name(),18,Ui.ink(this),true));detailStatus=Ui.text(this,"",14,Ui.muted(this),false);detailStatus.setPadding(0,Ui.dp(this,8),0,Ui.dp(this,16));content.addView(detailStatus);
         Button connect=Ui.primary(this,L10n.text(R.string.ui_connect_device));connect.setOnClickListener(v->connectIfReady(index));content.addView(connect,new LinearLayout.LayoutParams(-1,Ui.dp(this,48)));
-        Button sessions=Ui.button(this,L10n.text(R.string.ui_view_sign_in_and_connections));sessions.setOnClickListener(v->sessions(d));content.addView(sessions,new LinearLayout.LayoutParams(-1,Ui.dp(this,48)));
+        if (d.supportsSessionManagement()) {
+            Button sessions=Ui.button(this,L10n.text(R.string.ui_view_sign_in_and_connections));
+            sessions.setOnClickListener(v->sessions(d));
+            content.addView(sessions,new LinearLayout.LayoutParams(-1,Ui.dp(this,48)));
+        }
         TextView infoTitle=Ui.text(this,L10n.text(R.string.ui_device_information),15,Ui.ink(this),true);infoTitle.setPadding(0,Ui.dp(this,18),0,Ui.dp(this,12));content.addView(infoTitle);
         LinearLayout info=new LinearLayout(this);info.setOrientation(LinearLayout.VERTICAL);info.setPadding(0,0,0,Ui.dp(this,12));
         infoRow(info,L10n.text(R.string.ui_device_name),d.hostName().isEmpty()?L10n.text(R.string.ui_not_recorded):d.hostName());infoRow(info,L10n.text(R.string.ui_connection_address),d.ip()+":"+d.remotePort());
@@ -301,28 +373,89 @@ public final class MainActivity extends Activity implements TunnelController.Lis
         selectedDevice=-1;hardwareGeneration++;hardwareContent=null;storageContent=null;hardwareRefresh=null;detailStatus=null;detailAccount=null;detailPreview=null;detailPreviewLabel=null;setContentView(overview);applyFilter();refreshPreviews();
     }
     private void generatePreviews(int from,int to){
-        if(previewNext>=0)return;previewNext=from;previewEnd=to;previewCompleted=previewSkipped=0;previewFailures="";nextPreview();
+        if(previewNext>=0||!configurationReadyForDesktop())return;previewNext=from;previewEnd=to;previewCompleted=previewSkipped=0;previewFailures="";nextPreview();
     }
     private void nextPreview(){
         while(previewNext>=0&&previewNext<previewEnd){
-            Device d=Device.ALL[previewNext++];
+            int index = previewNext++;
+            Device d=Device.ALL[index];
+            if (usage[index] != null && usage[index].inUse()) {
+                previewSkipped++;
+                previewFailures += d.name() + L10n.text(R.string.ui_preview_kept_during_use) + "\n";
+                continue;
+            }
             try{String saved=app.store.get("credential."+d.id());if(saved!=null){JSONObject c=new JSONObject(saved);String user=c.getString("user").trim(),password=c.getString("password");if((d.protocol()==Device.Protocol.VNC||!user.isEmpty())&&!password.isEmpty()){
                 Toast.makeText(this,L10n.text(R.string.ui_generating_preview)+d.name()+L10n.text(R.string.ui_returning_stops_it),Toast.LENGTH_SHORT).show();
-                startActivityForResult(new Intent(this,d.protocol()==Device.Protocol.VNC?VncActivity.class:RdpActivity.class).putExtra("device",d.id()).putExtra("user",user).putExtra("password",password).putExtra("previewOnly",true),PREVIEW_CAPTURE);return;
+                launchDesktop(new Intent(this,d.protocol()==Device.Protocol.VNC?VncActivity.class:RdpActivity.class).putExtra("device",d.id()).putExtra("user",user).putExtra("password",password).putExtra("previewOnly",true),PREVIEW_CAPTURE);return;
             }}}catch(Exception ignored){}previewSkipped++;previewFailures+=d.name()+L10n.text(R.string.ui_no_saved_sign_in_credentials_n);
         }
-        previewNext=-1;refreshPreviews();Toast.makeText(this,L10n.text(R.string.ui_desktop_previews_updated)+previewCompleted+L10n.text(R.string.ui_devices)+(previewSkipped>0?", "+previewSkipped+L10n.text(R.string.ui_devices_need_manual_connection_confirmation):""),Toast.LENGTH_LONG).show();
-        if(previewSkipped>0)Ui.dialog(this).setTitle(L10n.text(R.string.ui_desktop_preview_update_result)).setMessage(L10n.text(R.string.ui_updated)+previewCompleted+L10n.text(R.string.ui_devices_n_n)+previewFailures+L10n.text(R.string.ui_nsave_credentials_under_account_and_password_or_connect)).setPositiveButton(L10n.text(R.string.ui_got_it),null).show();
+        previewNext=-1;refreshPreviews();Toast.makeText(this,L10n.text(R.string.ui_desktop_previews_updated)+previewCompleted+L10n.text(R.string.ui_devices)+(previewSkipped>0?", "+previewSkipped+L10n.text(R.string.ui_preview_devices_skipped):""),Toast.LENGTH_LONG).show();
+        if(previewSkipped>0)Ui.dialog(this).setTitle(L10n.text(R.string.ui_desktop_preview_update_result)).setMessage(L10n.text(R.string.ui_updated)+previewCompleted+L10n.text(R.string.ui_devices_n_n)+previewFailures).setPositiveButton(L10n.text(R.string.ui_got_it),null).show();
     }
-    @Override public void onPause(){controlTimer.removeCallbacks(pollControl);app.tunnel.listen(null);super.onPause();}
+    @Override public void onPause() {
+        resumed = false;
+        connectRequest++;
+        connectCheck = -1;
+        getSystemService(ConnectivityManager.class).unregisterNetworkCallback(networkCallback);
+        controlTimer.removeCallbacks(pollControl);
+        app.tunnel.listen(null);
+        super.onPause();
+    }
     @Override public void changed(String message,int[] states){
         network.setText(message.startsWith("Devices reachable ")
                 ? L10n.text(R.string.ui_devices_reachable)+message.substring("Devices reachable ".length()) : message);
         for(int i=0;i<states.length;i++){reachable[i]=states[i];if(states[i]!=1)usage[i]=null;renderUsage(i);}
         applyFilter();refreshUsage();
     }
-    private void renderUsage(int i){String protocol=Device.ALL[i].protocol().name();status[i].setText(reachable[i]==1?"● "+protocol+L10n.text(R.string.ui_reachable_n)+(usage[i]==null?L10n.text(R.string.ui_usage_state_unknown):usage[i].text()):reachable[i]==-1?"● "+protocol+L10n.text(R.string.ui_temporarily_unreachable_n)+(usage[i]==null?L10n.text(R.string.ui_usage_state_unknown):usage[i].text()):reachable[i]==2?L10n.text(R.string.ui_checking):L10n.text(R.string.ui_waiting_for_network_connection));status[i].setTextColor(reachable[i]==1?Ui.ok(this):Ui.muted(this));deviceCards[i].setContentDescription(Device.ALL[i].name()+", "+status[i].getText()+(reachable[i]==1?L10n.text(R.string.ui_tap_to_connect):L10n.text(R.string.ui_temporarily_unavailable_to_connect)));if(selectedDevice==i)refreshDetails();}
-    private void refreshUsage(){for(int i=0;i<Device.ALL.length;i++){if((reachable[i]!=1&&reachable[i]!=-1)||querying[i])continue;final int n=i;querying[i]=true;control.status(Device.ALL[i],(data,error)->{querying[n]=false;usage[n]=null;if(data!=null)try{org.json.JSONArray rows=data.getJSONArray("sessions");int active=0;boolean local=false;for(int j=0;j<rows.length();j++){JSONObject s=rows.getJSONObject(j).getJSONObject("session");if(s.optBoolean("isRemoteActive"))active++;if(s.optInt("protocol")==0&&s.optInt("state")==0&&!s.isNull("locked")&&!s.getBoolean("locked"))local=true;}usage[n]=new DeviceUsage(active,local);}catch(Exception ignored){}renderUsage(n);});}}
+    @Override public void configurationResult(int message) {
+        Toast.makeText(this, L10n.text(message), Toast.LENGTH_LONG).show();
+    }
+    private void renderUsage(int i) {
+        Device device = Device.ALL[i];
+        int state = reachable[i];
+        String text;
+        if (state == 1 || state == -1) {
+            text = "● " + device.protocol().name() + L10n.text(state == 1
+                ? R.string.ui_reachable_n : R.string.ui_temporarily_unreachable_n);
+            if (device.supportsSessionManagement())
+                text += usage[i] == null ? L10n.text(R.string.ui_usage_state_unknown) : usage[i].text();
+            else text = text.stripTrailing();
+        } else {
+            text = L10n.text(state == 2 ? R.string.ui_checking : R.string.ui_waiting_for_network_connection);
+        }
+        status[i].setText(text);
+        status[i].setTextColor(state == 1 ? Ui.ok(this) : Ui.muted(this));
+        deviceCards[i].setContentDescription(device.name() + ", " + text + L10n.text(state == 1
+            ? R.string.ui_tap_to_connect : R.string.ui_temporarily_unavailable_to_connect));
+        if (selectedDevice == i) refreshDetails();
+    }
+    private void refreshUsage() {
+        for (int i = 0; i < Device.ALL.length; i++) {
+            Device device = Device.ALL[i];
+            if (!device.supportsSessionManagement() || (reachable[i] != 1 && reachable[i] != -1) || querying[i]) continue;
+            int index = i;
+            querying[index] = true;
+            control.pollStatus(device, (data, error) -> {
+                querying[index] = false;
+                usage[index] = null;
+                if (data != null) {
+                    try {
+                        var rows = data.getJSONArray("sessions");
+                        int active = 0;
+                        boolean local = false;
+                        for (int j = 0; j < rows.length(); j++) {
+                            JSONObject session = rows.getJSONObject(j).getJSONObject("session");
+                            if (session.optBoolean("isRemoteActive")) active++;
+                            if (session.optInt("protocol") == 0 && session.optInt("state") == 0
+                                && !session.isNull("locked") && !session.getBoolean("locked")) local = true;
+                        }
+                        usage[index] = new DeviceUsage(active, local);
+                    } catch (Exception ignored) {}
+                }
+                renderUsage(index);
+            });
+        }
+    }
     private void sessions(Device d){
         LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);list.setPadding(Ui.dp(this,20),Ui.dp(this,4),Ui.dp(this,20),0);
         ScrollView scroll=new ScrollView(this);scroll.addView(list);
@@ -360,48 +493,91 @@ public final class MainActivity extends Activity implements TunnelController.Lis
             }catch(Exception e){list.removeAllViews();list.addView(Ui.text(this,L10n.text(R.string.ui_sign_in_and_connection_information_unavailable_please_r),14,Ui.muted(this),false));}
         });
     }
-    @Override public void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putString("pendingControlDevice",pendingControlDevice);out.putInt("selectedDevice",selectedDevice);out.putInt("previewNext",previewNext);out.putInt("previewEnd",previewEnd);out.putInt("view",view);out.putInt("previewCompleted",previewCompleted);out.putInt("previewSkipped",previewSkipped);out.putString("previewFailures",previewFailures);out.putBoolean("menuVisible",menuScroll!=null);out.putInt("menuScrollY",menuScrollY);out.putBoolean("helpVisible",helpVisible);}
-        @Override public void onConfigurationChanged(android.content.res.Configuration newConfig){
+    @Override public void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putString("pendingControlDevice",pendingControlDevice);out.putInt("selectedDevice",selectedDevice);out.putInt("previewNext",previewNext);out.putInt("previewEnd",previewEnd);out.putInt("view",view);out.putInt("previewCompleted",previewCompleted);out.putInt("previewSkipped",previewSkipped);out.putString("previewFailures",previewFailures);out.putBoolean("menuVisible",menuScroll!=null);out.putInt("menuScrollY",menuScrollY);out.putBoolean("helpVisible",helpVisible);
+        if(pendingReconnect!=null)out.putParcelable("pendingReconnect",pendingReconnect.toResult());}
+    @Override public void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        if("system".equals(Theme.getMode())){
-            Theme.applySystemBars(this);
-            if(headerAnim!=null)headerAnim.cancel();
-            buildOverview();
-            for(int i=0;i<Device.ALL.length;i++)renderUsage(i);
-            if(menuScroll!=null)showMenu(menuScrollY);
-        }
+        Theme.applySystemBars(this);
     }
     @Override public void onDestroy(){controlTimer.removeCallbacksAndMessages(null);if(control!=null)control.close();super.onDestroy();}
-    private void connectDevice(Device d){
-        try{
-            String saved=app.store.get("credential."+d.id());
-            if(saved!=null){
-                JSONObject c=new JSONObject(saved);String u=c.getString("user").trim(),p=c.getString("password");
-                if((d.protocol()==Device.Protocol.VNC||!u.isEmpty())&&!p.isEmpty()){openDesktop(d,u,p);return;}
+    private void connectDevice(Device d, DesktopCredentials.Retry retry) {
+        try {
+            DesktopCredentials saved = retry == null || retry.remember() ? DesktopCredentials.load(app.store, d) : null;
+            if (saved != null && (d.protocol() == Device.Protocol.VNC || !saved.user().isBlank()) && !saved.password().isEmpty()
+                && (retry == null || saved.user().trim().equals(retry.user().trim()))) {
+                openDesktop(d, new DesktopCredentials(saved.user().trim(), saved.password(), DesktopCredentials.SavePolicy.KEEP));
+                return;
             }
-        }catch(Exception ignored){ }
-        credentials(d,true);
+        } catch (Exception ignored) {}
+        credentials(d, true, retry);
     }
-    private void openDesktop(Device d,String user,String password){
-        startActivity(new Intent(this,d.protocol()==Device.Protocol.VNC?VncActivity.class:RdpActivity.class).putExtra("device",d.id()).putExtra("user",user).putExtra("password",password));
+    private void openDesktop(Device d, DesktopCredentials credentials) {
+        var intent = new Intent(this, d.protocol() == Device.Protocol.VNC ? VncActivity.class : RdpActivity.class)
+            .putExtra("device", d.id());
+        launchDesktop(credentials.putInto(intent), DESKTOP_CONNECT);
     }
-    private void credentials(Device d,boolean connectAfter){
+    private void launchDesktop(Intent intent, int request) {
+        app.desktopLaunchPending(true);
+        try { startActivityForResult(intent, request); }
+        catch (RuntimeException error) {
+            app.desktopLaunchPending(false);
+            throw error;
+        }
+    }
+    private boolean configurationReadyForDesktop() {
+        if (!app.tunnel.isSwitchingConfiguration()) return true;
+        Toast.makeText(this,L10n.text(R.string.ui_applying_network_configuration),Toast.LENGTH_SHORT).show();
+        return false;
+    }
+    private void credentials(Device d, boolean connectAfter) {
+        credentials(d, connectAfter, null);
+    }
+    private void credentials(Device d, boolean connectAfter, DesktopCredentials.Retry retry) {
         LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(Ui.dp(this,22),Ui.dp(this,8),Ui.dp(this,22),0);
         EditText user=new EditText(this);user.setHint(L10n.text(R.string.ui_sign_in_username));user.setSingleLine(true);user.setText(d.user());user.setTextColor(Ui.ink(this));user.setHintTextColor(Ui.muted(this));user.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);form.addView(user);
         EditText password=new EditText(this);password.setHint(L10n.text(R.string.ui_sign_in_password));password.setSingleLine(true);password.setTextColor(Ui.ink(this));password.setHintTextColor(Ui.muted(this));password.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);form.addView(password);
         if(d.protocol()==Device.Protocol.VNC){user.setVisibility(View.GONE);password.setHint(L10n.text(R.string.ui_mac_screen_sharing_vnc_password));}
         CheckBox remember=new CheckBox(this);remember.setText(L10n.text(R.string.ui_remember_password_saved_on_this_phone_only));remember.setTextColor(Ui.ink(this));remember.setChecked(!connectAfter);form.addView(remember);
-        try{String saved=app.store.get("credential."+d.id());if(saved!=null){JSONObject c=new JSONObject(saved);user.setText(c.getString("user"));password.setText(c.getString("password"));remember.setChecked(true);}}catch(Exception e){Toast.makeText(this,L10n.text(R.string.ui_saved_credentials_are_unavailable_please_re_enter),Toast.LENGTH_SHORT).show();}
+        if (retry != null) {
+            user.setText(retry.user());
+            remember.setChecked(retry.remember());
+        } else {
+            try {
+                DesktopCredentials saved = DesktopCredentials.load(app.store, d);
+                if (saved != null) {
+                    user.setText(saved.user());
+                    password.setText(saved.password());
+                    remember.setChecked(true);
+                }
+            } catch (Exception e) {
+                Toast.makeText(this, L10n.text(R.string.ui_saved_credentials_are_unavailable_please_re_enter), Toast.LENGTH_SHORT).show();
+            }
+        }
         AlertDialog.Builder builder=Ui.dialog(this).setTitle(d.name()).setView(form).setNegativeButton(L10n.text(R.string.ui_cancel),null).setPositiveButton(connectAfter?L10n.text(R.string.ui_connect):L10n.text(R.string.ui_save),null);
         if(!connectAfter)builder.setNeutralButton(L10n.text(R.string.ui_clear_saved_credentials),(x,n)->{app.store.remove("credential."+d.id());refreshDetails();Toast.makeText(this,L10n.text(R.string.ui_cleared_re_enter_on_the_next_connection),Toast.LENGTH_SHORT).show();});
         AlertDialog dialog=builder.create();
         dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b->{
             String u=user.getText().toString().trim(),p=password.getText().toString();
             if((connectAfter||remember.isChecked())&&((d.protocol()==Device.Protocol.RDP&&u.isEmpty())||p.isEmpty())){password.setError(d.protocol()==Device.Protocol.VNC?L10n.text(R.string.ui_enter_the_screen_sharing_vnc_password):L10n.text(R.string.ui_enter_this_computer_s_account_and_sign_in_password));return;}
-            try{if(remember.isChecked())app.store.put("credential."+d.id(),new JSONObject().put("user",u).put("password",p).toString());else app.store.remove("credential."+d.id());}
-            catch(Exception e){Toast.makeText(this,connectAfter?L10n.text(R.string.ui_the_password_could_not_be_saved_but_this_connection_can):L10n.text(R.string.ui_the_password_could_not_be_saved_please_retry),Toast.LENGTH_SHORT).show();if(!connectAfter)return;}
-            refreshDetails();dialog.dismiss();if(connectAfter)openDesktop(d,u,p);else Toast.makeText(this,L10n.text(R.string.ui_account_settings_saved),Toast.LENGTH_SHORT).show();
-        }));dialog.show();
+            if (connectAfter) {
+                if (!configurationReadyForDesktop()) return;
+                var policy = remember.isChecked() ? DesktopCredentials.SavePolicy.REMEMBER : DesktopCredentials.SavePolicy.FORGET;
+                dialog.dismiss();
+                openDesktop(d, new DesktopCredentials(u, p, policy));
+                return;
+            }
+            try {
+                DesktopCredentials.updateSaved(app.store, d, u, p, remember.isChecked());
+            } catch (Exception e) {
+                Toast.makeText(this, L10n.text(R.string.ui_the_password_could_not_be_saved_please_retry), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            refreshDetails();
+            dialog.dismiss();
+            Toast.makeText(this, L10n.text(R.string.ui_account_settings_saved), Toast.LENGTH_SHORT).show();
+        }));
+        dialog.show();
+        if (retry != null) password.requestFocus();
     }
     private record DeviceInfoResult(int status,String message){}
     private void refreshDeviceInfos(Device[] devices){
@@ -513,17 +689,21 @@ public final class MainActivity extends Activity implements TunnelController.Lis
         content.addView(row,new LinearLayout.LayoutParams(-1,-2));
         return row;
     }
-    private void deviceMenu(Device d,View anchor){
-        Ui.dialog(this).setTitle(d.name()).setItems(new String[]{L10n.text(R.string.ui_sign_in_and_connections),L10n.text(R.string.ui_account_and_password),L10n.text(R.string.ui_rename),L10n.text(R.string.ui_refresh_device_information),L10n.text(R.string.ui_update_desktop_thumbnail),L10n.text(R.string.ui_import_management_pairing)},(x,n)->{
-            switch(n){
-                case 0:sessions(d);break;
-                case 1:credentials(d,false);break;
-                case 2:renameDevice(d);break;
-                case 3:refreshDeviceInfos(new Device[]{d});break;
-                case 4:generatePreviews(deviceIndex(d),deviceIndex(d)+1);break;
-                case 5:pendingControlDevice=d.id();app.externalPicker(true);startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE),IMPORT_CONTROL);break;
-            }
-        }).show();
+    private void deviceMenu(Device d, View anchor) {
+        record Option(int label, Runnable action) {}
+        var options = new ArrayList<Option>();
+        if (d.supportsSessionManagement()) options.add(new Option(R.string.ui_sign_in_and_connections, () -> sessions(d)));
+        options.add(new Option(R.string.ui_account_and_password, () -> credentials(d, false)));
+        options.add(new Option(R.string.ui_rename, () -> renameDevice(d)));
+        options.add(new Option(R.string.ui_refresh_device_information, () -> refreshDeviceInfos(new Device[]{d})));
+        options.add(new Option(R.string.ui_update_desktop_thumbnail, () -> generatePreviews(deviceIndex(d), deviceIndex(d) + 1)));
+        options.add(new Option(R.string.ui_import_management_pairing, () -> {
+            pendingControlDevice = d.id();
+            app.externalPicker(true);
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE), IMPORT_CONTROL);
+        }));
+        String[] labels = options.stream().map(option -> L10n.text(option.label())).toArray(String[]::new);
+        Ui.dialog(this).setTitle(d.name()).setItems(labels, (dialog, choice) -> options.get(choice).action().run()).show();
     }
     private void loadAliases(){android.content.SharedPreferences p=getSharedPreferences("device_names",MODE_PRIVATE);Device.ALIASES.clear();for(Device d:Device.ALL){String v=p.getString(d.id(),"");if(!v.isEmpty())Device.ALIASES.put(d.id(),v);}}
     private void renameDevice(Device d){
@@ -534,7 +714,7 @@ public final class MainActivity extends Activity implements TunnelController.Lis
             if(value.isEmpty())e.remove(d.id());else e.putString(d.id(),value);e.apply();loadAliases();recreate();
         }).show();
     }
-    private void importConfig(){app.externalPicker(true);Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(picker,IMPORT);}
+    private void importConfig(){if(app.tunnel.isSwitchingConfiguration()){Toast.makeText(this,L10n.text(R.string.ui_applying_network_configuration),Toast.LENGTH_SHORT).show();return;}app.externalPicker(true);Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(picker,IMPORT);}
     private void pickGrace(){Ui.dialog(this).setTitle(L10n.text(R.string.ui_keep_connection_after_leaving_the_app)).setItems(new String[]{L10n.text(R.string.ui_1_minutes),L10n.text(R.string.ui_2_minutes),L10n.text(R.string.ui_5_minutes)},(x,n)->{app.graceSeconds(new int[]{60,120,300}[n]);showMenu();}).show();}
     private void showHelp(){
         helpVisible=true;armBack(true);
@@ -563,6 +743,24 @@ public final class MainActivity extends Activity implements TunnelController.Lis
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if (request == DESKTOP_CONNECT || request == PREVIEW_CAPTURE) app.desktopLaunchPending(false);
+        if (request == DESKTOP_CONNECT) {
+            if (result == DesktopCredentials.RECONNECT_RESULT) {
+                pendingReconnect = DesktopCredentials.Retry.fromResult(data);
+                reconnectIfRequested();
+                return;
+            }
+            DesktopCredentials.Retry retry = result == DesktopCredentials.RETRY_RESULT
+                ? DesktopCredentials.Retry.fromResult(data) : null;
+            if (retry != null) {
+                for (Device device : Device.ALL)
+                    if (device.id().equals(retry.deviceId())) {
+                        credentials(device, true, retry);
+                        break;
+                    }
+            }
+            return;
+        }
         if(request==PREVIEW_CAPTURE){if(result==RESULT_CANCELED){previewNext=-1;refreshPreviews();Toast.makeText(this,L10n.text(R.string.ui_preview_update_stopped),Toast.LENGTH_SHORT).show();return;}if(result==RESULT_OK)previewCompleted++;else{previewSkipped++;if(previewNext>0&&previewNext<=Device.ALL.length)previewFailures+=Device.ALL[previewNext-1].name()+": "+(data==null?L10n.text(R.string.ui_connection_not_completed):data.getStringExtra("previewError"))+"\n";}nextPreview();return;}
         if(request!=IMPORT&&request!=IMPORT_CONTROL)return;app.externalPicker(false);app.ensureTunnel();
         if(request==IMPORT_CONTROL){
@@ -574,13 +772,16 @@ public final class MainActivity extends Activity implements TunnelController.Lis
         }
         if(result==RESULT_OK&&data!=null&&data.getData()!=null){
             try(InputStream in=getContentResolver().openInputStream(data.getData())){
-                app.tunnel.importConfig(in);Toast.makeText(this,L10n.text(R.string.ui_network_configuration_imported),Toast.LENGTH_SHORT).show();
+                app.tunnel.importConfig(in);
+                if (app.hasDesktopActivity())
+                    Toast.makeText(this,L10n.text(R.string.ui_network_configuration_pending),Toast.LENGTH_LONG).show();
+                app.applyPendingConfigurationIfIdle();
                 if(checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
                     requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},710);
             }
             catch(Exception e){Ui.dialog(this).setTitle(L10n.text(R.string.ui_configuration_not_imported)).setMessage(L10n.text(R.string.ui_select_the_one_prepared_for_this_phone_xremote_configur)).setPositiveButton(L10n.text(R.string.ui_got_it),null).show();}
         }
-        app.tunnel.listen(this);app.tunnel.start();applyFilter();
+        applyFilter();
     }
 }
 

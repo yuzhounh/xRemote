@@ -11,7 +11,7 @@ using System.Windows.Input;
 namespace _1RM.View.ServerView.Tree
 {
     /// <summary>
-    /// ServerTreeView.xaml 的交互逻辑
+    /// ServerTreeView.xaml interaction logic
     /// </summary>
     public partial class ServerTreeView : ServerViewBase
     {

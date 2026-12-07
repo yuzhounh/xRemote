@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <OutputType Condition="'$(Configuration)'=='Debug'">Exe</OutputType>
@@ -58,7 +58,7 @@
         <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.19041.0" />
         <!-- 
 		<PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.19041.0" />
-		二选一
+		choose one of two
 		<Reference Include="System.Runtime.WindowsRuntime">
 			<HintPath>C:\Program Files (x86)\Reference Assemblies\Microsoft\Framework\.NETCore\v4.5\System.Runtime.WindowsRuntime.dll</HintPath>
 		</Reference>
@@ -96,9 +96,15 @@
         <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
         <Authors>Shawn Veck</Authors>
         <Product>xRemote</Product>
+        <AssemblyTitle>xRemote</AssemblyTitle>
         <Description>xRemote, based on 1Remote $(UpstreamVersion).</Description>
         <Copyright>1remote.github.io</Copyright>
+        <XRemoteBuildDateUtc Condition="'$(XRemoteBuildDateUtc)' == ''">$([System.DateTime]::UtcNow.ToString('O').Substring(0, 10))</XRemoteBuildDateUtc>
     </PropertyGroup>
+
+    <ItemGroup>
+        <AssemblyMetadata Include="XRemoteBuildDateUtc" Value="$(XRemoteBuildDateUtc)" />
+    </ItemGroup>
 
     <!--<ItemGroup>
 		<None Update="x64\SQLite.Interop.dll">
@@ -177,7 +183,6 @@
 
     <ItemGroup>
         <PackageReference Include="1Remote.Security" Version="1.1.0" />
-        <PackageReference Include="1Remote.VncSharpCore" Version="1.2.1" />
         <PackageReference Include="AvalonEdit" Version="6.3.0.90" />
         <PackageReference Include="Dapper" Version="2.1.66" />
         <PackageReference Include="FluentFTP" Version="51.0.0" />
@@ -203,6 +208,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Dragablz\Dragablz\Dragablz.csproj" />
+        <ProjectReference Include="..\VncSharpCore\VncSharpCore\VncSharpCore.csproj" AdditionalProperties="GeneratePackageOnBuild=false" />
         <ProjectReference Include="..\Shawn.Utils\Shawn.Utils.WpfResources\Shawn.Utils.WpfResources.csproj" />
         <ProjectReference Include="..\Shawn.Utils\Shawn.Utils.Wpf\Shawn.Utils.Wpf.csproj" />
         <ProjectReference Include="..\Shawn.Utils\Shawn.Utils\Shawn.Utils.csproj" />
@@ -228,6 +234,12 @@
         <Resource Include="Resources\Icons\000_Device\001_Server_Yellow.png" />
         <Resource Include="Resources\Icons\000_Device\002_Server_Green.png" />
         <Resource Include="Resources\Icons\000_Device\003_Server_Purple.png" />
+        <Resource Include="Resources\Icons\000_Device\004_Laptop.png" />
+        <Resource Include="Resources\Icons\000_Device\005_Laptop_Coral.png" />
+        <Resource Include="Resources\Icons\000_Device\006_Laptop_Amber.png" />
+        <Resource Include="Resources\Icons\000_Device\007_Laptop_Teal.png" />
+        <Resource Include="Resources\Icons\000_Device\008_Laptop_Purple.png" />
+        <Resource Include="Resources\Icons\000_Device\009_OfficePC_Teal.png" />
         <Resource Include="Resources\Icons\000_OS\000_Win10_1.png" />
         <Resource Include="Resources\Icons\000_OS\000_Win11_0.png" />
         <Resource Include="Resources\Icons\000_OS\000_Win11_1.png" />

@@ -421,7 +421,7 @@ namespace _1RM.Utils.RdpFile
             }
 
             // if `selectedmonitors` is set, then force set the `screen mode id` to 2 and `use multimon:i:` to 1
-            // 若设置了 `selectedmonitors`，则强制打开多显示器模式和全屏模式
+            // If `selectedmonitors`, force multi-monitor mode and full-screen mode
             if (settings.ContainsKey("selectedmonitors:i:") && settings["selectedmonitors:i:"].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Length > 1)
             {
                 if (settings.ContainsKey("screen mode id:i:") == false)

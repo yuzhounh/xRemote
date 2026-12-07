@@ -23,12 +23,12 @@ public static class MaskLayerController
 
         if (assignLayerContainer != null)
         {
-            // 指定容器上显示 mask
+            // show on the specified container mask
             assignLayerContainer.ShowOrHideMask(id, layer);
         }
         else
         {
-            // 所有容器上显示 mask
+            // show on all containers mask
             ShowMaskInvoke?.Invoke(id, layer);
         }
         return id;
@@ -38,7 +38,7 @@ public static class MaskLayerController
     {
         if (layerContainer != null)
         {
-            // 关闭指定容器的 mask
+            // Close the mask
             if (layerContainer.TopLevelViewModel?.IsNeedRemoval(layerId ?? DateTimeOffset.Now.ToUnixTimeMilliseconds()) == true)
             {
                 layerContainer.TopLevelViewModel = null;
@@ -46,7 +46,7 @@ public static class MaskLayerController
         }
         else
         {
-            // 关闭所有容器的 mask
+            // Close the mask
             ShowMaskInvoke?.Invoke(layerId ?? DateTimeOffset.Now.ToUnixTimeMilliseconds(), null);
         }
     }

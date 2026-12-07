@@ -37,6 +37,15 @@ final class SecureStore {
         c.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, Base64.decode(parts[0], Base64.NO_WRAP)));
         return new String(c.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)), StandardCharsets.UTF_8);
     }
+    synchronized void move(String from, String to) {
+        String value = prefs.getString(from, null);
+        if (value == null) throw new IllegalStateException("Pending configuration is missing");
+        String previous = prefs.getString(to, null);
+        if (!prefs.edit().putString(to, value).remove(from).commit()) {
+            prefs.edit().putString(to, previous).putString(from, value).commit();
+            throw new IllegalStateException("Save failed");
+        }
+    }
     synchronized void remove(String name) { prefs.edit().remove(name).commit(); }
 }
 

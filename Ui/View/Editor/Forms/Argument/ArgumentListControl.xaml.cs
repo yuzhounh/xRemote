@@ -6,7 +6,7 @@ using _1RM.Model.Protocol.Base;
 namespace _1RM.View.Editor.Forms.Argument
 {
     /// <summary>
-    /// ArgumentListControl.xaml 的交互逻辑
+    /// ArgumentListControl.xaml interaction logic
     /// </summary>
     public partial class ArgumentListControl : UserControl
     {

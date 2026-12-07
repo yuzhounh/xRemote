@@ -140,7 +140,7 @@ namespace _1RM.View.Settings.Launcher
         };
 
 
-        #region IValueConverter 成员  
+        #region IValueConverter members
         public object Convert(object? value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
         {
             if (value is not _1RM.Service.HotkeyModifierKeys mk || HotkeyModifierKeys.ContainsKey(mk) == false)

@@ -1,9 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
 using _1RM.Model.ProtocolRunner;
 using _1RM.Model.ProtocolRunner.Default;
@@ -82,7 +84,7 @@ namespace _1RM.Model.Protocol.Base
         }
 
         /// <summary>
-        /// 会话的ID
+        /// of the sessionID
         /// </summary>
         [JsonIgnore]
         public string SessionId { get; private set; } = "";
@@ -114,7 +116,7 @@ namespace _1RM.Model.Protocol.Base
             }
             set
             {
-                // bulk edit 时可能会传入 null
+                // bulk edit may pass in null
                 // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
                 if (value == null)
                     SetAndNotifyIfChanged(ref _tags, new List<string>());
@@ -160,6 +162,15 @@ namespace _1RM.Model.Protocol.Base
         {
             get
             {
+                try
+                {
+                    var deviceIcon = Resources.Icons.DeviceIconAppearance.Get(_iconBase64, DisplayName);
+                    if (deviceIcon != null) return deviceIcon;
+                }
+                catch (Exception)
+                {
+                    // Optional appearance resources must never prevent a connection from opening.
+                }
                 if (_iconCache != null)
                     return _iconCache;
                 try
@@ -367,11 +378,9 @@ namespace _1RM.Model.Protocol.Base
                             MessageBoxHelper.Info($"We will run: '{CommandBeforeConnected}'");
                     }
 
-                    exitCode = WinCmdRunner.RunFile(tuple.Item1, arguments: tuple.Item2, isAsync: false,
-                        isHideWindow: HideCommandBeforeConnectedWindow && isTestRun != true,
-                        workingDirectory: tuple.Item3,
-                        useShellExcute: tuple.Item4,
-                        envVariables: GetEnvironmentVariablesForScript());
+                    using var process = StartBeforeConnectScript(tuple, isTestRun);
+                    process.WaitForExit();
+                    exitCode = process.ExitCode;
 
                     if (isTestRun)
                     {
@@ -387,6 +396,28 @@ namespace _1RM.Model.Protocol.Base
             }
             return exitCode;
         }
+
+        internal async Task<int> RunWorkspaceBeforeConnectScriptAsync()
+        {
+            try
+            {
+                using var process = StartBeforeConnectScript(WinCmdRunner.DisassembleOneLineScriptCmd(CommandBeforeConnected), false);
+                await process.WaitForExitAsync().ConfigureAwait(false);
+                return process.ExitCode;
+            }
+            catch (Exception e)
+            {
+                SimpleLogHelper.Error(e);
+                return 1;
+            }
+        }
+
+        private Process StartBeforeConnectScript(Tuple<string, string, DirectoryInfo?, bool> script, bool isTestRun) =>
+            WinCmdRunner.StartFile(script.Item1, arguments: script.Item2,
+                isHideWindow: HideCommandBeforeConnectedWindow && !isTestRun,
+                workingDirectory: script.Item3,
+                useShellExcute: script.Item4,
+                envVariables: GetEnvironmentVariablesForScript());
 
         public void RunScriptAfterDisconnected(bool isTestRun = false)
         {

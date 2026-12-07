@@ -55,7 +55,7 @@ namespace _1RM.View.ServerView
         {
             HeaderTags = new BindableCollection<Tag>(AppData.TagList.OrderBy(x => x.CustomOrder).ThenBy(x => x.Name)); // Show all tags in header. The view will decide to show pinned tags only.
 
-            // 当修改了tags后，将无效的tag筛选器移除。
+            // after modifyingtags, remove invalidtag filters removed.
             var needRemove = new List<string>();
             var filters = TagFilters.ToList();
             foreach (var filter in filters)
@@ -126,7 +126,7 @@ namespace _1RM.View.ServerView
         #region Tag filter control
 
         /// <summary>
-        /// 控制 tag 选择器，新增或删除 tag 过滤器。
+        /// Control tag selector to add or remove tag  filters.
         /// </summary>
         /// <param name="o"></param>
         /// <param name="action"></param>

@@ -260,7 +260,7 @@ namespace _1RM.Utils.PuTTY.Model
             Set(EnumConfigKey.CJKAmbigWide, 0x00000000);
             Set(EnumConfigKey.UTF8Override, 0x00000001);
             Set(EnumConfigKey.CapsLockCyr, 0x00000000);
-            Set(EnumConfigKey.ScrollBar, 0x00000001); // ScrollBar在kitty终端中的作用是启用或禁用滚动条
+            Set(EnumConfigKey.ScrollBar, 0x00000001); // ScrollBarinkitty's role in the terminal is to enable or disable the scrollbar
             Set(EnumConfigKey.ScrollBarFullScreen, 0x00000001);
             Set(EnumConfigKey.ScrollOnKey, 0x00000000);
             Set(EnumConfigKey.ScrollOnDisp, 0x00000f001);

@@ -21,9 +21,12 @@ namespace Dragablz
             new Dictionary<DragablzItem, double>();
         private readonly Dictionary<DragablzItem, Storyboard> _activeStoryboards =
             new Dictionary<DragablzItem, Storyboard>();
+        private DragablzItem? _dragItem;
+        private int _dragSlot;
         private int _incomingSlot = -1;
         private double _incomingWidth;
         private bool _animateIncoming;
+        private const double ReorderHysteresis = 4.0;
         private const double TabAnimationMilliseconds = 200;
 
         protected StackOrganiser(Orientation orientation, double itemOffset = 0)
@@ -119,10 +122,16 @@ namespace Dragablz
         private void OrganiseInternal(DragablzItemsControl requestor, Size measureBounds,
             IEnumerable<DragablzItem> items)
         {
+            var orderedItems = items.ToList();
+            if (_dragItem != null && _dragItem.IsDragging && orderedItems.Contains(_dragItem))
+            {
+                OrganiseOnDrag(requestor, measureBounds, orderedItems.Except(new[] { _dragItem }), _dragItem);
+                return;
+            }
             var currentCoord = 0.0;
             var z = int.MaxValue;
             var logicalIndex = 0;
-            foreach (var newItem in items)
+            foreach (var newItem in orderedItems)
             {
                 if (logicalIndex == _incomingSlot)
                     currentCoord += _incomingWidth;
@@ -160,7 +169,28 @@ namespace Dragablz
             if (dragItem == null) throw new ArgumentNullException("dragItem");
 
             _siblingItemLocationOnDragStart = siblingItems.Select(GetLocationInfo).ToDictionary(loc => loc.Item);
+            _dragItem = dragItem;
+            _dragSlot = _siblingItemLocationOnDragStart.Values.Count(loc => loc.Start < _getLocation(dragItem));
             StopAnimation(dragItem);
+        }
+
+        private List<DragablzItem> DragOrder(DragablzItemsControl requestor,
+            IEnumerable<DragablzItem> siblings, DragablzItem dragItem)
+        {
+            var ordered = siblings.OrderBy(item => _siblingItemLocationOnDragStart.TryGetValue(item, out var original)
+                ? original.Start : GetLocationInfo(item).Start).ToList();
+            var positions = new List<double> { 0.0 };
+            foreach (var item in ordered)
+                positions.Add(positions.Last() + _getDesiredSize(item) + _itemOffset);
+            var minimum = Math.Min(requestor.FixedItemCount, ordered.Count);
+            _dragSlot = Math.Max(minimum, Math.Min(_dragSlot, ordered.Count));
+            var location = _getLocation(dragItem);
+            var candidate = Enumerable.Range(minimum, ordered.Count - minimum + 1)
+                .OrderBy(index => Math.Abs(positions[index] - location)).First();
+            if (Math.Abs(positions[candidate] - location) + ReorderHysteresis < Math.Abs(positions[_dragSlot] - location))
+                _dragSlot = candidate;
+            ordered.Insert(_dragSlot, dragItem);
+            return ordered;
         }
 
         public virtual void OrganiseOnDrag(DragablzItemsControl requestor, Size measureBounds,
@@ -169,22 +199,18 @@ namespace Dragablz
             if (siblingItems == null) throw new ArgumentNullException("siblingItems");
             if (dragItem == null) throw new ArgumentNullException("dragItem");
 
-            var currentLocations = siblingItems
-                .Select(GetLocationInfo)
-                .Union(new[] { GetLocationInfo(dragItem) })
-                .OrderBy(loc => loc.Item == dragItem ? loc.Start :
-                    _siblingItemLocationOnDragStart.TryGetValue(loc.Item, out var value) ? value.Start : 0);
+            var currentItems = DragOrder(requestor, siblingItems, dragItem);
 
             var currentCoord = 0.0;
             var zIndex = int.MaxValue;
-            foreach (var location in currentLocations)
+            foreach (var item in currentItems)
             {
-                if (!Equals(location.Item, dragItem))
+                if (!Equals(item, dragItem))
                 {
-                    SendToLocation(location.Item, currentCoord);
-                    Panel.SetZIndex(location.Item, --zIndex);
+                    SendToLocation(item, currentCoord);
+                    Panel.SetZIndex(item, --zIndex);
                 }
-                currentCoord += _getDesiredSize(location.Item) + _itemOffset;                
+                currentCoord += _getDesiredSize(item) + _itemOffset;
             }
             Panel.SetZIndex(dragItem, int.MaxValue);
         }
@@ -193,22 +219,21 @@ namespace Dragablz
             IEnumerable<DragablzItem> siblingItems, DragablzItem dragItem)
         {
             if (siblingItems == null) throw new ArgumentNullException("siblingItems");
-            var currentLocations = siblingItems
-                .Select(GetLocationInfo)
-                .Union(new[] { GetLocationInfo(dragItem) })
-                .OrderBy(loc => loc.Item == dragItem ? loc.Start : _siblingItemLocationOnDragStart.TryGetValue(loc.Item, out var value) ? value.Start : loc.Start);
+            var currentItems = DragOrder(requestor, siblingItems, dragItem);
+            _dragItem = null;
 
             var currentCoord = 0.0;
             var z = int.MaxValue;
             var logicalIndex = 0;
-            foreach (var location in currentLocations)
+            foreach (var item in currentItems)
             {
-                SetLocation(location.Item, currentCoord);
-                currentCoord += _getDesiredSize(location.Item) + _itemOffset;
-                Panel.SetZIndex(location.Item, --z);
-                location.Item.LogicalIndex = logicalIndex++;
+                SendToLocation(item, currentCoord);
+                currentCoord += _getDesiredSize(item) + _itemOffset;
+                Panel.SetZIndex(item, --z);
+                item.LogicalIndex = logicalIndex++;
             }
             Panel.SetZIndex(dragItem, int.MaxValue);
+            _siblingItemLocationOnDragStart.Clear();
         }
 
         public virtual Point ConstrainLocation(DragablzItemsControl requestor, Size measureBounds, Point itemCurrentLocation,
@@ -224,10 +249,10 @@ namespace Dragablz
             return new Point(
                 _orientation == Orientation.Vertical
                     ? 0
-                    : Math.Min(Math.Max(lowerBound, itemDesiredLocation.X), (measureBounds.Width) + 1),
+                    : Math.Min(Math.Max(lowerBound, itemDesiredLocation.X), Math.Max(lowerBound, measureBounds.Width - itemDesiredSize.Width)),
                 _orientation == Orientation.Horizontal
                     ? 0
-                    : Math.Min(Math.Max(lowerBound, itemDesiredLocation.Y), (measureBounds.Height) + 1)
+                    : Math.Min(Math.Max(lowerBound, itemDesiredLocation.Y), Math.Max(lowerBound, measureBounds.Height - itemDesiredSize.Height))
                 );
         }
 

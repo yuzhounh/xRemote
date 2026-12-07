@@ -17,7 +17,7 @@ namespace _1RM.Controls.NoteDisplay
             return markDown.Any(@char => @char != ' ' && @char != '\t' && @char != '\r' && @char != '\n');
         }
 
-        #region IValueConverter 成员
+        #region IValueConverter members
 
         public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
         {
@@ -34,7 +34,7 @@ namespace _1RM.Controls.NoteDisplay
             throw new NotSupportedException();
         }
 
-        #endregion IValueConverter 成员
+        #endregion IValueConverter members
     }
 
     public class ConverterNoteToSingleLineNote : IValueConverter
@@ -56,7 +56,7 @@ namespace _1RM.Controls.NoteDisplay
             return string.IsNullOrEmpty(MarkdownToSingleLine(markDown));
         }
 
-        #region IValueConverter 成员
+        #region IValueConverter members
 
         public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
         {
@@ -72,6 +72,6 @@ namespace _1RM.Controls.NoteDisplay
             throw new NotSupportedException();
         }
 
-        #endregion IValueConverter 成员
+        #endregion IValueConverter members
     }
 }

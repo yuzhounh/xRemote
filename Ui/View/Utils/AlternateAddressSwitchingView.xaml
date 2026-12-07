@@ -21,7 +21,7 @@
             <TextBlock Text="{Binding StatusIcon}" FontSize="20" Margin="0,0,10,0" VerticalAlignment="Center">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock" BasedOn="{StaticResource TextBlockBase}">
-                        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                        <Setter Property="Foreground" Value="{DynamicResource BackgroundTextBrush}" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding HasFailed}" Value="True">
                                 <Setter Property="Foreground" Value="#D64545" />
@@ -31,13 +31,13 @@
                 </TextBlock.Style>
             </TextBlock>
             <TextBlock Grid.Column="1" Text="{Binding Message}" TextWrapping="Wrap"
-                FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource PrimaryTextBrush}" />
+                FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource BackgroundTextBrush}" />
         </Grid>
         <StackPanel Grid.Row="1" Margin="0,10,0,14"
             Visibility="{Binding IsChecking, Converter={StaticResource ConnectionCheckVisibility}}">
             <ProgressBar Height="3" IsIndeterminate="{Binding IsChecking}" />
             <TextBlock Text="{Binding RemainingText}" Margin="0,6,0,0" Opacity="0.65"
-                Foreground="{DynamicResource PrimaryTextBrush}" FontSize="{DynamicResource GlobalFontSizeSmall}" />
+                Foreground="{DynamicResource BackgroundTextBrush}" FontSize="{DynamicResource GlobalFontSizeSmall}" />
         </StackPanel>
         <ItemsControl Grid.Row="2" ItemsSource="{Binding PingTestItems}" Margin="0,8,0,0" MaxHeight="260">
             <ItemsControl.Template>
@@ -51,20 +51,20 @@
                 <DataTemplate>
                     <StackPanel Margin="0,0,0,10">
                         <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
-                            Foreground="{DynamicResource PrimaryTextBrush}" Margin="0,0,0,3" />
+                            Foreground="{DynamicResource BackgroundTextBrush}" Margin="0,0,0,3" />
                         <TextBox Text="{Binding Address, Mode=OneWay}" IsReadOnly="True"
                             BorderThickness="0" Background="Transparent" Padding="0,4"
-                            Foreground="{DynamicResource PrimaryTextBrush}"
+                            Foreground="{DynamicResource BackgroundTextBrush}"
                             ToolTip="{DynamicResource ConnectionCheck.CopyHint}" />
                         <TextBlock Text="{Binding StatusText}" Opacity="0.65"
-                            Foreground="{DynamicResource PrimaryTextBrush}" FontSize="{DynamicResource GlobalFontSizeSmall}" />
+                            Foreground="{DynamicResource BackgroundTextBrush}" FontSize="{DynamicResource GlobalFontSizeSmall}" />
                     </StackPanel>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
         <StackPanel Grid.Row="3" Visibility="{Binding HasFailed, Converter={StaticResource ConnectionCheckVisibility}}">
             <TextBlock Text="{DynamicResource ConnectionCheck.Unavailable}" TextWrapping="Wrap"
-                Foreground="{DynamicResource PrimaryTextBrush}" Opacity="0.7" Margin="0,2,0,14" />
+                Foreground="{DynamicResource BackgroundTextBrush}" Opacity="0.7" Margin="0,2,0,14" />
             <Button Content="{DynamicResource ConnectionCheck.Retry}" Command="{Binding CmdRetry}"
                 HorizontalAlignment="Right" MinWidth="100" Height="34" />
         </StackPanel>

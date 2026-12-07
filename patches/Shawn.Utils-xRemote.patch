@@ -1,7 +1,512 @@
+diff --git a/Shawn.Utils.Wpf/ColorAndBrushHelper.cs b/Shawn.Utils.Wpf/ColorAndBrushHelper.cs
+index 283e37c2d42f2651156e4796b3d38fc1aec8e394..0407d31cb6835bc637ba465c832c5f299e37888d 100644
+--- a/Shawn.Utils.Wpf/ColorAndBrushHelper.cs
++++ b/Shawn.Utils.Wpf/ColorAndBrushHelper.cs
+@@ -20,7 +20,7 @@ namespace Shawn.Utils.Wpf
+             {
+                 if (ChessboardBrushes.ContainsKey(blockPixSize))
+                     return ChessboardBrushes[blockPixSize];
+-                // 绘制透明背景
++                // Draw a transparent background
+                 var wpen = System.Drawing.Brushes.White;
+                 var gpen = System.Drawing.Brushes.LightGray;
+                 int span = blockPixSize;
+diff --git a/Shawn.Utils.Wpf/Controls/ColorPickerWPF/ColorPickerControl4Popup.xaml.cs b/Shawn.Utils.Wpf/Controls/ColorPickerWPF/ColorPickerControl4Popup.xaml.cs
+index b89bbb68f764fd8aaf5ec445db94be55dd453bd6..a9dfb8c2fc299f3c5ea541b6fd48d395245a0dd5 100644
+--- a/Shawn.Utils.Wpf/Controls/ColorPickerWPF/ColorPickerControl4Popup.xaml.cs
++++ b/Shawn.Utils.Wpf/Controls/ColorPickerWPF/ColorPickerControl4Popup.xaml.cs
+@@ -348,7 +348,7 @@ namespace ColorPickerWPF
+             {
+                 if (chessbordBrushes.ContainsKey(blockPixSize))
+                     return chessbordBrushes[blockPixSize];
+-                // 绘制透明背景
++                // Draw a transparent background
+                 var wpen = System.Drawing.Brushes.White;
+                 var gpen = System.Drawing.Brushes.LightGray;
+                 int span = blockPixSize;
+diff --git a/Shawn.Utils.Wpf/Controls/WindowExtensions.cs b/Shawn.Utils.Wpf/Controls/WindowExtensions.cs
+index 4696cfbca335eb0c6d5544f703440ae5565f6f14..fa0fca9feac80df8dfbc0febff3addf4a049a3fd 100644
+--- a/Shawn.Utils.Wpf/Controls/WindowExtensions.cs
++++ b/Shawn.Utils.Wpf/Controls/WindowExtensions.cs
+@@ -209,13 +209,13 @@ namespace Shawn.Utils.Wpf.Controls
+             WS_CLIPSIBLINGS = 0x04000000,
+             WS_CLIPCHILDREN = 0x02000000,
+             WS_MAXIMIZE = 0x01000000,
+-            WS_CAPTION = 0x00C00000,      // 	创建一个有标题框的窗口
+-            WS_BORDER = 0x00800000,       // 	创建一个单边框的窗口
++            WS_CAPTION = 0x00C00000,      // 	Create a window with a title bar
++            WS_BORDER = 0x00800000,       // 	Create a single-border window
+             WS_DLGFRAME = 0x00400000,
+-            WS_VSCROLL = 0x00200000,      // 创建一个有垂直滚动条的窗口。
++            WS_VSCROLL = 0x00200000,      // Create a window with a vertical scrollbar.
+             WS_HSCROLL = 0x00100000,
+             WS_SYSMENU = 0x00080000,
+-            WS_THICKFRAME = 0x00040000,   // 创建一个具有可调边框的窗口
++            WS_THICKFRAME = 0x00040000,   // Create a window with a sizable border
+             WS_GROUP = 0x00020000,
+             WS_TABSTOP = 0x00010000,
+             WS_MINIMIZEBOX = 0x00020000,
+diff --git a/Shawn.Utils.Wpf/FileSystem/QuickAccessFolder.cs b/Shawn.Utils.Wpf/FileSystem/QuickAccessFolder.cs
+index 4dbb2be013afe75ad546eac5d3ad2d3108b55cd9..498cc5ffd748363999f0f9f06b755b3c67485b0e 100644
+--- a/Shawn.Utils.Wpf/FileSystem/QuickAccessFolder.cs
++++ b/Shawn.Utils.Wpf/FileSystem/QuickAccessFolder.cs
+@@ -7,7 +7,7 @@ namespace Shawn.Utils.Wpf.FileSystem
+ {
+     // https://social.msdn.microsoft.com/Forums/vstudio/en-US/98d15984-12d9-47d1-a14d-6e887bf88333/how-to-get-quick-access-folder-path-in-windows-10-using-clsid-in-c-wpf-?forum=csharpgeneral
+     /// <summary>
+-    /// 支持访问 win10 的快速访问文件夹
++    /// support access to win10 's Quick Access folder
+     /// </summary>
+     public class QuickAccessFolder
+     {
+diff --git a/Shawn.Utils.Wpf/GlobalHotkeyHooker.cs b/Shawn.Utils.Wpf/GlobalHotkeyHooker.cs
+index 120660c0a7684b1cfd47a89328c4d1b3963ddfbc..d9e1daaa06b88449745b45cd2a1ed2cf52028b98 100644
+--- a/Shawn.Utils.Wpf/GlobalHotkeyHooker.cs
++++ b/Shawn.Utils.Wpf/GlobalHotkeyHooker.cs
+@@ -22,11 +22,11 @@ namespace Shawn.Utils.Wpf
+                         break;
+ 
+                     case GlobalHotkeyHooker.RetCode.ERROR_HOTKEY_NOT_REGISTERED:
+-                        MessageBox.Show("快捷键注册失败" + ": " + r.Item2);
++                        MessageBox.Show("Failed to register the shortcut" + ": " + r.Item2);
+                         break;
+ 
+                     case GlobalHotkeyHooker.RetCode.ERROR_HOTKEY_ALREADY_REGISTERED:
+-                        MessageBox.Show("快捷键已被占用" + ": " + r.Item2);
++                        MessageBox.Show("The shortcut is already in use" + ": " + r.Item2);
+                         break;
+ 
+                     default:
+@@ -56,7 +56,7 @@ namespace Shawn.Utils.Wpf
+ 
+         #endregion user32 api
+ 
+-        #region 单例
++        #region Singleton
+ 
+         private static GlobalHotkeyHooker? _uniqueInstance;
+         private static readonly object InstanceLock = new object();
+@@ -82,7 +82,7 @@ namespace Shawn.Utils.Wpf
+ 
+         public static GlobalHotkeyHooker Instance => GetInstance();
+ 
+-        #endregion 单例
++        #endregion Singleton
+ 
+         ~GlobalHotkeyHooker()
+         {
+diff --git a/Shawn.Utils.Wpf/Image/ImageDecoder.cs b/Shawn.Utils.Wpf/Image/ImageDecoder.cs
+index d3019e1de98849b2953dc0d9694373a40fd6988d..f6b90c5161c22ee5b52689433d17429f92099fc6 100644
+--- a/Shawn.Utils.Wpf/Image/ImageDecoder.cs
++++ b/Shawn.Utils.Wpf/Image/ImageDecoder.cs
+@@ -250,7 +250,7 @@ namespace Shawn.Utils.Wpf.Image
+         private static readonly object LockerGetThumbnailFromWinApi = new object();
+         public static BitmapImage? GetThumbnailFromWinApi(string filePath, ThumbnailSize size = ThumbnailSize.Medium)
+         {
+-            // 这里必须锁住，不然多线程同时读取缩略图会无错误崩溃，原因不明
++            // This must be locked; otherwise multi-threaded thumbnail reads crash without error, cause unknown
+             lock (LockerGetThumbnailFromWinApi)
+             {
+                 if (File.Exists(filePath) == false)
+diff --git a/Shawn.Utils.Wpf/Image/NetImageProcessHelper.cs b/Shawn.Utils.Wpf/Image/NetImageProcessHelper.cs
+index c3208d61d522a6968f87dd8d7a5209c06626c261..a5351837036f4634c9f5e9a82cbd91eb421382a4 100644
+--- a/Shawn.Utils.Wpf/Image/NetImageProcessHelper.cs
++++ b/Shawn.Utils.Wpf/Image/NetImageProcessHelper.cs
+@@ -328,7 +328,7 @@ namespace Shawn.Utils.Wpf.Image
+         public static System.Drawing.Image ToImage(this Bitmap src)
+         {
+             using var ms = new MemoryStream();
+-            src.Save(ms, ImageFormat.Png); // 坑点：格式选Bmp时，不带透明度
++            src.Save(ms, ImageFormat.Png); // Pitfall: when the format isBmp, no transparency
+             ms.Seek(0, SeekOrigin.Begin);
+             return System.Drawing.Image.FromStream(ms);
+         }
+diff --git a/Shawn.Utils.Wpf/Image/SystemIconHelper.cs b/Shawn.Utils.Wpf/Image/SystemIconHelper.cs
+index 81c79feebda7ac64a9da8b5b123fc7555ed1af7e..e1dc5488f07a28da82709caf2ed26ae587324988 100644
+--- a/Shawn.Utils.Wpf/Image/SystemIconHelper.cs
++++ b/Shawn.Utils.Wpf/Image/SystemIconHelper.cs
+@@ -98,9 +98,9 @@ namespace Shawn.Utils.Wpf.Image
+         }
+ 
+         /// <summary>
+-        /// 获得文件或文件夹图标
++        /// Get the file or folder icon
+         /// </summary>
+-        /// <param name="path">文件类型的扩展名或文件的绝对路径，如".jpg"</param>
++        /// <param name="path">the file extension or absolute path, e.g. ".jpg"</param>
+         /// <param name="isDir"></param>
+         /// <param name="isFile"></param>
+         /// <returns></returns>
+diff --git a/Shawn.Utils.Wpf/MyVisualTreeHelper.cs b/Shawn.Utils.Wpf/MyVisualTreeHelper.cs
+index c93a54626fe5c87cd41a395aeecfb26bc793f544..4d6fd3e8300370651c6675caeeb0bdf1a9701a31 100644
+--- a/Shawn.Utils.Wpf/MyVisualTreeHelper.cs
++++ b/Shawn.Utils.Wpf/MyVisualTreeHelper.cs
+@@ -15,9 +15,9 @@ namespace Shawn.Utils.Wpf
+         }
+ 
+         /// <summary>
+-        /// 在虚拟树向上机搜索指定类型的元素
++        /// Search upward in the visual tree for an element of the specified type
+         /// </summary>
+-        /// <example>例如</example>
++        /// <example>Example</example>
+         /// <code>
+         /// if (MyVisualTreeHelper.VisualUpwardSearch[ListBoxItem](e.OriginalSource as DependencyObject) is ListBoxItem lbi)
+         ///     if (lbi.Content is ProtocolBaseViewModel baseViewModel)
+@@ -41,7 +41,7 @@ namespace Shawn.Utils.Wpf
+         }
+ 
+         /// <summary>
+-        /// 取得指定位置处的 ListViewItem
++        /// Get the ListViewItem
+         /// </summary>
+         /// <param name="lvSender"></param>
+         /// <param name="position"></param>
+@@ -69,7 +69,7 @@ namespace Shawn.Utils.Wpf
+         public static T? FindVisualChild<T>(DependencyObject obj) where T : DependencyObject
+         {
+             /******
+-            // 按住鼠标滚动滚轮时，显示选取框
++            // Show a selection rectangle while holding the mouse and scrolling the wheel
+             var onScrollChange = (RoutedEventHandler)delegate (object sender, RoutedEventArgs args)
+             {
+                 ItemsPresenter ip = VisualTreeHelper.FindVisualChild<ItemsPresenter>(sender as ListView);
+@@ -106,7 +106,7 @@ namespace Shawn.Utils.Wpf
+         public static List<T> FindVisualChilds<T>(DependencyObject obj) where T : DependencyObject
+         {
+             /******
+-            // 按住鼠标滚动滚轮时，显示选取框
++            // Show a selection rectangle while holding the mouse and scrolling the wheel
+             var onScrollChange = (RoutedEventHandler)delegate (object sender, RoutedEventArgs args)
+             {
+                 ItemsPresenter ip = VisualTreeHelper.FindVisualChild<ItemsPresenter>(sender as ListView);
+@@ -138,20 +138,20 @@ namespace Shawn.Utils.Wpf
+         public static FrameworkElement? FindElementByName(this TreeViewItem treeViewItem, string name)
+         {
+             if (treeViewItem == null) return null;
+-            // 尝试在当前 TreeViewItem 的模板中查找
++            // Try, in the current TreeViewItem  in the template of
+             FrameworkElement element = treeViewItem.Template?.FindName(name, treeViewItem) as FrameworkElement;
+             if (element != null)
+                 return element;
+ 
+-            // 遍历 TreeViewItem 的视觉子元素
++            // Traverse TreeViewItem 's visual children
+             int childCount = VisualTreeHelper.GetChildrenCount(treeViewItem);
+             for (int i = 0; i < childCount; i++)
+             {
+                 var child = VisualTreeHelper.GetChild(treeViewItem, i);
+-                // 如果子元素是 FrameworkElement 并且名称匹配
++                // If the child element is FrameworkElement and the name matches
+                 if (child is FrameworkElement frameworkElement && frameworkElement.Name == name)
+                     return frameworkElement;
+-                // 递归查找子元素中的目标元素
++                // Recursively find the target element among children
+                 if (child != null)
+                 {
+                     FrameworkElement result = FindElementInVisualTree(child, name);
+diff --git a/Shawn.Utils.Wpf/Native/NaturalCmpLogicalW.cs b/Shawn.Utils.Wpf/Native/NaturalCmpLogicalW.cs
+index a8bed0a99c11cd1e207bf04317a4592b61af5f7c..a40ac03fb468c6533fb1b1c208616a2a04be7f9d 100644
+--- a/Shawn.Utils.Wpf/Native/NaturalCmpLogicalW.cs
++++ b/Shawn.Utils.Wpf/Native/NaturalCmpLogicalW.cs
+@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
+ namespace Shawn.Utils.Wpf.Native
+ {
+     /// <summary>
+-    /// 用于实现 Windows explorer like 的文件名排序
++    /// used to implement Windows explorer like 's filename sorting
+     /// Usage: Array.Sort(array, NaturalCmpLogicalW.Get());
+     /// </summary>
+     public class NaturalCmpLogicalW : IComparer
+diff --git a/Shawn.Utils.Wpf/PageHost/StoryboardHelpers.cs b/Shawn.Utils.Wpf/PageHost/StoryboardHelpers.cs
+index 44280b9a319cb24a5ff3d61f9080f01e2bd819e2..185dd5291ce47452f107f112cd6b30d115ff6ef2 100644
+--- a/Shawn.Utils.Wpf/PageHost/StoryboardHelpers.cs
++++ b/Shawn.Utils.Wpf/PageHost/StoryboardHelpers.cs
+@@ -136,15 +136,15 @@ namespace Shawn.Utils.Wpf.PageHost
+         }
+ 
+         /// <summary>
+-        /// 为 storyboard 添加一个针对 Margin 属性的线性插值动画
++        /// for storyboard Add a Margin linear interpolation animation for the property
+         /// </summary>
+         /// <param name="storyboard"></param>
+         /// <param name="seconds"></param>
+         /// <param name="from"></param>
+         /// <param name="to"></param>
+-        /// <param name="propertyName">动画将被应用到哪个属性</param>
+-        /// <param name="delaySeconds">延迟启动</param>
+-        /// <param name="decelerationRatio">动画加速度，一般0.9</param>
++        /// <param name="propertyName">which property the animation applies to</param>
++        /// <param name="delaySeconds">delayed start</param>
++        /// <param name="decelerationRatio">Animation acceleration, typically0.9</param>
+         public static void AddThicknessAnimation(
+             this Storyboard storyboard, 
+             double seconds,
+diff --git a/Shawn.Utils.Wpf/SetSelfStartingHelper.cs b/Shawn.Utils.Wpf/SetSelfStartingHelper.cs
+index 23f31fe7824f93319fffcde43b26639816be6a7a..f4e3da01f6a63022d478972233f8164b47cc5244 100644
+--- a/Shawn.Utils.Wpf/SetSelfStartingHelper.cs
++++ b/Shawn.Utils.Wpf/SetSelfStartingHelper.cs
+@@ -19,17 +19,17 @@ namespace Shawn.Utils.Wpf
+         public enum StartupMode
+         {
+             /// <summary>
+-            /// 正常启动
++            /// normal start
+             /// </summary>
+             Normal,
+ 
+             /// <summary>
+-            /// 高权限启动，并设置软件自启动
++            /// Start with elevated privileges and enable app auto-start
+             /// </summary>
+             SetSelfStart,
+ 
+             /// <summary>
+-            /// 高权限启动，并取消软件自启动
++            /// Start with elevated privileges and disable app auto-start
+             /// </summary>
+             UnsetSelfStart,
+         }
+@@ -43,7 +43,7 @@ namespace Shawn.Utils.Wpf
+         }
+ 
+         /// <summary>
+-        /// 以高权限执行某些任务
++        /// run certain tasks with elevated privileges
+         /// </summary>
+         /// <param name="startupMode"></param>
+         public static void RunElvatedTask(StartupMode startupMode)
+@@ -69,18 +69,18 @@ namespace Shawn.Utils.Wpf
+         private static string MD5EncryptString(string str)
+         {
+             var md5 = MD5.Create();
+-            // 将字符串转换成字节数组
++            // Convert the string to a byte array
+             var byteOld = Encoding.UTF8.GetBytes(str);
+-            // 调用加密方法
++            // Call the encryption method
+             var byteNew = md5.ComputeHash(byteOld);
+-            // 将加密结果转换为字符串
++            // Convert the encrypted result to a string
+             var sb = new StringBuilder();
+             foreach (var b in byteNew)
+             {
+-                // 将字节转换成16进制表示的字符串，
++                // Convert the bytes to a16-base string,
+                 sb.Append(b.ToString("x2"));
+             }
+-            // 返回加密的字符串
++            // Return the encrypted string
+             return sb.ToString();
+         }
+ 
+diff --git a/Shawn.Utils.WpfResources/Converter/Converter.cs b/Shawn.Utils.WpfResources/Converter/Converter.cs
+index 56c0ef33598e597918b0baced8e31f70d19415f2..647e32d929c64157fa04378415006a46820557b5 100644
+--- a/Shawn.Utils.WpfResources/Converter/Converter.cs
++++ b/Shawn.Utils.WpfResources/Converter/Converter.cs
+@@ -12,7 +12,7 @@ namespace Shawn.Utils.WpfResources.Converter
+         public int CompareValue { get; set; } = 0;
+         // Converter={StaticResource ConverterIsGreaterThan},ConverterParameter=50}
+ 
+-        #region IValueConverter 成员
++        #region IValueConverter members
+ 
+         public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+         {
+@@ -42,14 +42,14 @@ namespace Shawn.Utils.WpfResources.Converter
+             throw new NotSupportedException();
+         }
+ 
+-        #endregion IValueConverter 成员
++        #endregion IValueConverter members
+     }
+ 
+     public class ConverterIsLowerThan : IValueConverter
+     {
+         public int CompareValue { get; set; } = 0;
+ 
+-        #region IValueConverter 成员
++        #region IValueConverter members
+ 
+         public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+         {
+@@ -79,7 +79,7 @@ namespace Shawn.Utils.WpfResources.Converter
+             throw new NotSupportedException();
+         }
+ 
+-        #endregion IValueConverter 成员
++        #endregion IValueConverter members
+     }
+ 
+     public class DoubleAdd : IValueConverter
+@@ -87,7 +87,7 @@ namespace Shawn.Utils.WpfResources.Converter
+         public double AddValue { get; set; } = 1;
+         // Converter={StaticResource ConverterIsGreaterThan},ConverterParameter=50}
+ 
+-        #region IValueConverter 成员
++        #region IValueConverter members
+ 
+         public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+         {
+@@ -100,14 +100,14 @@ namespace Shawn.Utils.WpfResources.Converter
+             throw new NotSupportedException();
+         }
+ 
+-        #endregion IValueConverter 成员
++        #endregion IValueConverter members
+     }
+ 
+     public class IntAdd : IValueConverter
+     {
+         public double AddValue { get; set; } = 1;
+ 
+-        #region IValueConverter 成员
++        #region IValueConverter members
+ 
+         public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+         {
+@@ -120,12 +120,12 @@ namespace Shawn.Utils.WpfResources.Converter
+             throw new NotSupportedException();
+         }
+ 
+-        #endregion IValueConverter 成员
++        #endregion IValueConverter members
+     }
+ 
+     public class ConverterBool2Visible : IValueConverter
+     {
+-        #region IValueConverter 成员
++        #region IValueConverter members
+ 
+         public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+         {
+@@ -139,12 +139,12 @@ namespace Shawn.Utils.WpfResources.Converter
+             throw new NotSupportedException();
+         }
+ 
+-        #endregion IValueConverter 成员
++        #endregion IValueConverter members
+     }
+ 
+     public class ConverterBool2VisibleInv : IValueConverter
+     {
+-        #region IValueConverter 成员
++        #region IValueConverter members
+ 
+         public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+         {
+@@ -158,7 +158,7 @@ namespace Shawn.Utils.WpfResources.Converter
+             throw new NotSupportedException();
+         }
+ 
+-        #endregion IValueConverter 成员
++        #endregion IValueConverter members
+     }
+ 
+     public class ConverterBoolInverse : IValueConverter
+@@ -189,7 +189,7 @@ namespace Shawn.Utils.WpfResources.Converter
+ 
+     //public class ConverterDouble2Negate : IValueConverter
+     //{
+-    //    #region IValueConverter 成员
++    //    #region IValueConverter members
+     //    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+     //    {
+     //        double ss = (double)value;
+@@ -204,7 +204,7 @@ namespace Shawn.Utils.WpfResources.Converter
+ 
+     public class ConverterDouble2Half : IValueConverter
+     {
+-        #region IValueConverter 成员
++        #region IValueConverter members
+ 
+         public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+         {
+@@ -217,23 +217,23 @@ namespace Shawn.Utils.WpfResources.Converter
+             throw new NotSupportedException();
+         }
+ 
+-        #endregion IValueConverter 成员
++        #endregion IValueConverter members
+     }
+ 
+     public class ConverterTextWidthAndContent2PresentationSize : IMultiValueConverter
+     {
+         private static Size MeasureText(TextBlock tb, int fontSize)
+         {
+-#pragma warning disable CS0618 // 类型或成员已过时
++#pragma warning disable CS0618 // Type or member is obsolete
+             var formattedText = new FormattedText(tb.Text, CultureInfo.CurrentUICulture,
+                 FlowDirection.LeftToRight,
+                 new Typeface(tb.FontFamily, tb.FontStyle, tb.FontWeight, tb.FontStretch),
+                 fontSize, Brushes.Black); // always uses MaxFontSize for desiredSize
+-#pragma warning restore CS0618 // 类型或成员已过时
++#pragma warning restore CS0618 // Type or member is obsolete
+             return new Size(formattedText.Width, formattedText.Height);
+         }
+ 
+-        #region IValueConverter 成员
++        #region IValueConverter members
+ 
+         public object Convert(object[] values, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+         {
+@@ -267,7 +267,7 @@ namespace Shawn.Utils.WpfResources.Converter
+             throw new NotSupportedException();
+         }
+ 
+-        #endregion IValueConverter 成员
++        #endregion IValueConverter members
+     }
+ 
+     public class ConverterColorHexString2Brush : IValueConverter
+diff --git a/Shawn.Utils.WpfResources/Theme/Basic/Default.xaml b/Shawn.Utils.WpfResources/Theme/Basic/Default.xaml
+index 12d8a0771e33065bc64c81a4d197a69a5223aab5..0be7aec1194aaad4bc65eaf550f225fed72af5d6 100644
+--- a/Shawn.Utils.WpfResources/Theme/Basic/Default.xaml
++++ b/Shawn.Utils.WpfResources/Theme/Basic/Default.xaml
+@@ -4,7 +4,7 @@
+ 
+     <FontFamily x:Key="GlobalFontFamily">Microsoft YaHei</FontFamily>
+     <!--<FontFamily x:Key="GlobalFontFamily">SimSun</FontFamily>-->
+-    <!--<FontFamily x:Key="GlobalFontFamily">楷体</FontFamily>-->
++    <!--<FontFamily x:Key="GlobalFontFamily">KaiTi</FontFamily>-->
+ 
+     <system:Double x:Key="GlobalFontSizeTitle">18</system:Double>
+     <system:Double x:Key="GlobalFontSizeSubtitle">14</system:Double>
+diff --git a/Shawn.Utils.WpfResources/Theme/Styles/BaseStyle.xaml b/Shawn.Utils.WpfResources/Theme/Styles/BaseStyle.xaml
+index 8a624c71ad65e8a401009c9a05f26c33bbd90d08..4a74ded3d101504faa362cc67bd972a4a7c8e5f8 100644
+--- a/Shawn.Utils.WpfResources/Theme/Styles/BaseStyle.xaml
++++ b/Shawn.Utils.WpfResources/Theme/Styles/BaseStyle.xaml
+@@ -36,7 +36,7 @@
+         <Setter Property="FocusVisualStyle" Value="{x:Null}"></Setter>
+         <Setter Property="Foreground" Value="{DynamicResource BackgroundTextBrush}"></Setter>
+     </Style>
+-    <!-- ↓ 不能加这个，加上后Button中的text将不会动态改变-->
++    <!-- ↓ Do not add this; if added,Button in textwill not change dynamically-->
+     <!--<Style TargetType="TextBlock" BasedOn="{StaticResource TextBlockBase}" />--> 
+     <Style TargetType="TextElement" BasedOn="{StaticResource TextElementBase}" />
+ 
+@@ -54,7 +54,7 @@
+                            Text="{Binding [0].ErrorContent}" />
+             </Grid>
+ 
+-            <!-- 用这个写法，Popup 不会跟随窗口移动 -->
++            <!-- With this approach, Popup does not follow the window -->
+             <!--<StackPanel>
+                 <AdornedElementPlaceholder x:Name="AdornedElement" />
+                 <Popup PlacementTarget="{Binding ElementName=AdornedElement}" 
 diff --git a/Shawn.Utils.WpfResources/Theme/Styles/ComboBoxStyle.xaml b/Shawn.Utils.WpfResources/Theme/Styles/ComboBoxStyle.xaml
-index 6fde077..29ea766 100644
+index 6fde0774e813e7fcadce98bcedbff65b9dfd6453..3c5ee0d012555142b998689088c62374b7804bbd 100644
 --- a/Shawn.Utils.WpfResources/Theme/Styles/ComboBoxStyle.xaml
 +++ b/Shawn.Utils.WpfResources/Theme/Styles/ComboBoxStyle.xaml
+@@ -52,7 +52,7 @@
+                                 <Condition Property="IsSelected" Value="True" />
+                             </MultiTrigger.Conditions>
+                             <Setter Property="BorderBrush" TargetName="Bd" Value="{Binding Path=(attachProperty:VisionElement.BackgroundAccent),RelativeSource={RelativeSource TemplatedParent}}" />
+-                            <Setter Property="BorderThickness" TargetName="Bd" Value="5 0 0 0" />
++                            <Setter Property="BorderThickness" TargetName="Bd" Value="2 0 0 0" />
+                             <Setter Property="Background" TargetName="Background" Value="{Binding Path=(attachProperty:VisionElement.BackgroundAccent),RelativeSource={RelativeSource TemplatedParent}}" />
+                             <Setter Property="Opacity" TargetName="Background" Value="0.1" />
+                         </MultiTrigger>
 @@ -230,7 +230,8 @@
                          <TextBlock.Style>
                              <Style TargetType="{x:Type TextBlock}">
@@ -37,16 +542,32 @@ index 6fde077..29ea766 100644
 -</ResourceDictionary>
 \ No newline at end of file
 +</ResourceDictionary>
+diff --git a/Shawn.Utils.WpfResources/Theme/Styles/DataGrid.xaml b/Shawn.Utils.WpfResources/Theme/Styles/DataGrid.xaml
+index 85d0d4ce1b3bcbc0cbc9b0e384fa9dc0628dd37c..b2f28e82703c91dd4e8b43feb9b111e43d7cd61a 100644
+--- a/Shawn.Utils.WpfResources/Theme/Styles/DataGrid.xaml
++++ b/Shawn.Utils.WpfResources/Theme/Styles/DataGrid.xaml
+@@ -18,7 +18,7 @@
+     </Style>
+ 
+     <Style TargetType="{x:Type DataGrid}" x:Key="DataGridBaseStyle" BasedOn="{StaticResource ControlBase}">
+-        <!--网格线颜色-->
++        <!--Grid line color-->
+         <Setter Property="BorderThickness" Value="0"/>
+         <Setter Property="RowHeaderWidth" Value="0"/>
+         <Setter Property="ColumnWidth" Value="*"/>
+@@ -28,7 +28,7 @@
+ 
+     <Style TargetType="{x:Type DataGrid}" BasedOn="{StaticResource DataGridBaseStyle}"/>
+ 
+-    <!--标题栏样式-->
++    <!--Title bar style-->
+     <Style TargetType="DataGridColumnHeader" x:Key="DataGridColumnHeaderBaseStyle" BasedOn="{StaticResource ControlBase}">
+         <Setter Property="SnapsToDevicePixels" Value="True" />
+         <Setter Property="MinWidth" Value="0" />
 diff --git a/Shawn.Utils.WpfResources/Theme/Styles/Menu.xaml b/Shawn.Utils.WpfResources/Theme/Styles/Menu.xaml
-index 41ff8b3..05f0510 100644
+index 41ff8b33013da0278cf5630c678a6ca392b4c778..7fe0e439b16250f1455d59d830bf5489da0a6254 100644
 --- a/Shawn.Utils.WpfResources/Theme/Styles/Menu.xaml
 +++ b/Shawn.Utils.WpfResources/Theme/Styles/Menu.xaml
-@@ -1,4 +1,4 @@
--﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-     <ResourceDictionary.MergedDictionaries>
-         <ResourceDictionary Source="BaseStyle.xaml"></ResourceDictionary>
 @@ -27,7 +27,7 @@
          <Setter Property="BorderThickness" Value="0"/>
          <Setter Property="Stylus.IsFlicksEnabled" Value="False"/>
@@ -129,7 +650,15 @@ index 41ff8b3..05f0510 100644
                                      <Setter Property="TextElement.Foreground" TargetName="ContentPresenter" Value="{DynamicResource PrimaryTextBrush}"/>
                                  </Trigger>
                              </ControlTemplate.Triggers>
-@@ -280,11 +280,11 @@
+@@ -273,18 +273,18 @@
+                                            Focusable="False" 
+                                            IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" 
+                                            Placement="Right">
+-                                        <!--此处不能有阴影，否则当子菜单位于父菜单左侧且鼠标移动到阴影上时，由于同时不在父菜单和子菜单上，菜单会消失，随后由于鼠标重新hover到父菜单，子菜单再次显示如此反复-->
++                                        <!--There must be no shadow here; otherwise, when a submenu is to the left of the parent menu and the mouse moves over the shadow (being on neither menu), the menu disappears, and then because the mouse moves backhoverback to the parent menu, the submenu shows again, and so on-->
+                                         <!--<Grid Margin="8,0,8,8" Background="Transparent">
+                                             <Grid.Effect>
+                                                 <DropShadowEffect BlurRadius="4" ShadowDepth="4" Color="Black" Opacity="0.5" Direction="300"></DropShadowEffect>
                                              </Grid.Effect>
                                          </Grid>-->
  
@@ -242,8 +771,21 @@ index 41ff8b3..05f0510 100644
 -</ResourceDictionary>
 \ No newline at end of file
 +</ResourceDictionary>
+diff --git a/Shawn.Utils.WpfResources/Theme/Styles/Others.xaml b/Shawn.Utils.WpfResources/Theme/Styles/Others.xaml
+index 2ba4417a0d46d70207ac7cad2133380462bdafba..804b4b23d28bcea26b5c8287dc0b33c7370370ef 100644
+--- a/Shawn.Utils.WpfResources/Theme/Styles/Others.xaml
++++ b/Shawn.Utils.WpfResources/Theme/Styles/Others.xaml
+@@ -24,7 +24,7 @@
+ 
+ 
+     <!--
+-    一个转圈圈的 view，这样使用：
++    A spinning view, use it like this:
+     <Control Style="{StaticResource BusyAnimationStyle}" Background="Transparent"/>-->
+     <Style x:Key="BusyAnimationStyle" TargetType="Control">
+         <Setter Property="Template">
 diff --git a/Shawn.Utils.WpfResources/Theme/Styles/ScrollViewer.xaml b/Shawn.Utils.WpfResources/Theme/Styles/ScrollViewer.xaml
-index fa2847f..60b777f 100644
+index fa2847ffe79bd32a59c9c74718863cc09be625eb..60b777f9f8497ef93786a5de77a32e171f048da8 100644
 --- a/Shawn.Utils.WpfResources/Theme/Styles/ScrollViewer.xaml
 +++ b/Shawn.Utils.WpfResources/Theme/Styles/ScrollViewer.xaml
 @@ -10,6 +10,9 @@
@@ -339,7 +881,7 @@ index fa2847f..60b777f 100644
 \ No newline at end of file
 +</ResourceDictionary>
 diff --git a/Shawn.Utils.WpfResources/Theme/Styles/TextBoxStyle.xaml b/Shawn.Utils.WpfResources/Theme/Styles/TextBoxStyle.xaml
-index 5bce518..8bfbf40 100644
+index 5bce518a7bfdd011aed76c53932c68fc5e41e40b..8bfbf400b481430b2847185379e1594ba1c681b1 100644
 --- a/Shawn.Utils.WpfResources/Theme/Styles/TextBoxStyle.xaml
 +++ b/Shawn.Utils.WpfResources/Theme/Styles/TextBoxStyle.xaml
 @@ -9,6 +9,8 @@
@@ -474,7 +1016,7 @@ index 5bce518..8bfbf40 100644
 \ No newline at end of file
 +</ResourceDictionary>
 diff --git a/Shawn.Utils.WpfResources/Theme/Styles/WindowChromeBase.cs b/Shawn.Utils.WpfResources/Theme/Styles/WindowChromeBase.cs
-index cb6ef93..b17971a 100644
+index cb6ef93682b30ec8ce018d80346d7e64eb7e3187..b17971aecf4592a1b875c04be81867ffeba5e64e 100644
 --- a/Shawn.Utils.WpfResources/Theme/Styles/WindowChromeBase.cs
 +++ b/Shawn.Utils.WpfResources/Theme/Styles/WindowChromeBase.cs
 @@ -12,7 +12,8 @@ namespace Shawn.Utils.WpfResources.Theme.Styles
@@ -494,3 +1036,27 @@ index cb6ef93..b17971a 100644
 -}
 \ No newline at end of file
 +}
+diff --git a/Shawn.Utils/SimpleLogHelper.cs b/Shawn.Utils/SimpleLogHelper.cs
+index 46bd95809a02c2f284890a0bb12af693a7b159f3..d46c412b081800e41d140a64734352aed4fa3d8d 100644
+--- a/Shawn.Utils/SimpleLogHelper.cs
++++ b/Shawn.Utils/SimpleLogHelper.cs
+@@ -293,7 +293,7 @@ namespace Shawn.Utils
+         private DateTime _lastCleanupTime = DateTime.MinValue;
+         private void CleanUpLogFiles(FileInfo fi)
+         {
+-            // 最近X分钟内清理过日志，则跳过
++            // RecentXIf logs were cleaned within the last X minutes, skip
+             if ((DateTime.Now - _lastCleanupTime).TotalMinutes < 15)
+                 return;
+             _lastCleanupTime = DateTime.Now;
+@@ -382,8 +382,8 @@ namespace Shawn.Utils
+         {
+             var dt = DateTime.Now;
+             var tid = Thread.CurrentThread.ManagedThreadId;
+-            // skipFrames 表示要忽略的帧数
+-            // true 表示需要文件信息
++            // skipFrames indicates the number of frames to skip
++            // true indicates that file information is required
+             string fileName = "";
+             string func = "";
+             int line = 0;

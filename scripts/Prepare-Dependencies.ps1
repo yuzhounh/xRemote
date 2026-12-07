@@ -2,7 +2,9 @@ $ErrorActionPreference = 'Stop'
 $taskRoot = Split-Path $PSScriptRoot -Parent
 foreach ($taskEntry in @(
     @{ Dependency='Shawn.Utils'; Patch='Shawn.Utils-xRemote.patch' },
-    @{ Dependency='Shawn.Utils'; Patch='Shawn.Utils-net10.patch' }
+    @{ Dependency='Shawn.Utils'; Patch='Shawn.Utils-net10.patch' },
+    @{ Dependency='Shawn.Utils'; Patch='Shawn.Utils-start-file.patch' },
+    @{ Dependency='VncSharpCore'; Patch='VncSharpCore-shutdown.patch' }
 )) {
     $taskDependency = Join-Path $taskRoot $taskEntry.Dependency
     $taskPatch = Join-Path $taskRoot ('patches\' + $taskEntry.Patch)

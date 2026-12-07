@@ -30,17 +30,17 @@ namespace _1RM.Utils
         public enum StartupMode
         {
             /// <summary>
-            /// 正常启动
+            /// normal start
             /// </summary>
             Normal,
 
             /// <summary>
-            /// 高权限启动，并设置软件自启动
+            /// Start with elevated privileges and enable app auto-start
             /// </summary>
             SetSelfStart,
 
             /// <summary>
-            /// 高权限启动，并取消软件自启动
+            /// Start with elevated privileges and disable app auto-start
             /// </summary>
             UnsetSelfStart,
         }
@@ -54,7 +54,7 @@ namespace _1RM.Utils
         //}
 
         ///// <summary>
-        ///// 以高权限执行某些任务
+        ///// run certain tasks with elevated privileges
         ///// </summary>
         ///// <param name="startupMode"></param>
         //public static void RunElvatedTask(StartupMode startupMode)

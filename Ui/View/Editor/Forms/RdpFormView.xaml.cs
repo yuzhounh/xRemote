@@ -305,7 +305,7 @@ namespace _1RM.View.Editor.Forms
 
     public class ConverterERdpFullScreenFlag : IValueConverter
     {
-        #region IValueConverter 成员  
+        #region IValueConverter members
         public object Convert(object? value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
         {
             if (value == null)
@@ -325,7 +325,7 @@ namespace _1RM.View.Editor.Forms
 
     public class ConverterERdpWindowResizeMode : IValueConverter
     {
-        #region IValueConverter 成员  
+        #region IValueConverter members
         public object Convert(object? value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
         {
             if (value == null)
@@ -346,7 +346,7 @@ namespace _1RM.View.Editor.Forms
 
     public class ConverterEDisplayPerformance : IValueConverter
     {
-        #region IValueConverter 成员  
+        #region IValueConverter members
         public object Convert(object? value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
         {
             if (value == null)
@@ -367,7 +367,7 @@ namespace _1RM.View.Editor.Forms
 
     public class ConverterEGatewayMode : IValueConverter
     {
-        #region IValueConverter 成员  
+        #region IValueConverter members
         public object Convert(object? value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
         {
             if (value == null)
@@ -388,7 +388,7 @@ namespace _1RM.View.Editor.Forms
 
     public class ConverterEGatewayLogonMethod : IValueConverter
     {
-        #region IValueConverter 成员  
+        #region IValueConverter members
         public object Convert(object? value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
         {
             if (value == null)

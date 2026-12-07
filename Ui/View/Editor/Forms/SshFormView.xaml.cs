@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -81,7 +81,7 @@ namespace _1RM.View.Editor.Forms
 
     public class ConverterESshVersion : IValueConverter
     {
-        #region IValueConverter 成员  
+        #region IValueConverter members
         public object Convert(object? value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
         {
             if (value == null)

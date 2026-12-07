@@ -9,8 +9,13 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
@@ -18,8 +23,12 @@ import javax.net.ssl.X509TrustManager;
 
 final class ControlClient implements AutoCloseable {
     interface Reply { void done(JSONObject data, String error); }
+    private record Response(JSONObject data, String error) {}
     private final SecureStore store;
-    private final ExecutorService io=Executors.newFixedThreadPool(2);
+    private final Object requests = new Object();
+    private final ThreadPoolExecutor background = new ThreadPoolExecutor(2, 2, 0, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>());
+    private final ExecutorService interactive = Executors.newFixedThreadPool(2);
+    private final HashMap<String, StatusRequest> statusRequests = new HashMap<>();
     private final Handler main=new Handler(Looper.getMainLooper());
     private volatile boolean closed;
     ControlClient(SecureStore store){this.store=store;}
@@ -41,16 +50,77 @@ final class ControlClient implements AutoCloseable {
         for(int i=0;i<rows.length();i++){JSONObject p=rows.getJSONObject(i);Device match=null;for(Device d:Device.ALL)if(d.ip().equals(p.optString("address")))match=d;if(match==null||values.containsKey(match.id()))throw new IllegalArgumentException();validatePairing(match,p);values.put(match.id(),p);}
         for(var row:values.entrySet())store.put("control."+row.getKey(),row.getValue().toString());
     }
-    void status(Device d,Reply reply){request(d,"GET","/v1/status",null,reply);}
-    void hardware(Device d,boolean refresh,Reply reply){request(d,"GET","/v1/hardware?refresh="+refresh,null,reply);}
-    void storage(Device d,Reply reply){request(d,"GET","/v1/storage?refresh=true",null,reply);}
+    void status(Device d,Reply reply){status(d, true, reply);}
+    void pollStatus(Device d, Reply reply){status(d, false, reply);}
+
+    private void status(Device device, boolean urgent, Reply reply) {
+        synchronized (requests) {
+            if (closed) return;
+            StatusRequest request = statusRequests.get(device.id());
+            if (request == null) {
+                request = new StatusRequest(device, urgent);
+                request.replies.add(reply);
+                statusRequests.put(device.id(), request);
+                (urgent ? interactive : background).execute(request);
+                return;
+            }
+            request.replies.add(reply);
+            // An explicit open/refresh can promote a poll that hasn't started.
+            if (urgent && !request.started && !request.urgent) {
+                request.urgent = true;
+                background.remove(request);
+                interactive.execute(request);
+            }
+        }
+    }
+
+    private final class StatusRequest implements Runnable {
+        private final Device device;
+        private final ArrayList<Reply> replies = new ArrayList<>();
+        private boolean urgent, started;
+
+        StatusRequest(Device device, boolean urgent) {
+            this.device = device;
+            this.urgent = urgent;
+        }
+
+        @Override public void run() {
+            synchronized (requests) {
+                if (closed || started) return;
+                started = true;
+            }
+            Response response = readResponse(device, "GET", "/v1/status", null);
+            synchronized (requests) {
+                if (closed) return;
+                statusRequests.remove(device.id());
+            }
+            main.post(() -> {
+                for (Reply reply : replies) {
+                    if (closed) return;
+                    reply.done(response.data(), response.error());
+                }
+            });
+        }
+    }
+
+    void hardware(Device d,boolean refresh,Reply reply){request(d,"GET","/v1/hardware?refresh="+refresh,null,refresh,reply);}
+    void storage(Device d,Reply reply){request(d,"GET","/v1/storage?refresh=true",null,true,reply);}
     void disconnect(Device d,JSONObject row,Reply reply){
-        try{request(d,"POST","/v1/disconnect",new JSONObject().put("sessionId",row.getJSONObject("session").getInt("id")).put("ticket",row.getString("ticket")),reply);}
+        try{request(d,"POST","/v1/disconnect",new JSONObject().put("sessionId",row.getJSONObject("session").getInt("id")).put("ticket",row.getString("ticket")),true,reply);}
         catch(Exception e){reply.done(null,L10n.text(R.string.ui_session_state_changed_please_refresh));}
     }
-    private void request(Device d,String verb,String path,JSONObject body,Reply reply){
-        if(closed)return;
-        io.execute(()->{
+    private void request(Device d, String verb, String path, JSONObject body, boolean urgent, Reply reply) {
+        synchronized (requests) {
+            if (closed) return;
+            (urgent ? interactive : background).execute(() -> {
+                if (closed) return;
+                Response response = readResponse(d, verb, path, body);
+                main.post(() -> { if (!closed) reply.done(response.data(), response.error()); });
+            });
+        }
+    }
+
+    private Response readResponse(Device d, String verb, String path, JSONObject body) {
             JSONObject result=null;String error=null;
             HttpsURLConnection c=null;
             try{
@@ -76,8 +146,16 @@ final class ControlClient implements AutoCloseable {
                 try(InputStream in=c.getInputStream()){byte[] bytes=in.readNBytes(65537);if(bytes.length>65536)throw new IllegalStateException();result=new JSONObject(new String(bytes,StandardCharsets.UTF_8));}
             }catch(Exception e){error=e instanceof IllegalStateException&&e.getMessage()!=null?e.getMessage():path.startsWith("/v1/storage")?L10n.text(R.string.ui_storage_information_unavailable_check_the_network_servi):path.startsWith("/v1/hardware")?L10n.text(R.string.ui_hardware_information_unavailable_check_the_network_serv):L10n.text(R.string.ui_usage_state_unknown_check_the_network_service_and_pairi);}
             finally{if(c!=null)c.disconnect();}
-            JSONObject data=result;String failure=error;main.post(()->{if(!closed)reply.done(data,failure);});
-        });
+            return new Response(result, error);
     }
-    public void close(){closed=true;io.shutdownNow();main.removeCallbacksAndMessages(null);}
+
+    @Override public void close() {
+        synchronized (requests) {
+            closed = true;
+            statusRequests.clear();
+            background.shutdownNow();
+            interactive.shutdownNow();
+        }
+        main.removeCallbacksAndMessages(null);
+    }
 }

@@ -123,7 +123,7 @@ namespace _1RM.View.ServerView
             set
             {
                 if (!double.IsFinite(value) || !ShowProtocolColumn) return;
-                LocalityListViewService.Settings.ServerListProtocolWidth = Math.Clamp(value, 70, 400);
+                LocalityListViewService.Settings.ServerListProtocolWidth = Math.Clamp(value, 60, 400);
                 RaisePropertyChanged();
             }
         }
@@ -350,6 +350,11 @@ namespace _1RM.View.ServerView
                             propertyName = nameof(ProtocolBaseViewModel.SubTitle);
                             direction = ListSortDirection.Descending;
                             break;
+                        case EnumServerOrderBy.StatusAsc:
+                        case EnumServerOrderBy.StatusDesc:
+                            propertyName = nameof(ProtocolBaseViewModel.ConnectionStatusOrder);
+                            direction = orderBy == EnumServerOrderBy.StatusAsc ? ListSortDirection.Ascending : ListSortDirection.Descending;
+                            break;
                         default:
                             SimpleLogHelper.Error($"ApplySort: type {orderBy} is not supported");
                             UnifyTracing.Error(new NotImplementedException($"ApplySort: type {orderBy} is not supported"));
@@ -364,6 +369,8 @@ namespace _1RM.View.ServerView
 
                     if (needRefresh)
                     {
+                        using var refresh = cvs.DeferRefresh();
+                        cvs.IsLiveSorting = propertyName == nameof(ProtocolBaseViewModel.ConnectionStatusOrder);
                         cvs.SortDescriptions.Clear();
                         if (propertyName == nameof(ProtocolBaseViewModel.SubTitle))
                         {

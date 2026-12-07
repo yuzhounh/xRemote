@@ -31,7 +31,7 @@ namespace _1RM.Model.Protocol.Base
         public string Hash { get; set; } = "";
 
         /// <summary>
-        /// 批量编辑时，如果参数列表不同，禁用
+        /// In bulk edit, if argument lists differ, disable
         /// </summary>
         [JsonIgnore]
         [DefaultValue(true)]

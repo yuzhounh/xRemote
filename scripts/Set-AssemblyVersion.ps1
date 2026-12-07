@@ -21,8 +21,8 @@ if (!(Test-Path -Path "Ui/Ui.csproj" -PathType Leaf)) {
     exit 2
 }
 
-# �� AppVersion.cs �ж�ȡ�汾�ţ����� $version
-# AppVersion.cs �д���Ϊ�����ǣ� Ӧ���� $version Ϊ "1.2.3"
+# Read the version number from AppVersion.cs into $version
+# The value in AppVersion.cs should be like $version = "1.2.3"
 # public const uint Major = 1;
 # public const uint Minor = 2;
 # public const uint Patch = 3;
@@ -54,9 +54,9 @@ $version = "$major.$minor.$patch"
 $date = (Get-Date)
 # $date = (Get-Date -Day 1 -Month 1 -Year 2026) # test code
 
-# ��ǰʱ��תΪ�ַ��������� $tineStr����ǰʱ��Ϊ 2023��1��14�� 14��56��23�룬����23��ĵ�14�죩��Ӧ���� $tineStr Ϊ "23014"
-$year = $date.Year % 10 # ��ݵ����һ������
-# ���ڰ汾�Ų��ܴ��� 65535���������������ڵ��� 6 ���ȥ 5��6��7��8��9�ֱ��Ϊ1��2��3��4��
+# Convert the current time to a string $tineStr; e.g. 2023-1-14 14:56:23 -> $tineStr = "23014"
+$year = $date.Year % 10 # last digit of the year
+# Version numbers cannot exceed 65535, so date digits map: 5,6,7,8,9 become 1,2,3,4
 if($year -ge 6){
     $year = $year - 5
 }
@@ -71,7 +71,7 @@ if($day -lt 10){
 $tineStr = "$year$month$day"
 
 
-# ��� assemblyVerison Ϊ $version.$tineStr���� "1.2.3.23014"
+# e.g. assemblyVerison = $version.$tineStr, such as "1.2.3.23014"
 $assemblyVerison = "$version.$tineStr"
 
 
@@ -96,7 +96,7 @@ if($oldVersionMatch.Success){
 echo $assemblyVerison
 
 
-# �� Ui.csproj �е� <AssemblyVersion>xxxxx</AssemblyVersion> �滻Ϊ <AssemblyVersion>$assemblyVerison</AssemblyVersion>
+# Replace <AssemblyVersion>xxxxx</AssemblyVersion> in Ui.csproj with <AssemblyVersion>$assemblyVerison</AssemblyVersion>
 (Get-Content Ui/Ui.csproj) -replace '<AssemblyVersion>.*</AssemblyVersion>',"<AssemblyVersion>$assemblyVerison</AssemblyVersion>" | Set-Content Ui/Ui.csproj -Encoding UTF8
 
 # Set the current directory back to the original location

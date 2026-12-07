@@ -7,6 +7,8 @@
                        xmlns:attachProperty="clr-namespace:Shawn.Utils.WpfResources.Theme.AttachProperty;assembly=Shawn.Utils.WpfResources"
                        xmlns:controls="clr-namespace:Shawn.Utils.Wpf.Controls;assembly=Shawn.Utils.Wpf"
                        xmlns:host="clr-namespace:_1RM.View.Host"
+                       xmlns:branding="clr-namespace:_1RM.Controls"
+                       xmlns:caption="clr-namespace:_1RM.View.Utils"
                        xmlns:s="https://github.com/canton7/Stylet"
                        xmlns:styles="clr-namespace:Shawn.Utils.WpfResources.Theme.Styles;assembly=Shawn.Utils.WpfResources"
                        mc:Ignorable="d"
@@ -39,15 +41,17 @@
             <host:SessionTabWidthConverter x:Key="SessionTabWidthConverter" />
             <host:SessionTabContentConverter x:Key="SessionTabContentConverter" />
             <Style x:Key="ChromeTabActionButtonStyle" TargetType="Button">
+                <Setter Property="Focusable" Value="True" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource ChromiumKeyboardFocusStyle}" />
                 <Setter Property="Background" Value="Transparent" />
-                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource ChromiumCaptionForegroundBrush}" />
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="Padding" Value="0" />
                 <Setter Property="Opacity" Value="0.8" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="ActionBackground" CornerRadius="12" Background="{TemplateBinding Background}">
+                            <Border x:Name="ActionBackground" CornerRadius="14" Background="{TemplateBinding Background}">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <ControlTemplate.Triggers>
@@ -61,10 +65,37 @@
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Setter Property="Opacity" Value="0.35" />
                                 </Trigger>
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="Tag" Value="RecentConnections" />
+                                        <Condition Property="IsMouseOver" Value="True" />
+                                    </MultiTrigger.Conditions>
+                                    <Setter TargetName="ActionBackground" Property="Background" Value="{DynamicResource SessionTabPrefixHoverBrush}" />
+                                </MultiTrigger>
+                                <MultiTrigger>
+                                    <MultiTrigger.Conditions>
+                                        <Condition Property="Tag" Value="RecentConnections" />
+                                        <Condition Property="IsPressed" Value="True" />
+                                    </MultiTrigger.Conditions>
+                                    <Setter TargetName="ActionBackground" Property="Background" Value="{DynamicResource SessionTabPrefixPressedBrush}" />
+                                </MultiTrigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
+            </Style>
+            <Style x:Key="ChromeTabArrowButtonStyle" TargetType="Button" BasedOn="{StaticResource ChromeTabActionButtonStyle}">
+                <Setter Property="Opacity" Value="1" />
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                    <Border x:Name="ArrowBackground" Background="{TemplateBinding Background}" CornerRadius="8">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ArrowBackground" Property="Background" Value="{DynamicResource ChromiumCaptionHoverBrush}" /></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="ArrowBackground" Property="Background" Value="{DynamicResource ChromiumCaptionPressedBrush}" /></Trigger>
+                        <Trigger Property="caption:TabSearchPopup.IsOpen" Value="True"><Setter TargetName="ArrowBackground" Property="Background" Value="{DynamicResource ChromiumCaptionPressedBrush}" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
             </Style>
             <Thickness x:Key="TabContentBorderWithColor">5,0,5,5</Thickness>
             <Thickness x:Key="TabContentBorderWithOutColor">0,0,0,0</Thickness>
@@ -290,26 +321,10 @@
                             <Grid Background="{DynamicResource SessionTabStripBrush}"
                                   Height="{Binding RelativeSource={RelativeSource AncestorType=host:TabWindowView}, Path=NativeCaptionHeight}">
                                 <Grid Height="{Binding RelativeSource={RelativeSource AncestorType=host:TabWindowView}, Path=NativeCaptionHeight}" VerticalAlignment="Bottom">
-                                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
-                                                  Margin="-8,0"
-                                                  Height="{Binding RelativeSource={RelativeSource AncestorType=host:TabWindowView}, Path=NativeCaptionHeight}"
-                                                  VerticalAlignment="Bottom"
-                                                  VerticalContentAlignment="Bottom"
-                                                  controls:ScrollViewerExtensions.IsHorizontalScrollOnWheelEnabled="true"
-                                                  attachProperty:VisionElement.ForegroundAccent="{DynamicResource PrimaryTextBrush}"
-                                                  attachProperty:VisionElement.BackgroundAccent="{DynamicResource PrimaryTextBrush}"
-                                                  Style="{StaticResource ScrollViewMiniStyle}"
-                                                  Background="{x:Null}">
-                                        <!-- Keep the first/last tab feet inside the scroll viewport.
-                                             The negative outer margin preserves rectangular tab positions. -->
-                                        <Border Padding="8,0" Background="Transparent">
-                                            <ItemsPresenter SnapsToDevicePixels="{TemplateBinding UIElement.SnapsToDevicePixels}"
-                                                            HorizontalAlignment="Left"
-                                                            VerticalAlignment="Bottom"
-                                                            Width="{TemplateBinding ItemsPresenterWidth}"
-                                                            Height="{Binding RelativeSource={RelativeSource AncestorType=host:TabWindowView}, Path=NativeCaptionHeight}" />
-                                        </Border>
-                                    </ScrollViewer>
+                                    <ItemsPresenter SnapsToDevicePixels="{TemplateBinding UIElement.SnapsToDevicePixels}"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                                    Width="{TemplateBinding ItemsPresenterWidth}"
+                                                    Height="{Binding RelativeSource={RelativeSource AncestorType=host:TabWindowView}, Path=NativeCaptionHeight}" />
                                 </Grid>
                             </Grid>
                         </ControlTemplate>
@@ -325,12 +340,9 @@
                         <StackPanel Margin="5 0" Height="{Binding RelativeSource={RelativeSource AncestorType=host:TabWindowView}, Path=NativeCaptionHeight}"
                                     Orientation="Horizontal"
                                     VerticalAlignment="Center">
-                            <Button Width="30" Height="28" Margin="1,6,5,6"
-                                    Style="{StaticResource ChromeTabActionButtonStyle}" Background="{DynamicResource SessionTabPrefixBrush}"
-                                    ToolTip="{DynamicResource Shell.RecentHint}" Tag="RecentConnections">
-                                <Button.ContextMenu>
-                                    <ContextMenu />
-                                </Button.ContextMenu>
+                            <Button Width="28" Height="28" Margin="1,6,5,6"
+                                    Style="{StaticResource ChromeTabArrowButtonStyle}" Background="{DynamicResource SessionTabPrefixBackgroundBrush}" Opacity="1"
+                                    ToolTip="{DynamicResource Shell.RecentHint}" AutomationProperties.Name="{DynamicResource Shell.RecentHint}" Tag="RecentConnections">
                                 <Path Data="M 2,3 L 7,8 L 12,3" Width="14" Height="11"
                                       Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                       StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
@@ -343,24 +355,10 @@
                 <Setter Property="HeaderSuffixContent">
                     <Setter.Value>
                         <Grid Background="{DynamicResource SessionTabStripBrush}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"></ColumnDefinition>
-                                <ColumnDefinition Width="Auto"></ColumnDefinition>
-                            </Grid.ColumnDefinitions>
-
-                            <Grid Grid.Column="0" Background="{DynamicResource SessionTabStripBrush}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"></ColumnDefinition>
-                                    <ColumnDefinition Width="*"></ColumnDefinition>
-                                </Grid.ColumnDefinitions>
-
-                                <Grid Grid.Column="1" 
-                                      Tag="NativeCaptionDragRegion"
-                                      Background="{DynamicResource SessionTabStripBrush}"></Grid>
-
-                                <Button Grid.Column="0" Width="32" Height="28" Margin="6,6,8,4" VerticalAlignment="Center"
+                                <Button Width="28" Height="28" Margin="6,6,8,6" VerticalAlignment="Center"
                                         Visibility="{Binding SettingsPage.LauncherSettingViewModel.LauncherEnabled, Converter={StaticResource ConverterBool2Visible}}"
                                         Style="{StaticResource ChromeTabActionButtonStyle}"
+                                        ToolTip="{DynamicResource Launcher}" AutomationProperties.Name="{DynamicResource Launcher}"
                                         HorizontalAlignment="Left" Command="{Binding CmdInvokeLauncher}">
                                     <Grid Width="12" HorizontalAlignment="Center">
                                         <Path Data="M 41.888 18.304 L 41.888 23.584 L 23.584 23.584 L 23.584 41.888 L 18.304 41.888 L 18.304 23.584 L 0 23.584 L 0 18.304 L 18.304 18.304 L 18.304 0 L 23.584 0 L 23.584 18.304 Z"
@@ -370,11 +368,6 @@
                                         </Path>
                                     </Grid>
                                 </Button>
-                            </Grid>
-
-                            <Border Grid.Column="1"
-                                    Width="{Binding RelativeSource={RelativeSource AncestorType=host:TabWindowView}, Path=NativeCaptionReservedWidth}" />
-
                         </Grid>
                     </Setter.Value>
                 </Setter>
@@ -405,12 +398,15 @@
                                         <Grid x:Name="PART_ItemsHolder" Margin="0" />
                                     </Grid>
                                 </Border>
-                                <Grid Grid.Column="0" Grid.Row="0" Margin="0" x:Name="HeaderContainerGrid" Visibility="{TemplateBinding IsHeaderPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Grid Grid.Column="0" Grid.Row="0" Margin="0" x:Name="HeaderContainerGrid" ClipToBounds="True"
+                                      Visibility="{TemplateBinding IsHeaderPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" MinWidth="40" />
+                                        <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <ContentControl Grid.Column="0" x:Name="PrefixContentControl"
                                                     Content="{TemplateBinding HeaderPrefixContent}"
@@ -432,10 +428,12 @@
                                                     <dragablz:TabablzHeaderSizeConverter Orientation="Horizontal" />
                                                 </MultiBinding.Converter>
                                                 <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="ActualWidth" />
-                                                <Binding RelativeSource="{RelativeSource Self}" Path="ItemsPresenterWidth" />
+                                                <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="ActualWidth" />
                                                 <Binding ElementName="PrefixContentControl" Path="ActualWidth" />
                                                 <Binding ElementName="DefaultAddButton" Path="DesiredSize.Width" />
                                                 <Binding ElementName="SuffixContentControl" Path="DesiredSize.Width" />
+                                                <Binding ElementName="CaptionDragRegion" Path="MinWidth" />
+                                                <Binding ElementName="CaptionButtonReserve" Path="Width" />
                                             </MultiBinding>
                                         </dragablz:DragablzItemsControl.MaxWidth>
                                     </dragablz:DragablzItemsControl>
@@ -451,11 +449,13 @@
                                                     ContentTemplate="{TemplateBinding HeaderSuffixContentStringFormat}"
                                                     ContentTemplateSelector="{TemplateBinding HeaderSuffixContentTemplateSelector}"
                                                     HorizontalAlignment="Stretch" />
-
-
+                                    <Border Grid.Column="4" x:Name="CaptionDragRegion" MinWidth="40"
+                                            Tag="NativeCaptionDragRegion" Background="{DynamicResource SessionTabStripBrush}" />
+                                    <Border Grid.Column="5" x:Name="CaptionButtonReserve"
+                                            Width="{Binding RelativeSource={RelativeSource AncestorType=host:TabWindowView}, Path=NativeCaptionReservedWidth}" />
                                     <!--MarkColor border top-->
                                     <Border BorderThickness="0 0 0 5"
-                                            Grid.Column="0" Grid.ColumnSpan="4"
+                                            Grid.Column="0" Grid.ColumnSpan="6" IsHitTestVisible="False"
                                             BorderBrush="{Binding SelectedItem.ColorHex, Converter={StaticResource ConverterColorHexString2Brush}, Mode=OneWay}"
                                             SnapsToDevicePixels="True">
                                     </Border>
@@ -469,7 +469,14 @@
     </Window.Resources>
 
     <Grid Background="{DynamicResource SessionTabStripBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40" /><RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
         <dragablz:TabablzControl x:Name="TabablzControl"
+                                 Grid.RowSpan="2" Grid.ColumnSpan="2"
                                  BorderThickness="0"
                                  Margin="0" Padding="0"
                                  Background="{DynamicResource SessionTabStripBrush}"
@@ -490,15 +497,13 @@
         </dragablz:TabablzControl>
 
 
-        <!-- Windows draws minimize, maximize/restore and close. -->
-        <Button x:Name="SessionFullScreenButton" Command="{Binding CmdHostGoFullScreen}" ToolTip="{DynamicResource Shell.FullScreen}"
-                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,144,0"
-                Style="{StaticResource NativeCaptionButtonStyle}">
-            <Path Width="12" Height="12" Data="M1.5,10.5 L10.5,1.5 M1.5,6.5 V10.5 H5.5 M6.5,1.5 H10.5 V5.5"
-                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                  StrokeThickness="1" Stretch="None" SnapsToDevicePixels="True" />
-        </Button>
+        <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top" Orientation="Horizontal">
+            <branding:ChromiumCaptionButton x:Name="SessionFullScreenButton" Glyph="FullScreen" Command="{Binding CmdHostGoFullScreen}" ToolTip="{DynamicResource Shell.FullScreen}" AutomationProperties.Name="{DynamicResource Shell.FullScreen}" />
+            <branding:ChromiumCaptionButton x:Name="CaptionMinimize" Glyph="Minimize" ToolTip="{DynamicResource Shell.Minimize}" />
+            <branding:ChromiumCaptionButton x:Name="CaptionMaximize" Glyph="Maximize" />
+            <branding:ChromiumCaptionButton x:Name="CaptionClose" Glyph="Close" ToolTip="{DynamicResource Close}" />
+        </StackPanel>
 
-        <ContentControl s:View.Model="{Binding TopLevelViewModel}"></ContentControl>
+        <ContentControl Grid.RowSpan="2" Grid.ColumnSpan="2" s:View.Model="{Binding TopLevelViewModel}"></ContentControl>
     </Grid>
 </styles:WindowChromeBase>

@@ -49,6 +49,8 @@ namespace _1RM.Service
         public bool DoNotCheckNewVersion = false;
         public int CloseButtonBehavior = (int)EnumCloseButtonBehavior.Minimize;
         public bool ConfirmBeforeClosingSession = false;
+        public bool StartInTray = false;
+        public bool RestorePreviousSessions = false;
         [DefaultValue(true)]
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.Populate)]
         public bool ShowSessionIconInSessionWindow = true;

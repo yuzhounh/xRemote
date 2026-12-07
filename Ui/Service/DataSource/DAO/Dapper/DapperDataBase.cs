@@ -214,7 +214,7 @@ CREATE TABLE IF NOT EXISTS `{TableServer.TABLE_NAME}` (
             }
             catch (Exception e)
             {
-                // 创建失败时，可能是只读权限的用户，再测试一下读权限
+                // If creation fails, the user may be read-only; test read permission again
                 if (!GetConfig("EncryptionTest").IsSuccess)
                 {
                     return Result.Fail(info, DatabaseName, e.Message);
@@ -269,7 +269,7 @@ VALUES
 (@{nameof(TableServer.Id)}, @{nameof(TableServer.Protocol)}, @{nameof(TableServer.ClassVersion)}, @{nameof(TableServer.Json)});");
 
         /// <summary>
-        /// 插入成功后会更新 protocolBase.Id
+        /// Updates after a successful insert protocolBase.Id
         /// </summary>
         public override Result AddServer(ref ProtocolBase protocolBase)
         {
@@ -300,7 +300,7 @@ VALUES
         }
 
         /// <summary>
-        /// 插入成功后会更新 protocolBase.Id
+        /// Updates after a successful insert protocolBase.Id
         /// </summary>
         public override Result AddServer(IEnumerable<ProtocolBase> protocolBases)
         {
@@ -427,7 +427,7 @@ WHERE `{nameof(TableServer.Id)}`= @{nameof(TableServer.Id)};");
                     }
                     else
                     {
-                        // TODO 如果`{nameof(Server.Id)}`= @{nameof(Server.Id)}的项目不存在时怎么办？
+                        // TODO If`{nameof(Server.Id)}`= @{nameof(Server.Id)} item does not exist?
                         return Result.Fail(info, DatabaseName, "Update failed, no rows affected.");
                     }
                 }

@@ -80,6 +80,28 @@ namespace _1RM.View.Settings.General
             }
         }
 
+        public int StartupDisplay
+        {
+            get => _configurationService.General.StartInTray ? 1 : 0;
+            set
+            {
+                if (SetAndNotifyIfChanged(ref _configurationService.General.StartInTray, value == 1))
+                    _configurationService.Save();
+            }
+        }
+
+        public bool RestorePreviousSessions
+        {
+            get => _configurationService.General.RestorePreviousSessions;
+            set
+            {
+                if (!SetAndNotifyIfChanged(ref _configurationService.General.RestorePreviousSessions, value)) return;
+                _configurationService.Save();
+                if (value) IoC.Get<SessionControlService>().SaveWorkspace(preserveEmpty: true);
+                else IoC.Get<SessionControlService>().CancelWorkspaceRestore();
+            }
+        }
+
         public bool HideTrayConnections
         {
             get => !_configurationService.General.ShowRecentlySessionInTray;

@@ -37,41 +37,31 @@ namespace _1RM.Controls
         {
             InitializeComponent();
             Loaded += OnLoaded;
-            Unloaded += OnUnloaded;
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
-            PopupCardSettingMenu.Closed += PopupCardSettingMenuOnClosed;
             if (ProtocolBaseViewModel?.HoverNoteDisplayControl is { } note)
                 note.IsBriefNoteShown = _1RM.Service.Locality.LocalityListViewService.Settings.ShowNoteColumn
                     ?? IoC.Get<_1RM.Service.ConfigurationService>().General.ShowNoteFieldInListView;
         }
 
-        private void OnUnloaded(object sender, RoutedEventArgs e)
-        {
-            // Unsubscribe from event to prevent memory leak
-            PopupCardSettingMenu.Closed -= PopupCardSettingMenuOnClosed;
-        }
+        private void DeviceMenu_OnClosed(object sender, RoutedEventArgs e) => PopupCardSettingMenu.Items.Clear();
 
-        private void PopupCardSettingMenuOnClosed(object? sender, EventArgs e)
+        private void DeviceMenu_OnOpening(object sender, ContextMenuEventArgs e)
         {
-            ProtocolBaseViewModel?.ClearActions();
+            DeviceActionsMenu.Populate(PopupCardSettingMenu, ProtocolBaseViewModel);
+            PopupCardSettingMenu.PlacementTarget = this;
+            PopupCardSettingMenu.Placement = PlacementMode.MousePoint;
         }
 
         private void BtnSettingMenu_OnClick(object sender, RoutedEventArgs e)
         {
-            ProtocolBaseViewModel?.BuildActions();
+            DeviceActionsMenu.Populate(PopupCardSettingMenu, ProtocolBaseViewModel);
+            PopupCardSettingMenu.PlacementTarget = BtnSettingMenu;
+            PopupCardSettingMenu.Placement = PlacementMode.Bottom;
             PopupCardSettingMenu.IsOpen = true;
-        }
-
-        private void ServerMenuButton_OnClick(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button { CommandParameter: ProtocolAction afs })
-            {
-                afs.Run();
-            }
-            PopupCardSettingMenu.IsOpen = false;
+            e.Handled = true;
         }
 
         private void ItemsCheckBox_OnClick(object sender, RoutedEventArgs e)

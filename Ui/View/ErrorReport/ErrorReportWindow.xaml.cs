@@ -178,9 +178,9 @@ namespace _1RM.View.ErrorReport
             {
                 string mailto = string.Format("mailto:{0}?Subject={1}&Body={2}", "veckshawn@gmail.com", $"{Assert.APP_DISPLAY_NAME} error report.", "");
 #pragma warning disable CS0618
-#pragma warning disable SYSLIB0013 // 类型或成员已过时
+#pragma warning disable SYSLIB0013 // Type or member is obsolete
                 mailto = Uri.EscapeUriString(mailto);
-#pragma warning restore SYSLIB0013 // 类型或成员已过时
+#pragma warning restore SYSLIB0013 // Type or member is obsolete
 #pragma warning restore CS0618
                 HyperlinkHelper.OpenUriBySystem(mailto);
             }

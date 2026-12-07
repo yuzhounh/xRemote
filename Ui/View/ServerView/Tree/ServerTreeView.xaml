@@ -19,7 +19,7 @@
 
     <serverView:ServerViewBase.Resources>
         <ResourceDictionary>
-            <Style x:Key="SelectedCheckBoxStyle" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Style x:Key="SelectedCheckBoxStyle" TargetType="CheckBox" BasedOn="{StaticResource DeviceSelectionCheckBoxStyle}">
                 <Setter Property="Visibility" Value="Hidden"></Setter>
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding ElementName=GridNode,Path=IsMouseOver}" Value="True">
@@ -40,7 +40,7 @@
           AllowDrop="True" DragOver="TreeViewItem_OnDragOver" Drop="TreeViewItem_OnDrop">
 
         <!-- Main tree view area -->
-        <Grid Margin="0 21 0 0" Background="{DynamicResource BackgroundBrush}">
+        <Grid Margin="0 33 0 0" Background="{DynamicResource BackgroundBrush}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"></RowDefinition>
                 <RowDefinition Height="*" MinHeight="300"></RowDefinition>
@@ -308,7 +308,7 @@
                                                       Stretch="Uniform"/>
                                             </MenuItem.Icon>
                                         </MenuItem>
-                                        <!-- todo: Duplicate 有错误 -->
+                                        <!-- todo: Duplicate has errors -->
                                         <MenuItem Header="{DynamicResource Duplicate}" 
                                                   Visibility="{Binding IsFolder, Converter={StaticResource ConverterBool2VisibleInv}}"
                                                   Command="{Binding RelativeSource={RelativeSource AncestorType=ContextMenu}, Path=PlacementTarget.Tag.CmdDuplicateNode}"
@@ -538,7 +538,7 @@
         <!-- tags list -->
         <Grid VerticalAlignment="Top">
             <appControls:PixelHeaderBorder Background="{DynamicResource PrimaryMidBrush}">
-                <Grid MinHeight="20">
+                <Grid Height="32">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"></ColumnDefinition>
                         <ColumnDefinition Width="Auto"></ColumnDefinition>
@@ -752,30 +752,7 @@
 
                     <CheckBox Grid.Column="3"
                               Name="CbPopForInExport" 
-                              Width="30" Height="20">
-                        <CheckBox.Template>
-                            <ControlTemplate>
-                                <Border Name="BG" Background="{DynamicResource PrimaryMidBrush}">
-                                    <Grid Margin="1" VerticalAlignment="Center">
-                                        <Path Data="M 41.888 18.304 L 41.888 23.584 L 23.584 23.584 L 23.584 41.888 L 18.304 41.888 L 18.304 23.584 L 0 23.584 L 0 18.304 L 18.304 18.304 L 18.304 0 L 23.584 0 L 23.584 18.304 Z"
-                                              Stretch="Uniform" Name="Path"
-                                              Margin="2" Fill="{DynamicResource PrimaryTextBrush}"></Path>
-                                    </Grid>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="CheckBox.IsMouseOver" Value="True">
-                                        <Setter TargetName="BG" Property="Background" Value="{DynamicResource PrimaryLightBrush}"></Setter>
-                                        <Setter TargetName="Path" Property="Margin" Value="1"></Setter>
-                                        <Setter TargetName="Path" Property="Fill" Value="{DynamicResource PrimaryTextBrush}"></Setter>
-                                    </Trigger>
-                                    <Trigger Property="CheckBox.IsChecked" Value="True">
-                                        <Setter TargetName="BG" Property="Background" Value="{DynamicResource PrimaryDarkBrush}"></Setter>
-                                        <Setter TargetName="Path" Property="Fill" Value="{DynamicResource PrimaryTextBrush}"></Setter>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </CheckBox.Template>
-                    </CheckBox>
+                              Style="{StaticResource DeviceAddMenuButtonStyle}" />
 
                     <Popup Grid.Column="2"  Name="PopupMenuInExport"
                            IsOpen="{Binding ElementName=CbPopForInExport, Path=IsChecked}"

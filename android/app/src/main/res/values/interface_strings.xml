@@ -43,8 +43,8 @@
     <string name="ui_connection_address" formatted="false">"连接地址"</string>
     <string name="ui_connection_closed" formatted="false">"连接已断开"</string>
     <string name="ui_connection_closed_2" formatted="false">" · 连接已断开"</string>
+    <string name="ui_reconnect">重新连接</string>
     <string name="ui_connection_error" formatted="false">"连接异常"</string>
-    <string name="ui_connection_failed" formatted="false">"连接失败"</string>
     <string name="ui_connection_failed_check_mac_screen_sharing_and_password" formatted="false">"连接失败，请检查 Mac 屏幕共享及密码。"</string>
     <string name="ui_connection_failed_confirm_the_device_is_online_and_retr" formatted="false">"连接失败，请确认设备在线后重试。"</string>
     <string name="ui_connection_initialization_failed_return_to_the_device_l" formatted="false">"连接初始化失败，请返回设备列表后重试"</string>
@@ -72,7 +72,8 @@
     <string name="ui_devices_and_settings" formatted="false">"设备与设置"</string>
     <string name="ui_devices_failed" formatted="false">" 台 · 失败 "</string>
     <string name="ui_devices_n_n" formatted="false">" 台设备\n\n"</string>
-    <string name="ui_devices_need_manual_connection_confirmation" formatted="false">" 台设备需要手动连接确认"</string>
+    <string name="ui_preview_devices_skipped" formatted="false">" 台已跳过"</string>
+    <string name="ui_preview_kept_during_use" formatted="false">"：设备正在使用，已保留原缩略图。"</string>
     <string name="ui_devices_partially_updated" formatted="false">" 台 · 部分更新 "</string>
     <string name="ui_devices_reachable" formatted="false">"可达设备 "</string>
     <string name="ui_disconnect" formatted="false">"断开连接"</string>
@@ -136,7 +137,12 @@
     <string name="ui_n_nre_read_windows_cpu_memory_and_gpu_they_still_comple" formatted="false">"\n\n重新读取 Windows、CPU、内存和显卡。关闭窗口后仍会依次完成并保存。"</string>
     <string name="ui_n_nverify_and_then_connect" formatted="false">"\n\n请核实后再连接。"</string>
     <string name="ui_ncertificate_name" formatted="false">"\n证书名称："</string>
-    <string name="ui_network_configuration_imported" formatted="false">"已导入组网配置"</string>
+    <string name="ui_network_configuration_pending">组网配置已保存，关闭远程会话后生效</string>
+    <string name="ui_applying_network_configuration">正在应用新组网配置…</string>
+    <string name="ui_network_configuration_applied">已启用新组网配置</string>
+    <string name="ui_network_configuration_restored">新组网配置未生效，已恢复原配置</string>
+    <string name="ui_network_configuration_retained">新组网配置未生效，原配置已保留。刷新可重连</string>
+    <string name="ui_network_configuration_failed">新组网配置未生效，请核对节点后重新导入</string>
     <string name="ui_nexisting_storage_data_is_unchanged_and_still_refreshed" formatted="false">"\n存储数据会保留，可在设备详情单独刷新。"</string>
     <string name="ui_nfull_account" formatted="false">"\n完整账户："</string>
     <string name="ui_no_active_remote_connections" formatted="false">"无活跃远程连接"</string>
@@ -149,7 +155,6 @@
     <string name="ui_no_signed_in_accounts_currently" formatted="false">"当前无登录账户"</string>
     <string name="ui_not_recorded" formatted="false">"未记录"</string>
     <string name="ui_not_reported" formatted="false">"未上报"</string>
-    <string name="ui_nsave_credentials_under_account_and_password_or_connect" formatted="false">"\n请在账户与密码中保存凭据，或先手动连接以确认设备证书，然后再更新缩略图。"</string>
     <string name="ui_nsource_name" formatted="false">"\n来源名称："</string>
     <string name="ui_offline_devices" formatted="false">"离线设备"</string>
     <string name="ui_online_devices" formatted="false">"在线设备"</string>
@@ -179,6 +184,8 @@
     <string name="ui_rename" formatted="false">"重命名"</string>
     <string name="ui_restore_full_desktop" formatted="false">"还原完整桌面"</string>
     <string name="ui_return_to_devices" formatted="false">"返回设备列表"</string>
+    <string name="ui_edit_credentials_and_retry">修改凭据并重试</string>
+    <string name="ui_connected_credential_change_failed">已连接，凭据设置未能保存。</string>
     <string name="ui_returning_stops_it" formatted="false">"（返回可停止）"</string>
     <string name="ui_s_connection_n_nthe_account_stays_signed_in_programs_an" formatted="false">" 的连接？\n\n账户保持登录，程序和任务会继续运行。"</string>
     <string name="ui_save" formatted="false">"保存"</string>
@@ -223,7 +230,6 @@
     <string name="ui_the_device_management_service_must_be_updated_to_read_h" formatted="false">"需更新设备管理服务才能读取硬件信息"</string>
     <string name="ui_the_device_management_service_must_be_updated_to_refres" formatted="false">"需更新设备管理服务才能单独刷新存储"</string>
     <string name="ui_the_management_pairing_file_for_this_device_has_not_bee" formatted="false">"尚未导入这台设备的管理配对文件"</string>
-    <string name="ui_the_password_could_not_be_saved_but_this_connection_can" formatted="false">"密码保存失败，本次可继续连接"</string>
     <string name="ui_the_password_could_not_be_saved_please_retry" formatted="false">"密码保存失败，请重试"</string>
     <string name="ui_the_session_changed_please_refresh_and_retry" formatted="false">"会话已变化，请刷新后重试"</string>
     <string name="ui_the_username_or_password_was_not_verified_check_this_co" formatted="false">"用户名或密码验证失败，请检查这台电脑的 Windows 登录凭据。"</string>
@@ -237,7 +243,7 @@
     <string name="ui_total_capacity" formatted="false">" / 总容量 "</string>
     <string name="ui_total_capacity_2" formatted="false">"总容量 "</string>
     <string name="ui_unknown" formatted="false">"未知"</string>
-    <string name="ui_update_desktop_thumbnail" formatted="false">"更新桌面缩略图"</string>
+    <string name="ui_update_desktop_thumbnail" formatted="false">"连接并更新缩略图"</string>
     <string name="ui_update_failed_the_previous_cache_is_kept" formatted="false">"更新失败，原缓存已保留"</string>
     <string name="ui_update_incomplete_showing_the_previous_result" formatted="false">"更新未完成，显示上次结果。"</string>
     <string name="ui_update_the_device_management_service_and_refresh" formatted="false">"请更新设备管理服务后刷新"</string>

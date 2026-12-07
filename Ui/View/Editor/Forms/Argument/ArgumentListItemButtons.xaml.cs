@@ -16,7 +16,7 @@ using System.Windows.Shapes;
 namespace _1RM.View.Editor.Forms.Argument
 {
     /// <summary>
-    /// ArgumentListItemButtons.xaml 的交互逻辑
+    /// ArgumentListItemButtons.xaml interaction logic
     /// </summary>
     public partial class ArgumentListItemButtons : UserControl
     {

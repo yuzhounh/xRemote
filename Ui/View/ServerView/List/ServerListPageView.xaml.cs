@@ -156,7 +156,7 @@ namespace _1RM.View.ServerView
                     if (Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl))
                     {
                         vm.IsSelected = !vm.IsSelected;
-                        // 阻止 GroupItem 中 expander header 中的移动按钮响应 expander header 点击展开/隐藏事件
+                        // prevent GroupItem x expander header drag-button response within expander header click to expand/hide event
                     }
                     else if (Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift))
                     {
@@ -197,7 +197,7 @@ namespace _1RM.View.ServerView
         {
             if (sender is DependencyObject obj)
             {
-                // 阻止 GroupItem 中 expander header 中的移动按钮响应 expander header 点击展开/隐藏事件
+                // prevent GroupItem x expander header drag-button response within expander header click to expand/hide event
                 if (MyVisualTreeHelper.VisualUpwardSearch<GroupItem>(obj) != null)
                 {
                     e.Handled = true;
@@ -234,11 +234,11 @@ namespace _1RM.View.ServerView
                             }
                         }
                         GroupItem? groupItem = null;
-                        if (sender is GroupItem gi) // 直接 drag GroupItem
+                        if (sender is GroupItem gi) // directly drag GroupItem
                         {
                             groupItem = gi;
                         }
-                        else // drag GroupItem header 中的元素
+                        else // drag GroupItem header  elements in
                         {
                             groupItem = MyVisualTreeHelper.VisualUpwardSearch<GroupItem>(obj);
                         }
@@ -287,14 +287,14 @@ namespace _1RM.View.ServerView
                     SimpleLogHelper.Debug($"Before Drop:" + string.Join(", ", items.Select(x => x.Server.DisplayName)));
                     SimpleLogHelper.Debug($"Drop: {toBeMovedProtocol.Server.DisplayName}({removedIdx}) -> {target.Server.DisplayName}({targetIdx})");
 #endif
-                    bool isNextDoor = Math.Abs(removedIdx - targetIdx) == 1; // 是否相邻
+                    bool isNextDoor = Math.Abs(removedIdx - targetIdx) == 1; // whether adjacent
 
-                    int append = 0; // 0: 前面，1: 后面
-                    if (isNextDoor && removedIdx < targetIdx) // 如果被移动的item在目标之前且相邻，则插入到目标后面，即 targetIdx += 1;
+                    int append = 0; // 0: front; 1: behind
+                    if (isNextDoor && removedIdx < targetIdx) // If the moved itemif it is adjacent and before the target, insert it after the target, i.e.  targetIdx += 1;
                     {
                         append = 1;
                     }
-                    else if (isNextDoor == false && e.GetPosition(targetListBoxItem).Y > targetListBoxItem.ActualHeight / 2) // 如果二者不相邻，则根据位置判断插入到目标前面还是后面
+                    else if (isNextDoor == false && e.GetPosition(targetListBoxItem).Y > targetListBoxItem.ActualHeight / 2) // If the two are not adjacent, decide by position whether to insert before or after the target
                     {
                         append = 1;
                     }
@@ -354,9 +354,9 @@ namespace _1RM.View.ServerView
                             SimpleLogHelper.Debug($"groups Before Drop:" + string.Join(", ", groups.Select(x => x.Name.ToString())));
                             SimpleLogHelper.Debug($"groups Drop: {toBeMovedGroupItem.Name}({removedIdx}) -> {targetGroupItem.Name}({targetIdx})");
 #endif
-                            // 默认插入到目标前面
-                            int append = 0; // 0: 前面，1: 后面
-                            if (Math.Abs(removedIdx - targetIdx) == 1 && removedIdx < targetIdx) // 如果被移动的item在目标之前且相邻，则插入到目标后面，即 targetIdx += 1;
+                            // insert before the target by default
+                            int append = 0; // 0: front; 1: behind
+                            if (Math.Abs(removedIdx - targetIdx) == 1 && removedIdx < targetIdx) // If the moved itemif it is adjacent and before the target, insert it after the target, i.e.  targetIdx += 1;
                             {
                                 append = 1;
                             }

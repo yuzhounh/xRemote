@@ -3,14 +3,14 @@
 namespace _1RM.View.Utils;
 
 /****
- 遮罩层控制器 IMaskLayerContainer MaskLayerContainerScreenBase
+ Mask layer controller IMaskLayerContainer MaskLayerContainerScreenBase
 
- 遮罩层容器 MaskLayerController
+ Mask layer container MaskLayerController
 
- 遮罩层，MaskLayer
+ Mask layer,MaskLayer
 
- 遮罩层容器(window view)继承 MaskLayerContainerScreenBase, 启动后订阅到 MaskLayerController.ProcessingRingInvoke
- 使用 MaskLayerController.OnShowProcessingRing 即可控制所有遮罩层容器的遮罩层显示
+ Mask layer container(window view)inherit MaskLayerContainerScreenBase, after startup, subscribe to MaskLayerController.ProcessingRingInvoke
+ Use MaskLayerController.OnShowProcessingRing to control mask display for all mask-layer containers
  */
 
 public interface IMaskLayerContainer

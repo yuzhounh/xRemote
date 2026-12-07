@@ -148,7 +148,7 @@ namespace _1RM.View
         public bool IsSortDescending
         {
             get => ServerOrderBy is EnumServerOrderBy.IdDesc or EnumServerOrderBy.NameDesc
-                or EnumServerOrderBy.ProtocolDesc or EnumServerOrderBy.AddressDesc;
+                or EnumServerOrderBy.ProtocolDesc or EnumServerOrderBy.AddressDesc or EnumServerOrderBy.StatusDesc;
             set
             {
                 if (!CanChangeSortDirection || value == IsSortDescending) return;
@@ -162,6 +162,7 @@ namespace _1RM.View
             EnumServerOrderBy.ProtocolAsc or EnumServerOrderBy.ProtocolDesc => descending ? EnumServerOrderBy.ProtocolDesc : EnumServerOrderBy.ProtocolAsc,
             EnumServerOrderBy.NameAsc or EnumServerOrderBy.NameDesc => descending ? EnumServerOrderBy.NameDesc : EnumServerOrderBy.NameAsc,
             EnumServerOrderBy.AddressAsc or EnumServerOrderBy.AddressDesc => descending ? EnumServerOrderBy.AddressDesc : EnumServerOrderBy.AddressAsc,
+            EnumServerOrderBy.StatusAsc or EnumServerOrderBy.StatusDesc => descending ? EnumServerOrderBy.StatusDesc : EnumServerOrderBy.StatusAsc,
             EnumServerOrderBy.IdAsc or EnumServerOrderBy.IdDesc => descending ? EnumServerOrderBy.IdDesc : EnumServerOrderBy.IdAsc,
             _ => field
         };
@@ -403,6 +404,15 @@ namespace _1RM.View
         }
 
 
+        public void ShowDeviceList()
+        {
+            Execute.OnUIThreadSync(() =>
+            {
+                ShowMe(true);
+                ShowList(false);
+            });
+        }
+
         public bool IsShownList => EditorViewModel is null && ShowSetting == false;
 
 
@@ -565,8 +575,9 @@ namespace _1RM.View
                     if (window.IsVisible == false)
                     {
                         if (isForceActivate) HideMe();
-                        window.Show();
+                        // Set shell membership while hidden, avoiding WPF's extra hide/show cycle.
                         window.ShowInTaskbar = true;
+                        window.Show();
                     }
                     // Bring the window to the front even if it is already visible
                     // but covered by other windows (e.g. click on the tray icon,
@@ -586,8 +597,8 @@ namespace _1RM.View
                 Shawn.Utils.ConsoleManager.Hide();
             Execute.OnUIThread(() =>
             {
-                window.ShowInTaskbar = false;
                 window.Hide();
+                window.ShowInTaskbar = false;
                 window.Visibility = Visibility.Hidden;
                 // After startup and initalizing our application and when closing our window and minimize the application to tray we free memory with the following line:
                 System.Diagnostics.Process.GetCurrentProcess().MinWorkingSet = System.Diagnostics.Process.GetCurrentProcess().MinWorkingSet;

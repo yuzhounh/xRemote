@@ -87,7 +87,15 @@ namespace _1RM.Service
         public static void ProcessWhenDataLoaded(GeneralSettingViewModel generalViewModel)
         {
             _generalSettingViewModel = generalViewModel;
+            bool activatesExisting = _args.Contains(ACTIVATE);
             ProcessArg(_args);
+            if (!activatesExisting && _args.Count == 0)
+            {
+                if (IsStartMinimized)
+                    _ = IoC.Get<SessionControlService>().OpenWorkspaceAsync(startup: true);
+                else
+                    IoC.Get<MainWindowViewModel>().ShowDeviceList();
+            }
             _args.Clear();
             if (NamedPipeHelper.IsServer)
             {
@@ -146,7 +154,7 @@ namespace _1RM.Service
 
             if (args.Contains(ACTIVATE))
             {
-                IoC.Get<MainWindowViewModel>()?.ShowMe(true);
+                IoC.Get<MainWindowViewModel>().ShowDeviceList();
                 args.Remove(ACTIVATE);
             }
 
@@ -213,7 +221,7 @@ namespace _1RM.Service
             {
                 var first = bitmaps.First()!;
                 var second = bitmaps.Last()!;
-                // 水平拼接
+                // horizontal concatenation
                 int width = first.Width + second.Width;
                 int height = Math.Max(first.Height, second.Height);
                 Bitmap result = new Bitmap(width, height, first.PixelFormat);
@@ -228,7 +236,7 @@ namespace _1RM.Service
             {
                 var first = MargeBitmap(new List<Bitmap?>() { bitmaps[0], bitmaps[1] });
                 var second = bitmaps.Last();
-                // 竖直拼接
+                // vertical concatenation
                 int width = Math.Max(first!.Width, second!.Width);
                 int height = first.Height + second.Height;
                 Bitmap result = new Bitmap(width, height, first.PixelFormat);
@@ -242,7 +250,7 @@ namespace _1RM.Service
             {
                 var first = MargeBitmap(new List<Bitmap?>() { bitmaps[0], bitmaps[1] })!;
                 var second = MargeBitmap(new List<Bitmap?>() { bitmaps[2], bitmaps[3] })!;
-                // 竖直拼接
+                // vertical concatenation
                 int width = Math.Max(first.Width, second.Width);
                 int height = first.Height + second.Height;
                 Bitmap result = new Bitmap(width, height, first.PixelFormat);

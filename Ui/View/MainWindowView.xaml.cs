@@ -18,19 +18,23 @@ namespace _1RM.View
     public partial class MainWindowView : WindowChromeBase
     {
         public MainWindowViewModel Vm { get; }
-        private readonly ConfigurationService _configurationService;
-        private readonly NativeMainTitleBar _nativeTitleBar;
+        private readonly ChromiumTitleBar _chromiumTitleBar;
 
 
         public MainWindowView(MainWindowViewModel vm, LocalityService localityService, ConfigurationService configurationService)
         {
             InitializeComponent();
             Vm = vm;
-            _configurationService = configurationService;
             this.DataContext = Vm;
             BindThemeMenu(PopupMenu, ThemePresetMenu, IoC.Get<Settings.Theme.ThemeSettingViewModel>());
-            PopupMenu.Opened += (_, _) => Controls.CompactMenuBehavior.SynchronizeWidths(MainMenuItems);
+            Controls.CompactMenuBehavior.Attach(PopupMenu, CbPopForMenu, MainMenuItems);
             Title = Assert.APP_DISPLAY_NAME;
+            // Register the first taskbar button after the HWND, caption and content are ready.
+            // Windows can otherwise retain an icon-only width even with a non-empty title.
+            ContentRendered += (_, _) =>
+            {
+                if (IsVisible && !IsClosing) ShowInTaskbar = true;
+            };
             // restore the window size from 
             this.Width = localityService.MainWindowWidth;
             this.Height = localityService.MainWindowHeight;
@@ -61,7 +65,7 @@ namespace _1RM.View
                 localityService.MainWindowState = this.WindowState;
             };
 
-            _nativeTitleBar = new NativeMainTitleBar(this, NativeCaptionRow, WinTitleBar, CaptionMenuArea, HandleCaptionClose, ConnectionSearchBar);
+            _chromiumTitleBar = new ChromiumTitleBar(this, CaptionMinimize, CaptionMaximize, CaptionClose, HandleCaptionClose);
 
             // Restore or reset window location
             if (double.IsNaN(localityService.MainWindowTop) || double.IsNaN(localityService.MainWindowLeft)
@@ -80,34 +84,7 @@ namespace _1RM.View
 
         }
 
-        private void HandleCaptionClose()
-        {
-            if ((_configurationService.Engagement.DoNotShowAgain == false || AppVersion.VersionData > _configurationService.Engagement.DoNotShowAgainVersion)
-                && _configurationService.Engagement.InstallTime < DateTime.Now.AddDays(-15)
-                && _configurationService.Engagement.LastRequestRatingsTime < DateTime.Now.AddDays(-60)
-                && _configurationService.Engagement.ConnectCount > 100
-               )
-            {
-                // 显示“请求应用的评分和评价”页面 https://docs.microsoft.com/zh-cn/windows/uwp/monetize/request-ratings-and-reviews
-                MaskLayerController.ShowMask(IoC.Get<RequestRatingViewModel>(), Vm);
-                return;
-            }
-            Vm.HideMe();
-#if DEBUG
-            App.Close();
-#else
-            switch (IoC.Get<ConfigurationService>().General.CloseButtonBehavior)
-            {
-                case (int)GeneralConfig.EnumCloseButtonBehavior.Exit:
-                    App.Close();
-                    break;
-                case (int)GeneralConfig.EnumCloseButtonBehavior.Minimize:
-                    // Minimize to system tray - just hide
-                default:
-                    break;
-            }
-#endif
-        }
+        private void HandleCaptionClose() => Close();
 
         public void ResetLocation()
         {
@@ -240,7 +217,7 @@ namespace _1RM.View
 
         private void ProcessingRing_OnPreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
-            // 等待动画实现拖拽
+            // Wait for the animation to implement dragging
             if (e.ClickCount >= 2)
                 return;
             WinTitleBar_OnPreviewMouseDown(sender, e);

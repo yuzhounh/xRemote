@@ -7,7 +7,7 @@ namespace _1RM.View.Settings.ProtocolConfig;
 
 public class ConverterExternalRunner2Vm : IValueConverter
 {
-    #region IValueConverter 成员
+    #region IValueConverter members
 
     public object? Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
     {
@@ -31,5 +31,5 @@ public class ConverterExternalRunner2Vm : IValueConverter
         return null;
     }
 
-    #endregion IValueConverter 成员
+    #endregion IValueConverter members
 }

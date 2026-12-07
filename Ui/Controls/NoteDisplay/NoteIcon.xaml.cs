@@ -13,7 +13,7 @@ using Stylet;
 namespace _1RM.Controls.NoteDisplay
 {
     /// <summary>
-    /// NoteIcon.xaml 的交互逻辑
+    /// NoteIcon.xaml interaction logic
     /// </summary>
     public partial class NoteIcon : UserControl, INotifyPropertyChanged
     {

@@ -11,7 +11,7 @@ using Shawn.Utils;
 namespace _1RM.View.Settings.General
 {
     /// <summary>
-    /// GeneralSettingView.xaml 的交互逻辑
+    /// GeneralSettingView.xaml interaction logic
     /// </summary>
     public partial class GeneralSettingView : UserControl
     {

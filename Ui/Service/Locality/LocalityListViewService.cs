@@ -24,7 +24,8 @@ namespace _1RM.Service.Locality
         public bool ShowRemoteUsageColumn = false;
         public List<string> ColumnOrder = new() { "Status", "RemoteUsage", "Name", "Note", "Address", "Protocol", "Tags" };
         public double ServerListAddressWidth = 550;
-        public double ServerListProtocolWidth = 100;
+        public double ServerListProtocolWidth = 60;
+        public bool CompactProtocolSpacingApplied;
         public double ServerListTagsWidth = 160;
         public bool ShowStatusColumn = true;
         public bool ShowAddressColumn = true;
@@ -65,6 +66,14 @@ namespace _1RM.Service.Locality
             catch
             {
                 _settings = new LocalityListViewSettings();
+            }
+            // Apply the requested tighter spacing once to existing layouts, too.
+            // Subsequent manual column resizing remains unrestricted.
+            if (!_settings.CompactProtocolSpacingApplied)
+            {
+                _settings.ServerListProtocolWidth = Math.Min(_settings.ServerListProtocolWidth, 60);
+                _settings.CompactProtocolSpacingApplied = true;
+                Save();
             }
         }
 

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Collections.Generic;
 using _1RM.Model.Protocol;
 using _1RM.Model.Protocol.Base;
 using _1RM.Model.ProtocolRunner;
@@ -15,9 +16,12 @@ using _1RM.Utils.Tracing;
 using _1RM.View;
 using _1RM.View.Editor;
 using _1RM.View.Host;
+using _1RM.View.Host.ProtocolHosts;
 using _1RM.View.Utils;
 using Shawn.Utils;
 using Shawn.Utils.Wpf;
+using Shawn.Utils.Wpf.Controls;
+using _1RM.Utils.RdpFile;
 using Stylet;
 
 namespace _1RM.Service
@@ -25,7 +29,33 @@ namespace _1RM.Service
     public partial class SessionControlService
     {
         #region Open Via Different
+        private static readonly Dictionary<string, Process> MstscSessions = new();
         private static void ConnectRdpByMstsc(in RDP rdp)
+        {
+            if (!rdp.IsOnlyOneInstance()) { ConnectRdpByMstscCore(rdp); return; }
+            lock (MstscSessions)
+            {
+                var key = rdp.BuildConnectionId();
+                if (MstscSessions.TryGetValue(key, out var existing))
+                {
+                    if (!existing.HasExited)
+                    {
+                        existing.Refresh();
+                        if (existing.MainWindowHandle != IntPtr.Zero)
+                        {
+                            existing.MainWindowHandle.ShowWindowEx(WindowExtensions.ShowWindowStyles.SW_RESTORE);
+                            WindowExtensions.SetForegroundWindow(existing.MainWindowHandle);
+                        }
+                        return;
+                    }
+                    MstscSessions.Remove(key);
+                    existing.Dispose();
+                }
+                ConnectRdpByMstscCore(rdp);
+            }
+        }
+
+        private static void ConnectRdpByMstscCore(in RDP rdp)
         {
             var tmp = Path.GetTempPath();
             var rdpFileName = $"{rdp.DisplayName}_{rdp.Port}_{MD5Helper.GetMd5Hash16BitString(rdp.UserName)}";
@@ -41,6 +71,13 @@ namespace _1RM.Service
                     File.WriteAllText(rdpFile, text);
                 }, actionOnError: exception => UnifyTracing.Error(exception)))
             {
+                try { RdpFileSigner.SignIfConfigured(rdp, rdpFile); }
+                catch (Exception e)
+                {
+                    UnifyTracing.Error(e);
+                    MessageBoxHelper.ErrorAlert("RDP signing failed: " + e.Message);
+                    return;
+                }
                 // delete tmp rdp file, ETA 30s
                 Task.Factory.StartNew(() =>
                 {
@@ -71,6 +108,7 @@ namespace _1RM.Service
                     AddUnHostingWatch(p, protocol);
                     p.EnableRaisingEvents = true;
                     p.Start();
+                    MstscSessions[rdp.BuildConnectionId()] = p;
                 }
                 catch (Exception e)
                 {
@@ -148,23 +186,30 @@ namespace _1RM.Service
             host.OnFullScreen2Window += this.MoveSessionToTabWindow;
             this.MoveSessionToFullScreen(host.ConnectionId);
             host.Conn();
+            WorkspaceConnectionAdded();
             SimpleLogHelper.Debug($@"Start Conn: {server.DisplayName}({server.GetHashCode()}) by host({host.GetHashCode()}) with full");
         }
 
-        public string ConnectWithTab(in ProtocolBase protocolIn, in Runner runnerIn, string assignTabToken)
+        private string ConnectWithTab(in ProtocolBase protocolIn, in Runner runnerIn, string assignTabToken, WorkspacePendingHost? retrying)
         {
-            TabWindowView? tab = null;
+            string openedToken = "";
             ProtocolBase protocol = protocolIn;
             Runner runner = runnerIn;
             Execute.OnUIThreadSync(() =>
             {
                 lock (_dictLock)
                 {
+                    if (retrying != null)
+                    {
+                        if (App.ExitingFlag || !_connectionId2Hosts.ContainsKey(retrying.ConnectionId)
+                            || retrying.ParentWindow is not TabWindowView parent) return;
+                        assignTabToken = parent.Token;
+                    }
                     if (protocol.AlwaysOpenInNewTabWindow == true && string.IsNullOrEmpty(assignTabToken))
                     {
                         assignTabToken = DateTime.Now.Ticks.ToString();
                     }
-                    tab = this.GetOrCreateTabWindow(assignTabToken);
+                    var tab = this.GetOrCreateTabWindow(assignTabToken);
                     if (tab == null) return;
                     if (tab.IsClosing) return;
                     tab.Show();
@@ -175,19 +220,58 @@ namespace _1RM.Service
                     Debug.Assert(!_connectionId2Hosts.ContainsKey(host.ConnectionId));
                     host.OnClosed += OnRequestCloseConnection;
                     host.OnFullScreen2Window += this.MoveSessionToTabWindow;
-                    tab.GetViewModel().AddItem(new TabItemViewModel(host, protocol.DisplayName));
-                    _connectionId2Hosts.TryAdd(host.ConnectionId, host);
-                    host.Conn();
+                    var vm = tab.GetViewModel();
+                    var item = new TabItemViewModel(host, protocol.DisplayName);
+                    try
+                    {
+                        vm.AddItem(item);
+                        _connectionId2Hosts.TryAdd(host.ConnectionId, host);
+                        host.Conn();
+                    }
+                    catch
+                    {
+                        if (_connectionId2Hosts.TryGetValue(host.ConnectionId, out var registered) && ReferenceEquals(registered, host))
+                            _connectionId2Hosts.TryRemove(host.ConnectionId, out _);
+                        host.OnClosed -= OnRequestCloseConnection;
+                        host.OnFullScreen2Window -= this.MoveSessionToTabWindow;
+                        try { vm.TryRemoveItem(host.ConnectionId); }
+                        catch (Exception cleanupError) { SimpleLogHelper.Error(cleanupError); }
+                        try { host.Close(); }
+                        catch (Exception cleanupError) { SimpleLogHelper.Error(cleanupError); }
+                        throw;
+                    }
+                    if (retrying == null) WorkspaceConnectionAdded();
+                    if (retrying != null)
+                    {
+                        _connectionId2Hosts.TryRemove(retrying.ConnectionId, out _);
+                        retrying.OnClosed -= OnRequestCloseConnection;
+                        vm.TryRemoveItem(retrying.ConnectionId);
+                        vm.SelectedItem = item;
+                    }
                     tab.WindowState = tab.WindowState == WindowState.Minimized ? WindowState.Normal : tab.WindowState;
                     tab.Activate();
+                    openedToken = tab.Token;
                 }
             });
-            return tab?.Token ?? "";
+            return openedToken;
         }
         #endregion
 
-        private async Task<string> Connect(ProtocolBase protocol, string fromView, string assignTabToken = "", string assignRunnerName = "", string assignCredentialName = "")
+        private async Task<string> Connect(ProtocolBase protocol, string fromView, string assignTabToken = "", string assignRunnerName = "", string assignCredentialName = "",
+            WorkspacePendingHost? retrying = null, CancellationToken restoreCancellation = default)
         {
+            bool restoring = fromView == WorkspaceRestoreSource;
+            var protocolClone = protocol.Clone();
+            Runner? restoreRunner = null;
+            if (restoring)
+            {
+                if (restoreCancellation.IsCancellationRequested || App.ExitingFlag || !_configurationService.General.RestorePreviousSessions
+                    || protocolClone is RdpApp or LocalApp { RunWithHosting: false }
+                    || protocolClone is RDP rdpProfile && rdpProfile.IsNeedRunWithMstsc())
+                    return "";
+                restoreRunner = RunnerHelper.GetRunner(IoC.Get<ProtocolConfigurationService>(), protocolClone, protocolClone.Protocol, assignRunnerName);
+                if (restoreRunner.IsRunWithoutHosting()) return "";
+            }
 
             #region prepare
 
@@ -208,8 +292,6 @@ namespace _1RM.Service
                     IoC.Get<TaskTrayService>().ReloadTaskTrayContextMenu();
             }
 
-            // clone and decrypt!
-            var protocolClone = protocol.Clone();
             protocolClone.DecryptToConnectLevel();
             protocolClone.GenerateSessionId();
 
@@ -218,7 +300,7 @@ namespace _1RM.Service
             {
                 if (protocolClone is ProtocolBaseWithAddressPort p)
                 {
-                    var c = await GetCredential(p, assignCredentialName);
+                    var c = await GetCredential(p, assignCredentialName, interactive: !restoring);
                     if (c == null)
                     {
                         return "";
@@ -238,9 +320,14 @@ namespace _1RM.Service
             // check if it needs password
             if (protocolClone is ProtocolBaseWithAddressPortUserPwd { AskPasswordWhenConnect: true } pb)
             {
+                if (restoring) return "";
                 bool flag = false;
                 var pwdDlg = new PasswordPopupDialogViewModel(protocolClone is SSH or SFTP,
-                    protocolClone is RDP && !protocolClone.IsTmpSession())
+                    protocolClone is RDP promptRdp && !protocolClone.IsTmpSession()
+                    && !promptRdp.IsNeedRunWithMstsc()
+                    && (promptRdp.IsThisTimeConnWithFullScreen()
+                        || RunnerHelper.GetRunner(IoC.Get<ProtocolConfigurationService>(), promptRdp,
+                            promptRdp.Protocol, assignRunnerName) is InternalDefaultRunner))
                 {
                     Title = $"[{pb.ProtocolDisplayName}]({pb.DisplayName}) -> {pb.Address}:{pb.Port}",
                     UserName = pb.UserName
@@ -282,19 +369,8 @@ namespace _1RM.Service
                     if (pb is RDP rememberRdp && pwdDlg.CanRememberInfo && pwdDlg.IsRememberInfo
                         && !string.IsNullOrEmpty(pwdDlg.Password))
                     {
-                        try
-                        {
-                            LocalRdpPasswordStore.Remember(rememberRdp, pwdDlg.Password);
-                            var configured = (RDP)protocol.Clone();
-                            configured.UserName = pb.UserName;
-                            configured.AskPasswordWhenConnect = false;
-                            var saved = _appData.UpdateServer(configured);
-                            if (!saved.IsSuccess) MessageBoxHelper.Warning(UiText.Get("Shell.PasswordProfile"));
-                        }
-                        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException or Newtonsoft.Json.JsonException)
-                        {
-                            MessageBoxHelper.Warning(UiText.Get("Shell.PasswordLocal"));
-                        }
+                        var passwordToRemember = pwdDlg.Password;
+                        RememberRdpPasswordAfterLogin(rememberRdp, protocol, passwordToRemember);
                     }
                     pwdDlg.PrivateKey = "";
                     pwdDlg.Password = "";
@@ -315,23 +391,34 @@ namespace _1RM.Service
 
 
             // if is OnlyOneInstance server, and it is connected now, activate it and return.
+            if (restoring && (restoreCancellation.IsCancellationRequested || App.ExitingFlag
+                || !_configurationService.General.RestorePreviousSessions)) return "";
+            if (retrying != null && (App.ExitingFlag || !_connectionId2Hosts.ContainsKey(retrying.ConnectionId))) return "";
             if (this.ActivateOrReConnIfServerSessionIsOpened(protocolClone))
+            {
+                if (retrying != null) CloseProtocolHostAsync(retrying.ConnectionId);
                 return "";
+            }
 
 
             // run script before connected
             {
-                int code = protocolClone.RunScriptBeforeConnect();
+                int? code = restoring || retrying != null
+                    ? await RunWorkspaceScriptAsync(protocolClone, restoreCancellation)
+                    : protocolClone.RunScriptBeforeConnect();
                 if (0 != code)
                 {
-                    MessageBoxHelper.ErrorAlert(UiText.Get("Shell.ScriptExit", code));
+                    if (!restoring && code.HasValue) MessageBoxHelper.ErrorAlert(UiText.Get("Shell.ScriptExit", code.Value));
                     return "";
                 }
             }
+            if (restoring && (restoreCancellation.IsCancellationRequested || App.ExitingFlag
+                || !_configurationService.General.RestorePreviousSessions)) return "";
 
             // dispatch for specified protocol
             if (protocolClone is RdpApp rdpApp)
             {
+                if (restoring) return "";
                 ConnectRemoteApp(rdpApp);
                 return "";
             }
@@ -339,17 +426,18 @@ namespace _1RM.Service
             {
                 if (rdp.IsNeedRunWithMstsc())
                 {
+                    if (restoring) return "";
                     ConnectRdpByMstsc(rdp);
                     return "";
                 }
                 // rdp full screen
-                if (protocolClone.IsThisTimeConnWithFullScreen())
+                if (!restoring && protocolClone.IsThisTimeConnWithFullScreen())
                 {
                     this.ConnectWithFullScreen(protocolClone, new InternalDefaultRunner(RDP.ProtocolName));
                     return "";
                 }
             }
-            else if (protocolClone is SSH { OpenSftpOnConnected: true } ssh)
+            else if (!restoring && protocolClone is SSH { OpenSftpOnConnected: true } ssh)
             {
                 // open SFTP when SSH is connected.
                 var tmpRunner = RunnerHelper.GetRunner(IoC.Get<ProtocolConfigurationService>(), protocolClone, SFTP.ProtocolName);
@@ -368,6 +456,7 @@ namespace _1RM.Service
             }
             else if (protocolClone is LocalApp { RunWithHosting: false } localApp)
             {
+                if (restoring) return "";
                 var tmp = WinCmdRunner.CheckFileExistsAndFullName(localApp.GetExePath());
                 if (tmp.Item1)
                 {
@@ -380,14 +469,21 @@ namespace _1RM.Service
 
             string tabToken = "";
             var s = IoC.Get<ProtocolConfigurationService>();
-            var runner = RunnerHelper.GetRunner(s, protocolClone, protocolClone.Protocol, assignRunnerName)!;
+            var runner = restoreRunner ?? RunnerHelper.GetRunner(s, protocolClone, protocolClone.Protocol, assignRunnerName);
             if (runner.IsRunWithoutHosting())
             {
+                if (restoring) return "";
                 runner.RunWithoutHosting(protocolClone);
             }
             else
             {
-                tabToken = ConnectWithTab(protocolClone, runner, assignTabToken);
+                if (restoring && protocolClone is RDP)
+                    _automaticWorkspaceConnections.TryAdd(protocolClone, 0);
+                try { tabToken = ConnectWithTab(protocolClone, runner, assignTabToken, retrying); }
+                finally
+                {
+                    if (tabToken.Length == 0) _automaticWorkspaceConnections.TryRemove(protocolClone, out _);
+                }
             }
             return tabToken;
         }

@@ -128,13 +128,13 @@ namespace _1RM.View.Host.ProtocolHosts
             WS_CLIPSIBLINGS = 0x04000000,
             WS_CLIPCHILDREN = 0x02000000,
             WS_MAXIMIZE = 0x01000000,
-            WS_CAPTION = 0x00C00000,      // 	创建一个有标题框的窗口
-            WS_BORDER = 0x00800000,       // 	创建一个单边框的窗口
+            WS_CAPTION = 0x00C00000,      // 	Create a window with a title bar
+            WS_BORDER = 0x00800000,       // 	Create a single-border window
             WS_DLGFRAME = 0x00400000,
-            WS_VSCROLL = 0x00200000,      // 创建一个有垂直滚动条的窗口。
+            WS_VSCROLL = 0x00200000,      // Create a window with a vertical scrollbar.
             WS_HSCROLL = 0x00100000,
             WS_SYSMENU = 0x00080000,
-            WS_THICKFRAME = 0x00040000,   // 创建一个具有可调边框的窗口
+            WS_THICKFRAME = 0x00040000,   // Create a window with a sizable border
             WS_GROUP = 0x00020000,
             WS_TABSTOP = 0x00010000,
             WS_MINIMIZEBOX = 0x00020000,

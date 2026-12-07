@@ -16,7 +16,7 @@ using System.Windows.Shapes;
 namespace _1RM.View.Settings.Launcher
 {
     /// <summary>
-    /// LauncherSettingView.xaml 的交互逻辑
+    /// LauncherSettingView.xaml interaction logic
     /// </summary>
     public partial class LauncherSettingView : UserControl
     {

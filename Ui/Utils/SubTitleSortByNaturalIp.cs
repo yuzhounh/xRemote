@@ -36,11 +36,11 @@ namespace _1RM.Utils
             string strX = px.SubTitle;
             string strY = py.SubTitle;
 
-            // 根据 : 分割拆分
+            // By : split
             var (ipX, portX) = SplitIpAndPort(strX);
             var (ipY, portY) = SplitIpAndPort(strY);
 
-            // 尝试解析 IP 地址
+            // Try to parse the IP address
             {
                 bool isXIpV4 = IsValidIPv4(ipX, out var xa4);
                 bool isYIpV4 = IsValidIPv4(ipY, out var ya4);
@@ -50,9 +50,9 @@ namespace _1RM.Utils
                     var keyY = GetIpV4Key(ya4, portY);
                     return string.Compare(keyX, keyY, StringComparison.Ordinal);
                 }
-                // 优先级排序：IPv4 > IPv6 > 其他
-                if (isXIpV4 && !isYIpV4) return return_1; // x 是 IPv4，y 不是
-                if (!isXIpV4 && isYIpV4) return return1; // y 是 IPv4，x 不是
+                // Priority order: IPv4 > IPv6 > Other
+                if (isXIpV4 && !isYIpV4) return return_1; // x is IPv4, y is not
+                if (!isXIpV4 && isYIpV4) return return1; // y is IPv4, x is not
             }
 
             {
@@ -64,11 +64,11 @@ namespace _1RM.Utils
                     var ykey = GetIpV6Key(ya6, portY);
                     return string.Compare(xkey, ykey, StringComparison.Ordinal);
                 }
-                if (isXIpV6 && !isYIpV6) return return_1; // x 是 IPv6，y 不是
-                if (!isXIpV6 && isYIpV6) return return1; // y 是 IPv6，x 不是
+                if (isXIpV6 && !isYIpV6) return return_1; // x is IPv6, y is not
+                if (!isXIpV6 && isYIpV6) return return1; // y is IPv6, x is not
             }
 
-            // 进行字面值比较
+            // Compare literal values
             var ret = string.Compare(strX, strY, StringComparison.Ordinal);
             if (!_orderIsAsc)
             {

@@ -15,6 +15,9 @@ public final class XRemoteApp extends Application implements Application.Activit
     private final Handler main = new Handler(Looper.getMainLooper());
     private int visible;
     private int generation;
+    private int desktopActivities;
+    private boolean desktopLaunchPending;
+    private boolean mainResumed;
     private boolean externalPicker;
     private boolean exiting;
     private WeakReference<Activity> last = new WeakReference<>(null);
@@ -24,6 +27,11 @@ public final class XRemoteApp extends Application implements Application.Activit
     }
     void externalPicker(boolean value) { externalPicker = value; }
     void ensureTunnel() { if(tunnel.isClosed()) tunnel=new TunnelController(store); }
+    void desktopLaunchPending(boolean value) { desktopLaunchPending = value; }
+    boolean hasDesktopActivity() { return desktopActivities > 0 || desktopLaunchPending; }
+    void applyPendingConfigurationIfIdle() {
+        if (mainResumed && !hasDesktopActivity() && !exiting) tunnel.applyPendingConfiguration();
+    }
     int graceSeconds() { return getSharedPreferences("ui",MODE_PRIVATE).getInt("graceSeconds",120); }
     void graceSeconds(int value) { getSharedPreferences("ui",MODE_PRIVATE).edit().putInt("graceSeconds",value).commit(); }
     boolean isForeground() { return visible>0; }
@@ -49,9 +57,26 @@ public final class XRemoteApp extends Application implements Application.Activit
             catch(RuntimeException e) { exitNow(); }
         }, 180);
     }
-    @Override public void onActivityCreated(Activity a, Bundle b) { }
-    @Override public void onActivityResumed(Activity a) { }
-    @Override public void onActivityPaused(Activity a) { }
+    @Override public void onActivityCreated(Activity a, Bundle b) {
+        if (a instanceof RdpActivity || a instanceof VncActivity) {
+            desktopActivities++;
+            desktopLaunchPending = false;
+        }
+    }
+    @Override public void onActivityResumed(Activity a) {
+        if (a instanceof MainActivity) {
+            mainResumed = true;
+            applyPendingConfigurationIfIdle();
+        }
+    }
+    @Override public void onActivityPaused(Activity a) {
+        if (a instanceof MainActivity) mainResumed = false;
+    }
     @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { }
-    @Override public void onActivityDestroyed(Activity a) { }
+    @Override public void onActivityDestroyed(Activity a) {
+        if (a instanceof RdpActivity || a instanceof VncActivity) {
+            desktopActivities--;
+            applyPendingConfigurationIfIdle();
+        }
+    }
 }

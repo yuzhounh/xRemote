@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -42,7 +42,7 @@ public class AppArgument : NotifyPropertyChangedBase, ICloneable, IDataErrorInfo
 
 
     /// <summary>
-    /// 批量编辑时，如果参数列表不同，禁用参数的编辑
+    /// In bulk edit, if the argument lists differ, disable editing of arguments
     /// </summary>
     [JsonIgnore]
     public bool? IsEditable { get; }
@@ -202,7 +202,7 @@ public class AppArgument : NotifyPropertyChangedBase, ICloneable, IDataErrorInfo
             return Value == "1" ? key : "";
         }
 
-        // REPLACE %xxx% with SystemEnvironment, 替换系统环境变量
+        // REPLACE %xxx% with SystemEnvironment, replace system environment variables
         string value = Value;
 
         if (forDemo && app != null)

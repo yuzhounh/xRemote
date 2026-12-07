@@ -200,7 +200,7 @@ namespace _1RM.Model
                     else
                     {
                         ReloadTagsFromServers();
-                        // TODO: 树状列表建好后，将不再有一个全局的 ServerListPageViewModel
+                        // TODO: Once the tree list is built, there will no longer be a global ServerListPageViewModel
                         IoC.Get<ServerListPageViewModel>().ClearSelection();
                     }
                 }

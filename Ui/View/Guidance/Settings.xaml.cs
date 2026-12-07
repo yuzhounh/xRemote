@@ -16,7 +16,7 @@ using System.Windows.Shapes;
 namespace _1RM.View.Guidance
 {
     /// <summary>
-    /// Settings.xaml 的交互逻辑
+    /// Settings.xaml interaction logic
     /// </summary>
     public partial class Settings : UserControl
     {

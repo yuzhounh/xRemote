@@ -14,7 +14,7 @@
                          d:DataContext="{d:DesignInstance editor:DataSourceSelectorViewModel}" xmlns:dialogs="clr-namespace:_1RM.View.Utils" Title="{DynamicResource 'Please select a Data Source'}">
     <Window.Resources>
         <Style TargetType="TextBlock" BasedOn="{StaticResource TextBlockBase}">
-            <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"></Setter>
+            <Setter Property="Foreground" Value="{DynamicResource BackgroundTextBrush}"></Setter>
         </Style>
     </Window.Resources>
     <dialogs:FormDialogWindowBase.DialogActions>
@@ -144,7 +144,7 @@
                                         <TextBlock Grid.Column="1" FontSize="{DynamicResource GlobalFontSizeSubtitle}"
                                                    Text="{Binding DataSourceName}"
                                                    ToolTip="{Binding DataSourceName}" TextTrimming="CharacterEllipsis"
-                                                   Foreground="{DynamicResource PrimaryTextBrush}"
+                                                   Foreground="{DynamicResource BackgroundTextBrush}"
                                                    Margin="5 0"
                                                    VerticalAlignment="Center"></TextBlock>
                                         <Grid Grid.Column="2">
@@ -159,7 +159,7 @@
                                                        TextTrimming="CharacterEllipsis"></TextBlock>
                                             <TextBlock Grid.Column="1" FontSize="{DynamicResource GlobalFontSizeSubtitle}" Text="{Binding Description}"
                                                        ToolTip="{Binding Description}"
-                                                       Foreground="{DynamicResource PrimaryTextBrush}"
+                                                       Foreground="{DynamicResource BackgroundTextBrush}"
                                                        Margin="5 0 10 0"
                                                        VerticalAlignment="Center"
                                                        TextTrimming="CharacterEllipsis"></TextBlock>

@@ -37,6 +37,7 @@ namespace _1RM.Service
 
         public void Release()
         {
+            SaveWorkspace(preserveEmpty: true);
             // Unsubscribe from static events to prevent memory leaks
             GlobalEventHelper.OnRequestServerConnect -= this.OnRequestOpenConnection;
             GlobalEventHelper.OnRequestQuickConnect -= this.OnRequestOpenConnection;
@@ -231,6 +232,7 @@ namespace _1RM.Service
                 foreach (var connectionId in connectionIds)
                 {
                     if (!_connectionId2Hosts.TryRemove(connectionId, out var host)) continue;
+                    _automaticWorkspaceConnections.TryRemove(host.ProtocolServer, out _);
 
                     SimpleLogHelper.Debug($@"MarkProtocolHostToClose: marking to close: {host.GetType().Name}(id = {connectionId}, hash = {host.GetHashCode()})");
 
@@ -410,7 +412,7 @@ namespace _1RM.Service
             }
 
             PrintCacheCount();
-            // 在正常的逻辑中，在关闭session时就应该把空窗体移除，不应该有空窗体的存在
+            // In normal logic, when closingsession, the empty window should be removed; empty windows should not exist
             if (closeCount > 0)
                 SimpleLogHelper.DebugWarning($@"CloseEmptyWindows: {closeCount} Empty Host closed");
 

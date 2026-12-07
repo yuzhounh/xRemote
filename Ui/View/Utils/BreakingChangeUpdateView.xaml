@@ -9,7 +9,7 @@
                         </Hyperlink>
                     </TextBlock>
                     <StackPanel Margin="10">
-                        <TextBlock FontSize="18" Opacity="0.7" TextWrapping="Wrap" Foreground="{DynamicResource PrimaryTextBrush}" VerticalAlignment="Center" Text="{DynamicResource Shell.BreakingMessage}" />
+                        <TextBlock FontSize="18" Opacity="0.7" TextWrapping="Wrap" Foreground="{DynamicResource BackgroundTextBrush}" VerticalAlignment="Center" Text="{DynamicResource Shell.BreakingMessage}" />
                     </StackPanel>
 
 

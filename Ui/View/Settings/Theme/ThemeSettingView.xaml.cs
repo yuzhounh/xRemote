@@ -16,7 +16,7 @@ using System.Windows.Shapes;
 namespace _1RM.View.Settings.Theme
 {
     /// <summary>
-    /// ThemeSettingView.xaml 的交互逻辑
+    /// ThemeSettingView.xaml interaction logic
     /// </summary>
     public partial class ThemeSettingView : UserControl
     {

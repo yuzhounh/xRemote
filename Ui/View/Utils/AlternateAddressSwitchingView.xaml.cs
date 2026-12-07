@@ -48,7 +48,7 @@ namespace _1RM.View.Utils
 
         private double GetTopFrom()
         {
-            //屏幕的高度-底部TaskBar的高度。
+            //Screen height-bottomTaskBar's height.
             double topFrom = System.Windows.SystemParameters.WorkArea.Bottom;
             bool isContinueFind = _dialogs.Any(o => Math.Abs(o.TopFrom - topFrom) < 0.001);
 

@@ -16,14 +16,13 @@ using _1RM.View.Host.ProtocolHosts;
 using _1RM.Model;
 using Dragablz;
 using _1RM.View.Utils;
-using Microsoft.UI.Windowing;
-using Windows.Graphics;
+using _1RM.Controls;
 
 namespace _1RM.View.Host
 {
     public partial class TabWindowView
     {
-        public const double TITLE_BAR_HEIGHT = 48;
+        public const double TITLE_BAR_HEIGHT = 40;
 
         public static readonly DependencyProperty NativeCaptionHeightProperty = DependencyProperty.Register(
             nameof(NativeCaptionHeight), typeof(double), typeof(TabWindowView), new PropertyMetadata(TITLE_BAR_HEIGHT));
@@ -33,30 +32,13 @@ namespace _1RM.View.Host
             private set => SetValue(NativeCaptionHeightProperty, value);
         }
         public static readonly DependencyProperty NativeCaptionReservedWidthProperty = DependencyProperty.Register(
-            nameof(NativeCaptionReservedWidth), typeof(double), typeof(TabWindowView), new PropertyMetadata(189.0));
+            nameof(NativeCaptionReservedWidth), typeof(double), typeof(TabWindowView), new PropertyMetadata(4 * ChromiumTitleBar.ButtonWidth));
         public double NativeCaptionReservedWidth
         {
             get => (double)GetValue(NativeCaptionReservedWidthProperty);
             private set => SetValue(NativeCaptionReservedWidthProperty, value);
         }
-        private readonly NativeMainTitleBar _nativeTitleBar;
-
-        private RectInt32[] LayoutNativeCaption(AppWindowTitleBar bar, double scaleX, double scaleY)
-        {
-            NativeCaptionHeight = bar.Height > 0 ? bar.Height / scaleY : TITLE_BAR_HEIGHT;
-            double right = Math.Max(0, bar.RightInset / scaleX);
-            NativeCaptionReservedWidth = right + SessionFullScreenButton.Width;
-            SessionFullScreenButton.Margin = new Thickness(0, 0, right, 0);
-            if (TabablzControl.HeaderSuffixContent is not Grid suffix
-                || suffix.Children.OfType<Grid>().FirstOrDefault() is not { } actions
-                || actions.Children.OfType<Grid>().FirstOrDefault(x => x.Tag as string == "NativeCaptionDragRegion") is not { } drag
-                || drag.ActualWidth <= 0)
-                return Array.Empty<RectInt32>();
-            // The root grid is the extended client area, including the caption.
-            var origin = drag.TranslatePoint(new Point(0, 0), (UIElement)Content);
-            return new[] { new RectInt32((int)Math.Ceiling(origin.X * scaleX), 0,
-                Math.Max(0, (int)Math.Floor(drag.ActualWidth * scaleX)), (int)Math.Ceiling(NativeCaptionHeight * scaleY)) };
-        }
+        private readonly ChromiumTitleBar _chromiumTitleBar;
 
         protected readonly TabWindowViewModel Vm;
         public string Token => Vm.Token;
@@ -66,6 +48,14 @@ namespace _1RM.View.Host
         private System.Windows.Interop.HwndSourceHook? _wndProcHook;
         private bool _separatorUpdatePending;
 
+        internal TabItemViewModel[] OrderedSessionItems()
+        {
+            var ordered = TabablzControl.GetOrderedHeaders()?
+                .Select(x => x.DataContext as TabItemViewModel ?? x.Content as TabItemViewModel)
+                .OfType<TabItemViewModel>().Where(Vm.Items.Contains).ToArray();
+            return ordered?.Length == Vm.Items.Count ? ordered : Vm.Items.ToArray();
+        }
+
         private void QueueTabSeparatorUpdate()
         {
             if (_separatorUpdatePending) return;
@@ -73,6 +63,7 @@ namespace _1RM.View.Host
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
             {
                 _separatorUpdatePending = false;
+                IoC.Get<SessionControlService>().QueueWorkspaceSave();
                 var headers = TabablzControl.GetOrderedHeaders()?.ToArray();
                 if (headers == null) return;
                 for (var i = 0; i < headers.Length; i++)
@@ -81,67 +72,45 @@ namespace _1RM.View.Host
             }));
         }
 
+        private TabSearchPopup? _tabSearch;
         private void RecentConnections_OnClick(object sender, RoutedEventArgs e)
         {
-            if (sender is not Button { ContextMenu: { } menu } button) return;
-            PopulateRecentConnections(menu);
-            menu.PlacementTarget = button;
-            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-            menu.IsOpen = true;
+            if (sender is not Button button) return;
+            if (_tabSearch?.IsOpen == true) { _tabSearch.Close(); return; }
+            _tabSearch = new TabSearchPopup(this, button, GetTabSearchEntries());
         }
 
-        private void PopulateRecentConnections(ContextMenu menu)
+        private System.Collections.Generic.IEnumerable<TabSearchPopup.Entry> GetTabSearchEntries()
         {
-            menu.Items.Clear();
             var orderedTabs = TabablzControl.GetOrderedHeaders()?
                 .Select(x => x.DataContext as TabItemViewModel ?? x.Content as TabItemViewModel)
                 .OfType<TabItemViewModel>().Where(Vm.Items.Contains).ToArray();
             var tabs = orderedTabs is { Length: > 0 } ? orderedTabs : Vm.Items.ToArray();
-            if (tabs.Length > 0)
+            foreach (var tab in tabs)
             {
-                menu.Items.Add(new MenuItem { Header = _1RM.Service.UiText.Get("Shell.CurrentTabs"), IsEnabled = false });
-                foreach (var tab in tabs)
+                yield return new TabSearchPopup.Entry(_1RM.Service.UiText.Get("Shell.CurrentTabs"), tab.DisplayName,
+                    tab.Content.ProtocolServer.SubTitle, tab.IconImg, ReferenceEquals(tab, Vm.SelectedItem), () =>
                 {
-                    var item = new MenuItem
-                    {
-                        Header = tab.DisplayName,
-                        ToolTip = tab.Content.ProtocolServer.SubTitle,
-                        IsChecked = tab == Vm.SelectedItem,
-                        Icon = new Image { Source = tab.IconImg, Width = 16, Height = 16 }
-                    };
-                    item.Click += (_, _) =>
-                    {
-                        if (!Vm.Items.Contains(tab)) return;
-                        Vm.SelectedItem = tab;
-                        Activate();
-                    };
-                    menu.Items.Add(item);
-                }
+                    if (!Vm.Items.Contains(tab)) return;
+                    Vm.SelectedItem = tab; Activate();
+                });
             }
             var openIds = tabs.Select(x => x.Content.ProtocolServer.Id).ToHashSet();
             var recent = IoC.Get<GlobalData>().VmItemList
                 .Select(x => new { Server = x.Server, Last = LocalityConnectRecorder.SuccessfulConnectTimeGet(x.Server) })
                 .Where(x => x.Last > DateTime.MinValue && !openIds.Contains(x.Server.Id))
                 .OrderByDescending(x => x.Last).Take(8).ToArray();
-            if (recent.Length > 0)
-            {
-                if (menu.Items.Count > 0) menu.Items.Add(new Separator());
-                menu.Items.Add(new MenuItem { Header = _1RM.Service.UiText.Get("Shell.Recent"), IsEnabled = false });
-            }
-            if (recent.Length == 0 && tabs.Length == 0)
-                menu.Items.Add(new MenuItem { Header = _1RM.Service.UiText.Get("Shell.NoRecent"), IsEnabled = false });
             foreach (var entry in recent)
             {
                 var server = entry.Server;
-                var item = new MenuItem
-                {
-                    Header = server.DisplayName,
-                    ToolTip = server.SubTitle,
-                    Icon = new Image { Source = server.IconImg, Width = 16, Height = 16 }
-                };
-                item.Click += (_, _) => GlobalEventHelper.OnRequestServerConnect?.Invoke(
-                    server, fromView: "Recent connections", assignTabToken: Vm.Token);
-                menu.Items.Add(item);
+                yield return new TabSearchPopup.Entry(_1RM.Service.UiText.Get("Shell.Recent"), server.DisplayName,
+                    server.SubTitle, server.IconImg, false, () =>
+                    {
+                        // A connection opened while this popup was visible must only be focused.
+                        var existing = Vm.Items.FirstOrDefault(x => x.Content.ProtocolServer.Id == server.Id);
+                        if (existing != null) { Vm.SelectedItem = existing; Activate(); return; }
+                        GlobalEventHelper.OnRequestServerConnect?.Invoke(server, fromView: "Recent connections", assignTabToken: Vm.Token);
+                    });
             }
         }
 
@@ -152,13 +121,14 @@ namespace _1RM.View.Host
             InitializeComponent();
             Vm = new TabWindowViewModel(this);
             DataContext = Vm;
-            _nativeTitleBar = new NativeMainTitleBar(this, TabablzControl,
-                () => Vm.CmdCloseAll.Execute(null), LayoutNativeCaption);
+            _chromiumTitleBar = new ChromiumTitleBar(this, CaptionMinimize, CaptionMaximize, CaptionClose,
+                () => Vm.CmdCloseAll.Execute(null));
             Vm.Items.CollectionChanged += (_, _) => QueueTabSeparatorUpdate();
             TabablzControl.AddHandler(DragablzItem.LogicalIndexChangedEvent,
                 new RoutedPropertyChangedEventHandler<int>((_, _) => QueueTabSeparatorUpdate()));
 
-            this.MinWidth = this.MinHeight = 300;
+            this.MinWidth = 360;
+            this.MinHeight = 300;
             this.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             this.WindowStyle = WindowStyle.SingleBorderWindow;
 
@@ -268,28 +238,6 @@ namespace _1RM.View.Host
                 IoC.Get<LocalityService>().TabWindowLeft = Left;
                 if (Vm?.SelectedItem?.Content?.GetProtocolHostType() != ProtocolHostType.Integrate)
                     RunForIntegrate();
-            }
-            const int WM_GETICON = 0x007F;
-            const int ICON_BIG = 1;
-            const int ICON_SMALL = 0;
-            // const int ICON_SMALL2 = 2;
-
-            if (msg == WM_GETICON)
-            {
-                // Abort the GETICON message under certain conditions to
-                // prevent the Windows 10 Volume Mixer from picking up the
-                // session icons. Not an elegant way, but it works.
-
-                // Experiments confirmed that the following items display
-                // session icon as before (as expected).
-                //   This tab, Taskbar, Alt+Tab, Win+Tab, Task Manager
-
-                int size = wParam.ToInt32();
-                int dpi = lParam.ToInt32();
-                if (dpi == 0 && (size == ICON_SMALL || size == ICON_BIG))
-                {
-                    handled = true;  // Abort
-                }
             }
             return IntPtr.Zero;
         }

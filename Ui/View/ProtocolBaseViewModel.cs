@@ -119,9 +119,15 @@ namespace _1RM.View
         public System.Windows.Visibility RemoteUsageVisibility => Server is RDP
             ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         public string ConnectionStatusText => UiText.Get(_connectionStatusText);
+        public int ConnectionStatusOrder => Server is not ProtocolBaseWithAddressPort ? 3 : _connectionOnline switch
+        {
+            true => 0,
+            null => 1,
+            false => 2
+        };
         public string ConnectionStatusColor => _connectionStatusColor;
         public string CardConnectionStatusColor => _connectionOnline == false ? "#F87171" : _connectionStatusColor;
-        public string CardConnectionStatusText => _connectionOnline == false ? UiText.Get("Shell.Offline") : ConnectionStatusText;
+        public string CardConnectionStatusText => _connectionOnline == false ? UiText.Get("Shell.PrimaryEndpointUnreachable") : ConnectionStatusText;
         public string ConnectionStatusHint => UiText.Get(_connectionStatusHint, _connectionHintArguments) + "\n" +
             (_remoteStatus == null ? UiText.Get("Shell.UnknownDetail") :
                 UiText.Get("Shell.SessionSummary", UiText.Get(_remoteState), _remoteStatus.ObservedAt.ToLocalTime().ToString("HH:mm:ss")) + "\n" +
@@ -133,13 +139,15 @@ namespace _1RM.View
             _hasRemoteStatus = status != null;
             _remoteState = Server is not RDP ? "Shell.Online" : status == null ? "Shell.Unknown" : active!.Length > 0 ? "Shell.Remote" :
                 status.Sessions.Any(s => s.Session.Protocol == 0 && s.Session.State == 0 && s.Session.Locked == false) ? "Shell.Local" : "Shell.Idle";
-            RefreshLanguage();
+            RaisePropertyChanged(nameof(ConnectionStatusHint));
+            NotifyRemoteUsage();
         }
         public System.Windows.Visibility ConnectionStatusVisibility => Server is ProtocolBaseWithAddressPort
             ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
 
         internal void SetConnectionStatus(bool? online, string hint, params object[] hintArguments)
         {
+            var statusChanged = _connectionOnline != online;
             _connectionOnline = online;
             _connectionStatusText = online == true
                 ? "Shell.Online"
@@ -147,10 +155,17 @@ namespace _1RM.View
             _connectionStatusColor = online == true ? "#34D399" : online == false ? "#9CA3AF" : "#FBBF24";
             _connectionStatusHint = hint;
             _connectionHintArguments = hintArguments;
-            RefreshLanguage();
+            if (statusChanged) RaisePropertyChanged(nameof(ConnectionStatusOrder));
+            NotifyReachability();
         }
 
         internal void RefreshLanguage()
+        {
+            NotifyReachability();
+            NotifyRemoteUsage();
+        }
+
+        private void NotifyReachability()
         {
             RaisePropertyChanged(nameof(ConnectionStatusText));
             RaisePropertyChanged(nameof(ConnectionStatusColor));
@@ -158,6 +173,10 @@ namespace _1RM.View
             RaisePropertyChanged(nameof(CardConnectionStatusText));
             RaisePropertyChanged(nameof(ConnectionStatusHint));
             RaisePropertyChanged(nameof(ConnectionStatusVisibility));
+        }
+
+        private void NotifyRemoteUsage()
+        {
             RaisePropertyChanged(nameof(RemoteStatus));
             RaisePropertyChanged(nameof(RemoteUsageText));
             RaisePropertyChanged(nameof(RemoteUsageColor));
@@ -211,7 +230,7 @@ namespace _1RM.View
             Server = psb;
             _server = psb;
             
-            // 初始化 CustomOrder
+            // Initialize CustomOrder
             CustomOrder = LocalityListViewService.Settings.ServerCustomOrder.GetValueOrDefault(psb.Id, 0);
 
             if (ConverterNoteToVisibility.IsVisible(Server.Note))

@@ -50,6 +50,31 @@
                         <ColumnDefinition Style="{StaticResource SettingsFormInputColumnStyle}"/>
                         <ColumnDefinition Style="{StaticResource SettingsFormActionColumnStyle}"/>
                     </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource SettingsFormLabelStyle}" Text="{DynamicResource Settings.StartupDisplay}"/>
+                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="{Binding StartupDisplay, Mode=TwoWay}">
+                        <ComboBoxItem Content="{DynamicResource Settings.ShowMainInterface}"/>
+                        <ComboBoxItem Content="{DynamicResource Settings.StartInTray}"/>
+                    </ComboBox>
+                </Grid>
+
+                <Grid Style="{StaticResource GridOneRow}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Style="{StaticResource SettingsFormLabelColumnStyle}"/>
+                        <ColumnDefinition Style="{StaticResource SettingsFormInputColumnStyle}"/>
+                        <ColumnDefinition Style="{StaticResource SettingsFormActionColumnStyle}"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource SettingsFormLabelStyle}" Text="{DynamicResource Settings.SessionRestore}"/>
+                    <CheckBox Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center"
+                              Content="{DynamicResource Settings.RestorePreviousSessions}" ToolTip="{DynamicResource Settings.RestoreSessionsHint}"
+                              IsChecked="{Binding RestorePreviousSessions, Mode=TwoWay}"/>
+                </Grid>
+
+                <Grid Style="{StaticResource GridOneRow}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Style="{StaticResource SettingsFormLabelColumnStyle}"/>
+                        <ColumnDefinition Style="{StaticResource SettingsFormInputColumnStyle}"/>
+                        <ColumnDefinition Style="{StaticResource SettingsFormActionColumnStyle}"/>
+                    </Grid.ColumnDefinitions>
                     <TextBlock Style="{StaticResource SettingsFormLabelStyle}" Text="{DynamicResource Close button behavior}"/>
                     <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="{Binding CloseButtonBehavior}">
                         <ComboBoxItem Content="{DynamicResource Exit}"/>

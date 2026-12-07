@@ -208,7 +208,7 @@ public partial class ServerEditorWindowView : Window
                     MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
         }
         _approved = true;
-        Close();
+        _nativeTitleBar.CloseWindow();
         return true;
     }
 
@@ -218,20 +218,28 @@ public partial class ServerEditorWindowView : Window
         if (e.Handled) return;
         if (e.Key == Key.S && (Keyboard.Modifiers & ModifierKeys.Control) != 0)
         {
-            _1RM.Controls.EditorValidation.RevealErrors(EditorBody);
             e.Handled = true;
-            if (Keyboard.FocusedElement is TextBox textBox)
-                textBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
-            if (Keyboard.FocusedElement is ComboBox comboBox)
-                comboBox.GetBindingExpression(ComboBox.TextProperty)?.UpdateSource();
-            if (_autoSave) _ = SaveEditorAsync();
-            else if (_model?.CmdSave.CanExecute(null) == true) _model.CmdSave.Execute(null);
+            SaveNow();
         }
         else if (e.Key == Key.Escape && Keyboard.FocusedElement is not ComboBox { IsDropDownOpen: true })
         {
             e.Handled = true;
             OnCloseRequested();
         }
+    }
+
+    private void SaveNow_OnClick(object sender, RoutedEventArgs e) => SaveNow();
+
+    // Ctrl+S and the footer button: commit the focused field, then save immediately.
+    private void SaveNow()
+    {
+        _1RM.Controls.EditorValidation.RevealErrors(EditorBody);
+        if (Keyboard.FocusedElement is TextBox textBox)
+            textBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+        if (Keyboard.FocusedElement is ComboBox comboBox)
+            comboBox.GetBindingExpression(ComboBox.TextProperty)?.UpdateSource();
+        if (_autoSave) _ = SaveEditorAsync();
+        else if (_model?.CmdSave.CanExecute(null) == true) _model.CmdSave.Execute(null);
     }
 
     private Task<bool> SaveEditorAsync()

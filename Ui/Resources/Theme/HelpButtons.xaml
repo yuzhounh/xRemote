@@ -5,7 +5,7 @@
         <Setter Property="Background" Value="Transparent" /><Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" /><Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource BackgroundTextBrush}" />
         <Setter Property="ToolTip" Value="{DynamicResource Editor.ConfigHelp}" />
         <Setter Property="AutomationProperties.Name" Value="{DynamicResource Editor.ConfigHelp}" />
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">

@@ -7,7 +7,7 @@ using Shawn.Utils.WpfResources.Theme.Styles;
 namespace _1RM.View.Guidance
 {
     /// <summary>
-    /// GuidanceWindow.xaml 的交互逻辑
+    /// GuidanceWindow.xaml interaction logic
     /// </summary>
     public partial class GuidanceWindow : WindowBase
     {

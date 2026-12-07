@@ -3,7 +3,7 @@
 
     <FontFamily x:Key="GlobalFontFamily">Microsoft YaHei</FontFamily>
     <!--<FontFamily x:Key="GlobalFontFamily">SimSun</FontFamily>-->
-    <!--<FontFamily x:Key="GlobalFontFamily">楷体</FontFamily>-->
+    <!--<FontFamily x:Key="GlobalFontFamily">KaiTi</FontFamily>-->
 
     <Color x:Key="PrimaryLightColor">#474748</Color>
     <Color x:Key="PrimaryMidColor">#323233</Color>

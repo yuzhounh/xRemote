@@ -1,8 +1,15 @@
 ﻿using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using Timer = System.Timers.Timer;
 using _1RM.Service;
+using _1RM.Utils;
 using _1RM.View.Utils;
 using _1RM.View.Utils.MaskAndPop;
 using Shawn.Utils;
@@ -59,7 +66,51 @@ namespace _1RM.View
         }
 
         public string CurrentVersion => AppVersion.DisplayVersion;
-        public string CurrentVersionDate => AppVersion.BuildDate.IndexOf("+", StringComparison.Ordinal) > 0 ? AppVersion.BuildDate.Substring(0, AppVersion.BuildDate.LastIndexOf("+", StringComparison.Ordinal)) : AppVersion.BuildDate;
+        private static readonly Lazy<string> BuildDetails = new(ReadBuildDetails);
+        public string CurrentBuildDetails => BuildDetails.Value;
+
+        private static string ReadBuildDetails()
+        {
+            var assembly = typeof(AppVersion).Assembly;
+            var date = assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(item => item.Key == "XRemoteBuildDateUtc")?.Value;
+            string id = "MVID " + assembly.ManifestModule.ModuleVersionId.ToString("N").Substring(0, 16);
+            try
+            {
+                if (!string.IsNullOrEmpty(assembly.Location))
+                {
+                    using var file = File.OpenRead(assembly.Location);
+                    using var sha256 = SHA256.Create();
+                    id = BitConverter.ToString(sha256.ComputeHash(file), 0, 8).Replace("-", "");
+                }
+            }
+            catch (IOException ex) { SimpleLogHelper.Warning(ex); }
+            catch (UnauthorizedAccessException ex) { SimpleLogHelper.Warning(ex); }
+            return string.IsNullOrWhiteSpace(date) ? id : $"{date} UTC · {id}";
+        }
+
+        private bool _buildDetailsCopied;
+        public bool BuildDetailsCopied
+        {
+            get => _buildDetailsCopied;
+            private set => SetAndNotifyIfChanged(ref _buildDetailsCopied, value);
+        }
+
+        private RelayCommand? _cmdCopyBuildDetails;
+        public RelayCommand CmdCopyBuildDetails => _cmdCopyBuildDetails ??= new RelayCommand(_ =>
+        {
+            try
+            {
+                Clipboard.SetDataObject($"{AppVersion.ProductDisplayName}{Environment.NewLine}{CurrentBuildDetails}", true);
+                BuildDetailsCopied = true;
+            }
+            catch (ExternalException ex)
+            {
+                BuildDetailsCopied = false;
+                SimpleLogHelper.Warning(ex);
+                MessageBoxHelper.Warning(UiText.Get("Shell.CopyBuildDetailsFailed"));
+            }
+        });
 
 
         private string _newVersion = "";

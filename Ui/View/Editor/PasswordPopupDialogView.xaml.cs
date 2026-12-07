@@ -12,7 +12,7 @@ using Shawn.Utils.WpfResources.Theme.Styles;
 namespace _1RM.View.Editor
 {
     /// <summary>
-    /// PasswordPopupDialogView.xaml 的交互逻辑
+    /// PasswordPopupDialogView.xaml interaction logic
     /// </summary>
     public partial class PasswordPopupDialogView : _1RM.View.Utils.DialogWindowBase
     {

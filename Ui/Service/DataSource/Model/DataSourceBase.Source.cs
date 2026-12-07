@@ -25,7 +25,7 @@ namespace _1RM.Service.DataSource.Model
         }
 
         /// <summary>
-        /// 已缓存的服务器信息
+        /// cached server information
         /// </summary>
         [JsonIgnore]
         public List<ProtocolBaseViewModel> CachedProtocols { get; protected set; } = new List<ProtocolBaseViewModel>();
@@ -56,7 +56,7 @@ namespace _1RM.Service.DataSource.Model
             if (_lastReadDataSourceStatus != null
                 && _lastReadDataSourceStatus != Status)
             {
-                // 数据库状态改变，例如从 LostConnection 或 AccessDenied 等状态变为 OK。
+                // Database state changed, e.g. from LostConnection or AccessDenied  and other states change to OK.
                 _lastReadDataSourceStatus = Status;
                 return true;
             }
@@ -64,7 +64,7 @@ namespace _1RM.Service.DataSource.Model
 
             if (Status != EnumDatabaseStatus.OK)
             {
-                // 当连接不成功时，标记为需要读取以便下次重新连接
+                // If the connection is unsuccessful, mark it to be read for the next reconnect
                 return true;
             }
 
@@ -77,7 +77,7 @@ namespace _1RM.Service.DataSource.Model
             }
             else
             {
-                // read data source update timestamp，and compare with last read timestamp. if 
+                // read data source update timestamp, and compare with last read timestamp. if
                 return _lastReadTimestamp[tableName] < ret.Result;
             }
             return true;
@@ -117,7 +117,7 @@ namespace _1RM.Service.DataSource.Model
 
 
         /// <summary>
-        /// 返回服务器信息(服务器信息已指向数据源)
+        /// Return server information(server information now points to the data source)
         /// </summary>
         /// <returns></returns>
         public IEnumerable<ProtocolBaseViewModel> GetServers(bool force = false)

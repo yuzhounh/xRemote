@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using MessageBox = _1RM.Utils.ThemedMessageBox;
 using System.Windows;
@@ -105,9 +105,9 @@ public sealed class RemoteSessionsWindow : Window
 
     internal static string DisplayStatusText(string status) => UiText.Get(status switch
     {
-        "系统锁屏" => "Remote.DisplayLocked",
-        "息屏不可用，保留 Windows 锁屏" => "Remote.DisplayUnavailable",
-        "已请求息屏；本机按键可唤醒 Windows 登录界面" => "Remote.DisplayBlanked",
+        "System lock screen" => "Remote.DisplayLocked",
+        "Display-off unavailable; keeping Windows lock screen" => "Remote.DisplayUnavailable",
+        "Display-off requested; a local key press wakes the Windows sign-in screen" => "Remote.DisplayBlanked",
         _ => status
     });
 }

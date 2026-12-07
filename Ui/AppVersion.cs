@@ -8,8 +8,8 @@ namespace _1RM
         public const uint Minor = 3;
         public const uint Patch = 0;
         public const uint Build = 0;
-        // Release revisions run from 1 to 99; restart at 1 for a new upstream baseline.
-        public const uint ForkRevision = 17;
+        // Keep the fork revision increasing across releases and upstream updates.
+        public const uint ForkRevision = 24;
         public const string BuildDate = "";
         public const string PreRelease = ""; // e.g. "alpha" "beta.2"
 

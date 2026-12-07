@@ -150,7 +150,7 @@ namespace _1RM
                     ProfileStorage? defaultStorage = null; // default mode, if is null, user can select `portable` or `app data` in guidance view.
                     if (permissionForPortable)
                     {
-                        // 当前文件夹可写
+                        // The current folder is writable
                         if (forcePortable == true)
                         {
                             defaultStorage = selectedMode = ProfileStorage.Portable;
@@ -159,7 +159,7 @@ namespace _1RM
                                 _isNewUser = true;
                             }
                         }
-                        else if (forceAppData == true)    // 标记了强制 AppData 模式
+                        else if (forceAppData == true)    // marked as forced AppData  mode
                         {
                             defaultStorage = selectedMode = ProfileStorage.AppData;
                             if (appDataProfilePathExisted == false)
@@ -167,9 +167,9 @@ namespace _1RM
                                 _isNewUser = true;
                             }
                         }
-                        else // 标志文件都不存在时
+                        else // when neither marker file exists
                         {
-                            if (portableProfilePathExisted == false) // 当前文件夹可写但却没有标志文件，也没配置文件，(不管appDataProfilePath是存在都)认为是新用户
+                            if (portableProfilePathExisted == false) // The current folder is writable but has no marker file and no config file,(regardless ofappDataProfilePathexists)considered a new user
                             {
                                 _isNewUser = true;
                             }
@@ -181,9 +181,9 @@ namespace _1RM
                     }
                     else
                     {
-                        // 当前文件夹不可写
+                        // The current folder is not writable
                         defaultStorage = selectedMode = ProfileStorage.AppData;
-                        if (appDataProfilePathExisted == false) // 当前文件夹不可写，也没 APP_DATA 配置文件，认为是新用户
+                        if (appDataProfilePathExisted == false) // The current folder is not writable and has no APP_DATA config file, considered a new user
                         {
                             _isNewUser = true;
                         }
@@ -206,7 +206,7 @@ namespace _1RM
                         AppStartupHelper.InstallDesktopShortcut(guidanceWindowViewModel.CreateDesktopShortcut);
                     }
 
-                    // 在当前文件夹自动创建标志文件
+                    // Automatically create a marker file in the current folder
                     if (permissionForPortable)
                     {
                         try
@@ -237,13 +237,13 @@ namespace _1RM
                 }
                 AppPathHelper.Instance = selectedMode == ProfileStorage.Portable ? portablePaths : appDataPaths;
 
-                // 最终文件权限检查
+                // final file permission check
                 {
                     var paths = AppPathHelper.Instance;
                     CheckAllPathsPermission(paths, true, true);
                 }
 
-                // 文件夹创建
+                // Folder creation
                 {
                     var paths = AppPathHelper.Instance;
                     AppPathHelper.CreateDirIfNotExist(paths.BaseDirPath, false);
@@ -381,7 +381,7 @@ namespace _1RM
             PuttyConfig.CleanUpOldConfig();
 
             var mvm = IoC.Get<MainWindowViewModel>();
-            if (AppStartupHelper.IsStartMinimized == false
+            if (AppStartupHelper.IsStartMinimized == false && !ConfigurationServiceObj.General.StartInTray
                 || _localDataConnectionStatus.Status != EnumDatabaseStatus.OK
                 || _isNewUser)
             {

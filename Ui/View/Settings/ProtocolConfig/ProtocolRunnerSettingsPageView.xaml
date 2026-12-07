@@ -180,15 +180,16 @@
                 <uiText:PixelHeaderBorder Grid.Row="0" Grid.RowSpan="2" Background="{DynamicResource BackgroundBrush}" />
 
 
-                <Grid x:Name="DefaultRunnerRow" Grid.Row="1" Width="580" HorizontalAlignment="Left" Margin="15,3,0,3" MinHeight="40">
+                <Grid x:Name="DefaultRunnerRow" Grid.Row="1" Width="580" HorizontalAlignment="Left" Margin="15,3,0,8" MinHeight="40">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="130" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Style="{StaticResource ProtocolActionColumnStyle}" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="{DynamicResource Settings.DefaultRunner}" Style="{StaticResource TextBlockTitleColumn}" />
+                    <TextBlock Text="{DynamicResource Settings.DefaultRunner}" Style="{StaticResource TextBlockTitleColumn}" VerticalAlignment="Center" />
 
                     <ComboBox x:Name="DefaultRunnerSelector" Grid.Column="1"
+                              Height="{DynamicResource DefaultControlHeight}" VerticalAlignment="Center" VerticalContentAlignment="Center"
                               ItemsSource="{Binding Runners, UpdateSourceTrigger=PropertyChanged}"
                               SelectedItem="{Binding SelectedRunner, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                         <ComboBox.ItemTemplate><DataTemplate><uiText:LocalizedOptionText Value="{Binding Name}" ResourcePrefix="RunnerName." /></DataTemplate></ComboBox.ItemTemplate>

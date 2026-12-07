@@ -31,6 +31,11 @@ namespace _1RM.View.Host.ProtocolHosts
 
         public override void ReConn()
         {
+            if (_credentialsRejected)
+            {
+                QueueCredentialRetry();
+                return;
+            }
             Debug.Assert(_rdpClient != null);
             if (Status != ProtocolHostStatus.Connected
                 && Status != ProtocolHostStatus.Disconnected)
@@ -118,6 +123,7 @@ namespace _1RM.View.Host.ProtocolHosts
         private const int MAX_RETRY_COUNT = 5;
         private void OnRdpClientDisconnected(object sender, IMsTscAxEvents_OnDisconnectedEvent e)
         {
+            _rdpSettings.SavePasswordAfterLogin = null;
             SimpleLogHelper.Debug("RDP Host: RdpOnDisconnected");
             StopRemoteAccessMonitor();
             if (_remoteAccessDenied != null) { ShowRemoteAccessDenied(); return; }
@@ -137,6 +143,38 @@ namespace _1RM.View.Host.ProtocolHosts
                 string reason = _rdpClient.GetErrorDescription((uint)e.discReason, (uint)_rdpClient.ExtendedDisconnectReason) ?? "";
                 ExtendedDisconnectReasonCode excode = _rdpClient.ExtendedDisconnectReason;
                 SimpleLogHelper.Debug($"RDP({_rdpSettings.DisplayName}) Disconnected with code {e.discReason}({reason}) ex:{excode}");
+
+                if (_credentialRetryPending) return;
+                if (!_loginCompleted && RdpCredentialRetryPolicy.IsCredentialDisconnect(e.discReason))
+                {
+                    QueueCredentialRetry();
+                    return;
+                }
+                if (_logonBlocked)
+                {
+                    ShowCredentialFailure(UiText.Get("Remote.CredentialsBlocked"));
+                    return;
+                }
+
+                // Ended by the server before logon completed: the session was rejected, not ended by the user,
+                // so show why instead of closing the tab silently.
+                if ((e.discReason is disconnectReasonRemoteByUser or disconnectReasonByServer)
+                    && !_loginCompleted
+                    && (_connectedAt == null || DateTime.Now - _connectedAt.Value < TimeSpan.FromSeconds(10)))
+                {
+                    SimpleLogHelper.Warning($"RDP({_rdpSettings.DisplayName}) ended by the server before logon with code {e.discReason}({reason}) ex:{excode}");
+                    var detail = string.IsNullOrWhiteSpace(reason) ? $"{e.discReason}, {excode}" : $"{reason}; {e.discReason}, {excode}";
+                    RdpHost.Visibility = Visibility.Collapsed;
+                    GridLoading.Visibility = Visibility.Collapsed;
+                    GridMessageBox.Visibility = Visibility.Visible;
+                    TbMessageTitle.Visibility = Visibility.Collapsed;
+                    TbMessage.Visibility = Visibility.Visible;
+                    TbMessage.Text = UiText.Get("Remote.EndedBeforeLogon", detail);
+                    BtnReconn.Visibility = Visibility.Visible;
+                    ParentWindowSetToWindow();
+                    this.ParentWindow?.FlashIfNotActive();
+                    return;
+                }
 
                 switch (e.discReason)
                 {
@@ -221,6 +259,7 @@ namespace _1RM.View.Host.ProtocolHosts
 
             _flagHasConnected = true;
             _flagHasEverConnected = true;
+            _connectedAt = DateTime.Now;
             _retryCount = 0;
             Execute.OnUIThread(() =>
             {
@@ -240,6 +279,10 @@ namespace _1RM.View.Host.ProtocolHosts
         private void OnRdpClientLoginComplete(object? sender, EventArgs e)
         {
             SimpleLogHelper.Debug("RDP Host:  OnRdpClientLoginComplete");
+            _loginCompleted = true;
+            var savePassword = _rdpSettings.SavePasswordAfterLogin;
+            _rdpSettings.SavePasswordAfterLogin = null;
+            savePassword?.Invoke();
             LocalityConnectRecorder.SuccessfulConnectTimeAddOrUpdate(_rdpSettings);
 
             OnCanResizeNowChanged?.Invoke();

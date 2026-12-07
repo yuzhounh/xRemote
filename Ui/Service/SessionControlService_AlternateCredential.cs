@@ -273,10 +273,10 @@ namespace _1RM.Service
         /// <summary>
         /// if return null then no address is connectable.
         /// </summary>
-        public static async Task<Credential?> GetCredential(ProtocolBaseWithAddressPort protocol, string assignCredentialName = "")
+        public static async Task<Credential?> GetCredential(ProtocolBaseWithAddressPort protocol, string assignCredentialName = "", bool interactive = true)
         {
             // set the credential from the raw protocol (for reconnection since the credential may be changed when first connection)
-            if (IoC.Get<GlobalData>().VmItemList.FirstOrDefault(x => x.Id == protocol.Id) is { Server: ProtocolBaseWithAddressPort swap })
+            if (IoC.Get<GlobalData>().GetItemById(protocol.DataSource?.DataSourceName ?? "", protocol.Id) is { Server: ProtocolBaseWithAddressPort swap })
             {
                 var swap2 = (ProtocolBaseWithAddressPort)swap.Clone();
                 swap2.DecryptToConnectLevel();
@@ -286,7 +286,7 @@ namespace _1RM.Service
 
             var newCredential = protocol.GetCredential();
             newCredential.Name = protocol.DisplayName;
-            // use assign credential 应用指定的 credential
+            // use assign credential apply the specified credential
             var assignCredential = protocol.AlternateCredentials.FirstOrDefault(x => x.Name == assignCredentialName);
             if (assignCredential != null)
             {
@@ -302,9 +302,9 @@ namespace _1RM.Service
                                        && protocol is not RDP { GatewayMode: EGatewayMode.UseTheseGatewayServerSettings };
             // check if it needs to auto switch address
             var isAutoAlternateAddressSwitching = protocol.IsAutoAlternateAddressSwitching == true
-                                                  // if any host or port in assignCredential，then disabled `AutoAlternateAddressSwitching`
+                                                  // if any host or port in assignCredential, then disabled `AutoAlternateAddressSwitching`
                                                   && string.IsNullOrEmpty(assignCredential?.Address) && string.IsNullOrEmpty(assignCredential?.Port)
-                                                  // if none of the alternate credential has host or port，then disabled `AutoAlternateAddressSwitching`
+                                                  // if none of the alternate credential has host or port, then disabled `AutoAlternateAddressSwitching`
                                                   && protocol.AlternateCredentials.Any(x => !string.IsNullOrEmpty(x.Address) || !string.IsNullOrEmpty(x.Port));
 
             if (
@@ -327,7 +327,9 @@ namespace _1RM.Service
                 credentials.AddRange(protocol.AlternateCredentials.Where(x => !string.IsNullOrEmpty(x.Address) || !string.IsNullOrEmpty(x.Port)));
 
             // find the first response address from `credentials`
-            var connectableAddress = await FindFirstConnectableAddressAsync(credentials, protocol.DisplayName);
+            var connectableAddress = interactive
+                ? await FindFirstConnectableAddressAsync(credentials, protocol.DisplayName)
+                : await FindFirstConnectableAddressAsyncWithoutUI(credentials, protocol.DisplayName);
             if (connectableAddress != null)
             {
                 newCredential = connectableAddress.CloneMe();

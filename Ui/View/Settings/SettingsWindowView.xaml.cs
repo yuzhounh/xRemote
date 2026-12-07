@@ -12,7 +12,7 @@ namespace _1RM.View.Settings;
 public partial class SettingsWindowView : Window
 {
     private readonly Func<bool> _tryClose;
-    private readonly NativeMainTitleBar _nativeTitleBar;
+    private readonly ChromiumTitleBar _chromiumTitleBar;
 
     public SettingsWindowView(SettingsPageViewModel model)
         : this(new SettingsPageView { DataContext = model }, model.TryFinishEditing)
@@ -27,7 +27,7 @@ public partial class SettingsWindowView : Window
         _tryClose = tryClose;
         SettingsBody.Content = content;
         SettingsViewport.SizeChanged += (_, _) => SettingsBody.Width = Math.Max(880, SettingsViewport.ActualWidth);
-        _nativeTitleBar = new NativeMainTitleBar(this, CaptionRow, CaptionArea, CaptionReserve, RequestClose);
+        _chromiumTitleBar = new ChromiumTitleBar(this, CaptionMinimize, CaptionMaximize, CaptionClose, RequestClose);
         _ = new WindowWorkArea(this);
         Closing += OnSettingsClosing;
         Closed += (_, _) =>

@@ -148,7 +148,7 @@ namespace _1RM.Service.DataSource
         }
 
         /// <summary>
-        /// 添加并启用一个新的数据源（如果该数据源已存在，则更新），返回数据源的连接状态
+        /// Add and enable a new data source (update if it already exists), returning the data source connection state
         /// </summary>
         public DatabaseStatus AddOrUpdateDataSource(DataSourceBase newDataSource, int connectTimeOutSeconds = 2, bool doReload = true)
         {

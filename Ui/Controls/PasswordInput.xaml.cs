@@ -7,7 +7,7 @@ using Stylet;
 namespace _1RM.Controls
 {
     /// <summary>
-    /// PasswordInput.xaml 的交互逻辑
+    /// PasswordInput.xaml interaction logic
     /// </summary>
     public partial class PasswordInput : UserControl
     {

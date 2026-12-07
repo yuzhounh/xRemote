@@ -3,8 +3,14 @@ using System;
 
 namespace _1RM.Model
 {
+    public enum ProtocolActionKind
+    {
+        Other, NewWindow, Connect, Edit, Duplicate, Delete, Shortcut, Sftp, ExportRdp
+    }
+
     public class ProtocolAction : NotifyPropertyChangedBase
     {
+        public ProtocolActionKind Kind { get; init; }
         private readonly Func<string> _actionName;
         public string ActionName => _actionName();
 

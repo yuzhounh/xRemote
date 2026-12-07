@@ -20,7 +20,7 @@ Explore to...;Explorar como…
 Previous;Anterior
 Next;Próximo
 Done;Feito
-Reset;Reset
+Reset;Restablecer
 Import;Importar
 Export;Exportar
 Name;Nome
@@ -125,7 +125,7 @@ Connection Info;Conexión
 Connection Settings;Conexión
 server_editor_group_title_display;Pantalla
 server_editor_group_title_advantage;Configuración avanzada
-server_editor_group_title_gateway;Porta en enlace do servidor RD
+server_editor_group_title_gateway;Pasarela de Escritorio remoto
 server_editor_tags_tag;Podes meter varios, separados por ','
 Script before connect;Script antes de conectar
 Hide script window;Agochar a fiestra do script (non recomendado para scripts que levan moito tempo)
@@ -145,6 +145,8 @@ Pin the connection bar by default;Fixar a barra de conexión por defecto
 New session always use full screen;A nova sesión usa sempre a pantalla completa
 New session use full screen if the last session is full screen;A nova sesión usa sempre a pantalla completa se a última sesión foi a pantalla completa
 Resolution;Resolución
+Editor.ResolutionPresets;Predefinicións
+Editor.ResolutionPresetsHint;Usar unha resolución remota fixa e axustar a imaxe á xanela. Unhas resolucións máis baixas reducen o tráfico de visualización. Volve conectarte para aplicar.
 Fit to window;Axustar á fiestra (servidores soportados: Windows Server 2012 R2 e superiores)
 Custom resolution (stretch);Resolución personalizada (estirada)
 Custom resolution (fixed);Resolución personalizada (fixa)
@@ -156,7 +158,8 @@ server_editor_display_rdp_performance_auto;Auto (basada na velocidade da conexi�
 server_editor_display_rdp_performance_high;Alta (color de 32bits con soporte de caracterísiticas completo)
 server_editor_display_rdp_performance_middle;Medio (color de 16bits con so fontes suaves e composición do escritorio)
 server_editor_display_rdp_performance_low;Baixa (color de 8bits sen soporte de características)
-server_editor_advantage_admin;Para administrar un servidor
+Editor.AdminSession;Sesión de administración
+server_editor_advantage_admin;Usar unha sesión de administración do servidor
 server_editor_advantage_resources;Recursos
 server_editor_advantage_clipboard;Portapapeis
 server_editor_advantage_key_combinations;Combiacións de teclas
@@ -188,7 +191,7 @@ server_editor_gateway_logon_method_psw;Chave de paso
 server_editor_gateway_logon_method_smart_card;Tarxeta intelixente
 server_editor_gateway_bypass_gateway_for_local_address;Omitir a porta de enlace remota para direccións locais
 How to select the specified monitors;Como seleccionar as pantallas especificadas
-mstsc.exe mode;modo mstsc.exe
+mstsc.exe mode;Modo de Escritorio remoto do sistema
 In this mode RDP will start the session in the way mstsc.exe xxxx.rdp in CMD, it can offer more custom parameters.;Neste modo, RDP empezará a sesión do xeito 'mstsc.exe xxxx.rdp' en CMD, pode ofrecer máis parámetros personalizables.
 Note: This mode will be automatically enabled if there are 2+ monitors with different display scaling on your PC and you selected the full screen mode.;Ollo: este modo activarase automaticamente se hai 2+ pantallas con diferentes escalas na túa PC e excolles o modo a pantalla completa.
 Additional settings;Parámetros adicionais
@@ -230,9 +233,7 @@ Hosting this exe in 1Remote tab view?;¿Hospeda este exe na pestana 1Remote View
 Caution: some exe can not be hosted in 1Remote.;Precaución: algúns exe non poden ser aloxados por 1Remote, proba por ti mesmo.
 Show environment variables;Mostrar variables do entorno
 Add environment variables;Engadir variables de entorno
-write permissions alert;"Non temos permisos de escritura para o cartafol '{0}' ! Por favor, intenta:
-1.executar coma administrador
-2. cambiar os permisos do cartafol ou do arquivo"
+write permissions alert;Non temos permisos de escritura para o cartafol '{0}' ! Por favor, intenta:\n1.executar coma administrador\n2. cambiar os permisos do cartafol ou do arquivo
 Follow system;Seguir sistema (servidor soportado: Windows Server 2012 R2 e superior)
 tag_tooltips;Clic esquerdo : pon esta etiqueta coma filtro{0}Ctrl + Clic esquerdo : engadir esta etiqueta a lista incluída {0}Alt + Clic esquerdo :  engadir esta etiqueta a lista de excluídos
 Are you sure you want to close the connection?;Estás seguro de que queres pechar a conexión?
@@ -262,6 +263,16 @@ Alternative;Alternativa
 with alternative;con alternativa
 Automatic address switching;Cambio automático de enderezos
 Availability detection;Detección de dispoñibilidade
+ConnectionCheck.Title;Comprobación da conexión
+ConnectionCheck.Checking;Comprobando o porto de conexión…
+ConnectionCheck.Remaining;Quedan {0} segundos
+ConnectionCheck.Timeout;Esgotouse o tempo de conexión
+ConnectionCheck.Failed;Non é posible conectar
+ConnectionCheck.Success;Conectado · {0} ms
+ConnectionCheck.Canceled;Detección cancelada
+ConnectionCheck.Unavailable;O porto de conexión neste enderezo non está dispoñible neste momento.
+ConnectionCheck.Retry;Reintentar
+ConnectionCheck.CopyHint;Selecciona o enderezo para copialo.
 Check if address is available before connect;Comproba se o enderezo está dispoñible antes de conectar
 When the default host or port is unavailable the alternate addresses will be tried in sequence;Cando o host ou o porto predeterminado non estea dispoñible, probaranse os enderezos alternativos en secuencia
 support multi-address multi-account;admite varias contas de enderezos múltiples
@@ -296,7 +307,7 @@ Before proceeding with sensitive operations, we need to make sure it is you.;Ant
 Verification failed. Please try again.;Produciuse un erro na verificación. Por favor intentao de novo.
 Security;Seguridade
 Windows credentials verification is required to view passwords;É necesaria a verificación das credenciais de Windows para ver os contrasinais
-Not existed;Not existed
+Not existed;Non existe
 Not a number;Non un número
 Optional;Opcional
 Nullable;Anulábel
@@ -316,8 +327,8 @@ Ask for password when open connect;Solicitar o contrasinal ao abrir a conexión
 Remember the information above;Lembra a información anterior
 Quick Connect;Conexión rápida
 Allow Quick Connect to save entered address information;Permitir que a conexión rápida garde a información de enderezo introducida
-Yes;Yes
-No;No
+Yes;Si
+No;Non
 Click on the icon above to change it to your own image;Fai clic na icona de arriba para cambiala á túa propia imaxe
 Always open in new window;Abrir sempre nunha ventá nova
 Set focus to local desktop when the mouse is moved out of RDP desktop;Establece o foco no escritorio local cando se move o rato fóra do escritorio RDP
@@ -328,9 +339,510 @@ Credentials Vault;Vault de credenciais
 Select credentials within the same database;Seleccione credenciais dentro da mesma base de datos
 Reset main window location;Restablecer la ubicación de la ventana principal
 New server;Nuevo servidor
-Delete folder XXXX and move its contents to parent folder;
-ListViewMode;View
-ListViewMode_List;List
-ListViewMode_Card;Card
-ListViewMode_Tree;Tree
-Do not check for new version;
+Delete folder XXXX and move its contents to parent folder;Queres eliminar o cartafol `{0}` e mover o seu contido ao cartafol principal?
+ListViewMode;Vista
+ListViewMode_List;Lista
+ListViewMode_Card;Tarxetas
+ListViewMode_Tree;Árbore
+Do not check for new version;Non comprobar novas versións
+Settings.RecordId;Número de rexistro
+Settings.LogLevel;Nivel de rexistro
+Settings.Log.Debug;Depuración
+Settings.Log.Info;Información
+Settings.Log.Warning;Aviso
+Settings.Tabs;Lapelas
+Settings.Misc;Outras opcións
+Settings.CheckNewVersion;Buscar novas versións
+Update.Downloading;Descargando actualización en segundo plano
+Update.Verifying;Preparando actualización
+Update.Ready;"Actualización lista; aplicárase no próximo inicio"
+Update.Retry;"Actualización incompleta; reintentarase máis tarde"
+Update.Latest;Estás actualizado
+Update.Restart;Reiniciar e actualizar
+Update.ReleaseNotes;Ver notas da versión
+Settings.WindowTitle;Configuración
+Settings.Appearance;Aparencia
+Settings.DataAndCredentials;Datos e credenciais
+Settings.DataSources;Fontes de datos
+Settings.DefaultRunner;Programa de conexión predeterminado
+Editor.Create;Crear
+Editor.Apply;Aplicar
+Editor.EditConnection;Editar conexión
+Editor.CreateConnection;Nova conexión
+Editor.BulkEdit;Editar conexións
+Editor.AutoSaveEnabled;Gardado automático activado
+Editor.Pending;Cambios pendentes
+Editor.Saving;Gardando…
+Editor.Saved;Gardado
+Editor.InvalidFields;"Sen gardar; revisa os datos incompletos ou non válidos"
+Editor.SaveFailed;"Erro ao gardar; téntao de novo"
+Editor.UnsavedTitle;Cambios sen gardar
+Settings.ReadOnly; (só lectura)
+Settings.Local;Local
+Settings.CharacterSet;Codificación de caracteres
+Settings.FontFamily;Familia de tipos de letra
+Settings.Runner;Programa de conexión
+Settings.BuiltIn;Integrado
+Settings.NoExtraOptions;Non require configuración adicional
+Settings.SpecialCharacters;Caracteres especiais
+Settings.EnvironmentKeyHint;Nome da variable, p. ex. User
+Settings.EnvironmentValueHint;Valor da variable, p. ex. %1RM_USERNAME%
+ThemePreset.Light;Claro
+ThemePreset.Dark;Escuro
+ThemePreset.PRemoteM;Azul clásico
+ThemePreset.SecretKey;Violeta
+ThemePreset.Greystone;Gris pedra
+ThemePreset.Asphalt;Asfalto
+ThemePreset.Wine;Viño
+ThemePreset.Forest;Bosque
+ThemePreset.Soil;Terra
+Editor.Domain;Dominio
+Editor.LoadBalanceInfo;Información de equilibrio de carga
+Editor.Width;L
+Editor.Height;A
+Editor.ConfigHelp;Guía de configuración
+Editor.PuttySession;Ficheiro de sesión de PuTTY
+Editor.MoreDetails;Máis información
+Editor.SerialPort;Porto serie
+Editor.BitRate;Velocidade (bps)
+Editor.DataBits;Bits de datos
+Editor.StopBits;Bits de parada
+Editor.Parity;Paridade
+Editor.FlowControl;Control de fluxo
+Editor.KittySession;Ficheiro de sesión de KiTTY
+Editor.Value;Valor
+Serial.NONE;Ningunha
+Serial.ODD;Impar
+Serial.EVEN;Par
+Serial.MARK;Marca (1)
+Serial.SPACE;Espazo (0)
+Editor.DiscardPrompt;Non foi posible gardar os cambios. Descartar os cambios sen gardar e pechar? Conservarase a configuración xa gardada.
+Editor.SwitchDiscardPrompt;Descartar este borrador non gardado e cambiar ao editor solicitado?
+Editor.DraftClosePrompt;Este borrador ten cambios non gardados. Gardar antes de pechar?
+Editor.DiscardDraft;Descartar
+Editor.KeepEditing;Seguir editando
+Settings.PositiveFontSize;Introduce un tamaño de letra positivo válido en número enteiro.
+Editor.RemoteAppHelp;Executar unha aplicación nun equipo remoto mediante o Escritorio remoto.
+Editor.AppHelp;Iniciar unha aplicación ou unha orde local con argumentos configurables.
+Launcher.SearchHint;Buscar nomes de conexión, enderezos ou etiquetas
+Launcher.QuickConnectHint;Introduce un enderezo, p. ex. 192.168.0.100:3389
+Settings.SpecialCharacterHint;Algúns caracteres especiais, como @ nos nomes de usuario, deben codificarse no formato %XX. Consulta os exemplos de abaixo.
+Editor.AdditionalPriority;Estas opcións teñen prioridade e substitúen os axustes correspondentes de arriba.
+Editor.AdditionalHint;"Introduce unha opción por liña. Desactivar a reconexión automática: EnableAutoReconnect:i:0; desactivar atallos: HotKeyAltTab:i:0; fixar a barra de conexión: PinConnectionBar:i:1."
+Editor.RemoteAppNotice;Configura e autoriza RemoteApp no servidor primeiro. En caso contrario, pode aparecer unha mensaxe indicando que a aplicación non está na lista de programas autorizados.
+Editor.SshThemeHint;Cambia as cores do terminal en Configuración → Protocolo → SSH → PuTTY integrado.
+Editor.VncNotice;Para extensións propietarias alén de RFB 3.8, usa un programa VNC externo compatible.
+Editor.PasswordHint;Déixao baleiro para introducir o contrasinal ao conectar.
+Editor.Example;Exemplo:
+Editor.NoteTitle;Notas en formato Markdown
+Editor.NotePlaceholder;Escribe as túas notas aquí
+Settings.FontSize.S;Pequeno (10)
+Settings.FontSize.M;Medio (12)
+Settings.FontSize.L;Grande (14)
+Settings.FontSize.XL;Maior (16)
+Settings.FontSize.XXL;Moi grande (18)
+Settings.FontSize.XXXL;Máximo (20)
+Settings.Font;Fonte
+Settings.FontSize;Tamaño da fonte
+Settings.Database;Base de datos
+Connection;Conexión
+Editor.RdpFileExample;Exemplo: selectedmonitors:s:0,2
+Editor.RdpControlExample;Exemplo: EnableAutoReconnect:i:0
+Editor.RemoteAppExample;Exemplo: usbdevicestoredirect:s:-USB\VID_XXXX\XXXX
+Editor.CommandExample;"Exemplo: cd /home/user/Desktop/;./build.sh;"
+Editor.SerialExample;Exemplo: COM1
+Editor.BitRateExample;Exemplo: 9600
+Editor.HostExample;Exemplo: 192.168.0.101
+Editor.NoteHint;"
+# Notas en formato Markdown
+
+- Escribe as túas notas aquí"
+Editor.DirectoryExample;Exemplo: /home/user/Desktop
+Editor.ProgramExample;"Exemplo: C:/vnc/viewer.exe; %VNC%/viewer.exe"
+Editor.FollowGlobal;Usar a configuración global
+Shell.Search;Buscar
+Shell.Descending;Orde descendente
+Shell.CloseSearch;Pechar a busca (Esc)
+Shell.SearchHint;Buscar nomes, enderezos ou contas
+Shell.ColumnResizeHint;"Arrastra para axustar as columnas; gárdase ao soltar"
+Shell.PortStatus;Conectividade do porto de destino
+Shell.Status;Estado
+Shell.ToggleNote;Preme ← para mostrar ou agochar notas
+Shell.RecentHint;Lapelas actuais e conexións recentes
+Shell.FullScreen;Entrar en pantalla completa
+Shell.CurrentTabs;Lapelas actuais
+Shell.Recent;Usados recentemente
+Shell.NoRecent;Non hai conexións recentes
+Shell.OpenApp;Abrir {0}
+Shell.AboutTagline;O teu xestor de conexións remotas
+Shell.Version;Versión
+Shell.Update;Actualización: 
+Shell.Support;Axuda e asistencia
+Shell.Components;Compoñentes incluídos
+Shell.PortableLocation;Cartafol actual (portátil)
+Shell.AppDataLocation;Cartafol Windows AppData
+Shell.BreakingTitle;Cambios incompatibles
+Shell.TrayMenu;Menú da bandexa
+Shell.HideRecent;Agochar sesións recentes
+Shell.ConnectVia;Conectar con {0}
+Shell.TimeFormat;Formato de data e hora
+Shell.Checking;Comprobando
+Shell.CheckingHint;Comprobando a dispoñibilidade do porto de destino
+Shell.Offline;Sen conexión
+Shell.Online;En liña
+Shell.Unreachable;Non accesible
+Shell.Unknown;Uso descoñecido
+Shell.Remote;En uso remoto
+Shell.Local;En uso local
+Shell.Idle;Inactivo
+Shell.MissingEndpoint;O enderezo ou porto de destino non está configurado
+Shell.LocalOther;Sesión local ou outra
+Shell.SessionSummary;"Uso: {0}
+Observado: {1}"
+Remote.Title;Sesións remotas
+Remote.Header;Estado das conexións remotas
+Remote.Refresh;Actualizar
+Remote.ImportPairing;Importar ficheiro de emparellamento do dispositivo
+Remote.PairingFilter;Ficheiros de emparellamento de xRemote
+Remote.Querying;Consultando o equipo de destino…
+Remote.Empty;Non hai sesións de usuario iniciadas
+Remote.Disconnected;"Desconectado; traballo conservado"
+Remote.LocalSession;Sesión local
+Remote.OtherSession;Outra sesión
+Remote.Origin;Orixe: {0} · Sesión {1}
+Remote.LocalUnknown;Local / non indicado
+Remote.Disconnect;Desconectar
+Remote.DisplayLocked;Windows bloqueado
+Remote.DisplayUnavailable;"Non se pode apagar a pantalla; Windows segue bloqueado"
+Remote.DisplayBlanked;"Solicitouse apagar a pantalla; unha entrada local activa a pantalla de inicio de Windows"
+Shell.DataReadOnlyAdd;Non se pode engadir unha conexión á fonte de só lectura «{0}».
+Shell.EditReadOnly;Non se poden editar conexións nunha fonte de só lectura.
+Shell.DeleteReadOnly;Non se poden eliminar conexións dunha fonte de só lectura.
+Shell.ConnectFailed;Erro de conexión: {0}
+Shell.MstscFailed;Non foi posible executar mstsc.exe: {0}
+Shell.ScriptExit;"O script rematou co código {0}; conexión cancelada."
+Shell.MoveFailed;Non foi posible mover o elemento: {0}
+Shell.DatabasePermission;Acceso á base de datos denegado. Revisa os permisos de ficheiros e cartafoles.
+Shell.PairingLarge;O ficheiro de emparellamento é demasiado grande.
+Shell.PairingInvalid;O ficheiro de emparellamento non é válido.
+Shell.PairingMismatch;O ficheiro de emparellamento non corresponde a este dispositivo.
+Shell.Unpaired;O servizo de administración non está emparellado.
+Shell.NoSessionStatus;O servizo de administración non devolveu o estado da sesión.
+Shell.DisconnectUnconfirmed;A desconexión aínda non foi confirmada.
+Shell.BreakingMessage;A seguinte versión inclúe cambios incompatibles. Fai unha copia dos datos antes de actualizar.
+Shell.HideRecentHint;Agochar os accesos a equipos e servidores no menú da bandexa.
+Shell.PasswordProfile;"O contrasinal gardouse localmente, pero o perfil non se actualizou. Revisa os permisos de escritura; pode volver solicitalo."
+Shell.PasswordLocal;Non foi posible gardar o contrasinal localmente. A conexión continuará. Revisa os permisos do cartafol de configuración local.
+Remote.InvalidCredentials;Nome de usuario ou contrasinal incorrectos. Introduce as túas credenciais de novo
+Remote.CredentialsBlocked;O inicio de sesión está restrinxido, ou o contrasinal caducou ou debe cambiarse. Resolve isto no ordenador remoto e volve conectarte.
+Shell.UnknownDetail;"Uso remoto descoñecido; a conexión segue dispoñible. Preme para ver sesións ou emparellar o servizo de administración."
+Shell.ReachableHint;"{0}:{1}
+Porto de destino accesible · {2} ms
+Comprobado ás {3} · Actualización cada 30 segundos"
+Shell.UnreachableHint;"{0}:{1}
+Porto de destino inaccesible; revisa a rede, o servizo ou o dispositivo.
+Comprobado ás {3} · Actualización cada 30 segundos"
+Remote.PairingFailed;Erro de emparellamento. Comproba que o ficheiro corresponde a este dispositivo e que a chave local de Windows está dispoñible.
+Remote.Summary;"{0} · {1}
+{2}
+Desconectar conserva as sesións de Windows e os programas. O cliente anterior debe volver conectar manualmente."
+Remote.ConfirmDisconnect;"Desconectar {0} de {1}?
+Conservaranse o traballo e os programas."
+Remote.DisconnectFailed;Erro ao desconectar. Actualiza e revisa o estado, os permisos e o emparellamento.
+Remote.Unknown;Uso descoñecido. Comproba que o servizo de administración está instalado e que o ficheiro de emparellamento coincide. Un porto en liña non significa que a sesión estea libre.
+Shell.ReorderGroups;Arrastra para reordenar os grupos
+Shell.SearchCount;{0} elementos
+Shell.ConnectionLost;Perdeuse a conexión
+Shell.FileMissing;Cartafol non atopado: {0}
+Shell.FolderError;Non foi posible abrir o cartafol: {0}
+Shell.FileDelete;Eliminar {0}
+Shell.FolderCreate;Crear cartafol {0}
+Shell.FileMove;Mover {0} → {1}
+You runner({0}) is copied to clipboard, do you want to share to Github?;A configuración «{0}» copiouse no portapapeis. Compartila en GitHub?
+Editor.CredentialSource;Fonte de credenciais
+Editor.ThisConnection;Esta conexión
+Editor.AddArgument;Engadir parámetro
+Editor.AddAlternative;Engadir conexión alternativa
+Editor.EmptyArguments;Non hai parámetros da liña de ordes
+Editor.EnterField;Introduce {0}
+Editor.Examples;Exemplos e detalles
+Editor.ConnectionAdvanced;Máis opcións de conexión
+Editor.BeforeScript;Script antes de conectar
+Editor.AfterScript;Script despois de desconectar
+Editor.Field;Valor
+Editor.OnePerLine;Unha opción por liña
+Settings.StartupDisplay;Ao abrir
+Settings.ShowMainInterface;Mostrar interface principal
+Settings.StartInTray;Permanecer na bandexa do sistema
+Settings.SessionRestore;Restauración de sesión
+Settings.RestorePreviousSessions;Restaurar e reconectar as pestanas de sesión anteriores
+Settings.RestoreSessionsHint;Restaurar as pestanas despois de pechar unha xanela de sesión ou saír. Pechar pestanas individuais elimínaas do espazo de traballo gardado. Aplícase tamén ao abrir desde a bandexa.
+Workspace.Pending;Esta conexión require atención. Selecciona Reconectar para tentalo de novo.
+Settings.Basic;Configuración básica
+Settings.Maintenance;Mantemento
+Settings.CustomColors;Cores personalizadas
+Editor.SshVersion1;Primeira versión
+Editor.SshVersion2;Segunda versión
+SerialFlow.NONE;Sen control de fluxo
+SerialFlow.XON/XOFF;Control de fluxo por software
+SerialFlow.RTS/CTS;Control de fluxo por hardware (solicitude/permiso de envío)
+SerialFlow.DSR/DTR;Control de fluxo por hardware (dispositivo/terminal preparado)
+Encoding.UTF-8;Codificación multilingüe universal
+Encoding.ISO-8859-1;Europa Occidental (estándar internacional)
+Encoding.ISO-8859-2;Europa Central e Oriental (estándar internacional)
+Encoding.ISO-8859-3;Europa do Sur (estándar internacional)
+Encoding.ISO-8859-4;Europa do Norte (estándar internacional anterior)
+Encoding.ISO-8859-5;Cirílico (estándar internacional)
+Encoding.ISO-8859-6;Árabe (estándar internacional)
+Encoding.ISO-8859-7;Grego (estándar internacional)
+Encoding.ISO-8859-8;Hebreo (estándar internacional)
+Encoding.ISO-8859-9;Turco (estándar internacional)
+Encoding.ISO-8859-10;Europa do Norte (estándar internacional ampliado)
+Encoding.ISO-8859-11;Tailandés (estándar internacional)
+Encoding.ISO-8859-13;Linguas bálticas (estándar internacional)
+Encoding.ISO-8859-14;Linguas celtas (estándar internacional)
+Encoding.ISO-8859-15;Europa Occidental (co símbolo do euro)
+Encoding.ISO-8859-16;Linguas balcánicas (estándar internacional)
+Encoding.KOI8-U;Ucraíno (codificación de Internet antiga)
+Encoding.KOI8-R;Ruso (codificación de Internet antiga)
+Encoding.HP-ROMAN8;Europa Occidental (terminais HP)
+Encoding.VSCII;Vietnamita (codificación de terminal antiga)
+Encoding.DEC-MCS;Europa Occidental (terminais DEC)
+Encoding.Win1250;Europa Central (Windows)
+Encoding.Win1251;Cirílico (Windows)
+Encoding.Win1252;Europa Occidental (Windows)
+Encoding.Win1253;Grego (Windows)
+Encoding.Win1254;Turco (Windows)
+Encoding.Win1255;Hebreo (Windows)
+Encoding.Win1256;Árabe (Windows)
+Encoding.Win1257;Linguas bálticas (Windows)
+Encoding.Win1258;Vietnamita (Windows)
+Encoding.CP437;Inglés (codificación de PC antiga)
+Encoding.CP620;Polaco (codificación de PC antiga)
+Encoding.CP819;Europa Occidental (codificación IBM antiga)
+Encoding.CP852;Europa Central (codificación de PC antiga)
+Encoding.CP878;Ruso (codificación IBM antiga)
+Encoding.Font;Usar a codificación da fonte seleccionada
+Ui.OriginalParameterHint;Parámetro orixinal: {0}
+Ui.OptionParameterHint;"{0}
+Parámetro orixinal: {1}"
+Editor.AdminSessionHint;"Usar unha sesión de Escritorio Remoto para a administración do servidor.
+Parámetro orixinal: /admin"
+Editor.SystemDesktopHint;"Usar o cliente de Escritorio Remoto incluído en Windows.
+Programa: mstsc.exe"
+Editor.GatewayHint;"Conectar ao escritorio remoto a través dun servidor de pasarela.
+Nome orixinal: RD Gateway"
+Editor.GatewayAutoHint;"Detectar automaticamente a configuración da pasarela de Escritorio Remoto.
+Parámetro orixinal: AutomaticallyDetectGatewayServerSettings"
+Editor.GatewayManualHint;"Conectar usando a configuración da pasarela introducida abaixo.
+Parámetro orixinal: UseTheseGatewayServerSettings"
+Editor.GatewayNoneHint;"Conectar sen unha pasarela de Escritorio Remoto.
+Parámetro orixinal: DoNotUseGateway"
+Editor.HostVariableHint;Variable de enderezo de conexión: %1RM_HOSTNAME%
+Editor.PortVariableHint;Variable de porto de conexión: %1RM_PORT%
+Editor.UserVariableHint;Variable de nome de usuario: %1RM_USERNAME%
+Editor.PasswordVariableHint;Variable de contrasinal: %1RM_PASSWORD%
+Editor.KeyVariableHint;Variable de ruta do ficheiro de chave privada: %1RM_PRIVATE_KEY_PATH%
+Editor.SshVersion1Hint;"Usar a primeira versión do protocolo SSH.
+Valor orixinal: V1"
+Editor.SshVersion2Hint;"Usar a segunda versión do protocolo SSH.
+Valor orixinal: V2"
+Editor.MonitorIdsHint;"Listar os monitores locais e os seus identificadores para a configuración de varios monitores.
+Comando: mstsc.exe /l"
+Editor.ScaleHint;Axustar á escala de visualización local. Require Windows Server 2012 R2 ou posterior no servidor remoto.
+Editor.ScriptPathPlaceholder;Ruta do ficheiro de script (opcional)
+Editor.SelectScriptHint;Selecciona o ficheiro de script a executar.
+Editor.RunScript;Executar script
+Editor.RunScriptHint;Executa agora o script seleccionado para comprobar a súa saída.
+Editor.TryProgram;Probar a executar o programa
+Editor.TryProgramHint;Inicia agora o programa coa ruta e os argumentos actuais para comprobar a configuración.
+Editor.HideScriptWindowHint;Executar o script en segundo plano sen a súa xanela. Mantén a xanela visible para scripts de longa duración para supervisar o progreso.
+Editor.PreviewConnectionHint;Previsualizar o ficheiro de configuración da conexión de Escritorio Remoto (ficheiro RDP).
+Editor.FileTransferHint;"Abrir a transferencia segura de ficheiros unha vez establecida a conexión SSH.
+Protocolo: SFTP"
+Editor.ChangeIconHint;Cambiar a icona da conexión.
+Editor.AddTagHint;Engadir a etiqueta introducida á esquerda.
+Editor.ArgumentUpHint;Mover este argumento cara arriba.
+Editor.ArgumentDownHint;Mover este argumento cara abaixo.
+Editor.ArgumentEditHint;Editar a configuración deste argumento.
+Editor.ArgumentDeleteHint;Eliminar este argumento.
+Editor.AddCredentialHint;Engadir unha credencial ao almacén.
+Editor.ParameterVariablesHint;Ver as variables de conexión dispoñibles e o seu significado.
+Settings.SpecialSourceHint;Carácter orixinal, por exemplo @
+Settings.SpecialSourcePlaceholder;Carácter orixinal
+Settings.SpecialReplacementHint;Contido de substitución, por exemplo substituír @ por %40.
+Settings.SpecialReplacementPlaceholder;Contido de substitución
+Settings.AddSpecialHint;Engadir unha regra de substitución de caracteres.
+Settings.DeleteSpecialHint;Eliminar esta regra de substitución de caracteres.
+Settings.SourceConnectionCount;Conectado, {0} conexións dispoñibles.
+Settings.DatabaseDetails;Detalles da base de datos: {0}
+Settings.DatabaseStatusDetails;"{0}
+Detalles técnicos: {1}"
+Settings.DatabaseAccessDenied;A base de datos non é gravable ou está a ser usada por outro programa.
+Settings.DatabaseNotConnected;A base de datos aínda non está conectada.
+Settings.DatabaseDisconnected;Perdeuse a conexión coa base de datos.
+Settings.DatabaseEncryptionUnsupported;A base de datos usa un formato de cifrado que este programa non pode ler.
+Settings.DatabaseOtherError;Produciuse un erro na base de datos. Consulta os detalles para máis información.
+Editor.PasswordVisibilityHint;Mostrar ou ocultar o contrasinal introducido.
+Editor.DeleteTagHint;Quitar esta etiqueta da conexión.
+Settings.AddRunnerHint;Engadir un programa de conexión.
+Editor.LoadBalancePlaceholder;Opcional: información de balanceo de carga do servidor
+Editor.LoadBalanceHint;"Información fornecida polo administrador do servidor para seleccionar un destino de sesión de Escritorio Remoto.
+Exemplo: tsv://MS Terminal Services Plugin.1.Wortell_sLab_Ses"
+Editor.ProtocolPreview;"Usando {0}; amosando {1}. Os cambios non se aplican."
+Editor.ChangeProtocolTo;Cambiar a {0}
+Editor.ReturnToCurrentProtocol;Volver a {0}
+Editor.ProtocolChangeTitle;Confirmar cambio de protocolo
+Editor.ProtocolChangePrompt;Cambiar o protocolo de «{0}» de {1} a {2}? Isto garda a configuración actual de {2} e substitúe a configuración orixinal do protocolo.
+Editor.ProtocolPreviewStatus;"Amosando outro protocolo; esta páxina é un borrador e o protocolo de conexión non cambiou."
+Editor.ProtocolConfirmationRequired;Os cambios de protocolo requiren confirmación explícita.
+Validation.ConnectionNameRequired;Introduce un nome de conexión.
+Validation.NameRequired;Introduce un nome.
+Validation.ArgumentNameRequired;Introduce un nome de argumento.
+Validation.AddressRequired;Introduce o enderezo de conexión.
+Validation.PortRequired;Introduce o porto.
+Validation.PortInteger;Introduce o porto como número enteiro.
+Validation.PortRange;Introduce un porto enteiro de 0 a 65535.
+Validation.SerialPortRequired;Selecciona ou introduce o nome do porto serie, por exemplo COM1.
+Validation.BitRateRequired;Introduce a velocidade en baudios, por exemplo 9600.
+Validation.BitRateInteger;Introduce a velocidade en baudios como número enteiro, por exemplo 9600.
+Validation.ProgramRequired;Selecciona ou introduce a ruta do ficheiro do programa.
+Validation.RemoteAppNameRequired;Introduce o nome da aplicación remota.
+Validation.RemoteAppPathRequired;Introduce a ruta do programa no servidor remoto.
+Validation.UserRequired;Introduce o nome de usuario.
+Validation.PasswordRequired;Introduce o contrasinal.
+Validation.PrivateKeyRequired;Selecciona o ficheiro de chave privada.
+Validation.NameExists;O nome «{0}» xa está en uso. Escolle outro nome.
+Validation.NameTooLong;Usa un nome de como máximo {0} caracteres.
+Validation.SourceNameRequired;Introduce un nome de orixe de datos.
+Validation.SourceNameExists;O nome de orixe de datos «{0}» xa existe. Escolle outro nome.
+Validation.DatabaseFileRequired;Selecciona un ficheiro de base de datos.
+Validation.DatabaseHostRequired;Introduce o enderezo do servidor de base de datos.
+Validation.DatabaseNameRequired;Introduce o nome da base de datos.
+Validation.ValueRequired;Introduce un valor para este argumento.
+Validation.FileMissing;Non se atopou o ficheiro. Comproba a ruta ou selecciona o ficheiro de novo.
+Validation.Number;Introduce un número, por exemplo 1,5.
+Validation.Integer;Introduce un número enteiro, por exemplo 10.
+Validation.InvalidValue;Este valor non é válido. Compóbao e téntao de novo.
+Validation.SelectionsRequired;Introduce polo menos unha opción seleccionable.
+Validation.ArgumentKeyRequired;Introduce o prefixo do argumento para este conmutador.
+Validation.InstructionFormat;Esta liña ten un formato non válido: {0}. Usa o exemplo de entrada e introduce unha configuración por liña.
+Validation.InstructionDuplicate;A configuración «{0}» está duplicada. Mantén só unha entrada.
+Validation.InstructionInteger;A configuración «{0}» require un valor enteiro.
+Validation.InstructionType;A configuración «{0}» non admite o tipo «{1}». Consulta o exemplo de entrada.
+Validation.SessionFileInvalid;Non se pode ler este ficheiro de configuración de sesión. Selecciona un ficheiro válido exportado polo cliente.
+Editor.SessionFileFilter;Ficheiros de configuración de sesión|*.*
+Editor.SessionPathPlaceholder;Opcional: ruta do ficheiro de configuración de sesión
+Editor.CommandEntryHint;Introduce un comando para executar no terminal remoto despois de conectar. Exemplo: cd /home/user
+Editor.SelectionListPlaceholder;"Introduce unha opción por liña.
+Formato valor|nome mostrado, por exemplo:
+1|Si
+0|Non"
+Editor.SuggestedValuesPlaceholder;"Introduce un valor suxerido por liña, por exemplo:
+100
+200"
+Settings.EnvironmentNamePlaceholder;Nome da variable, por exemplo USER
+Settings.EnvironmentValuePlaceholder;Contido da variable ou variable de conexión
+Settings.EmptyCredentials;Aínda non hai credenciais gardadas. Fai clic en Engadir arriba para crear unha.
+Editor.CredentialChoiceHint;Escolle a información de inicio de sesión gardada na orixe de datos actual. Se a lista está baleira, engade credenciais en Configuración → Datos e credenciais.
+Shell.ResetColumns;Restaurar columnas predeterminadas
+Device.Details;Detalles do dispositivo
+Device.OpenDetails;Detalles
+Device.Connection;Destino da conexión
+Device.RemoteUsage;Uso remoto
+Device.UsageUnknown;Uso descoñecido
+Device.UsageUnknownHint;"Non emparellado, servizo non dispoñible ou estado caducado; o uso remoto é descoñecido."
+Device.RemoteCount;En uso remoto ({0})
+Device.NoRemote;Non hai sesións remotas activas
+Device.ObservedAt;Observado: {0}
+Device.Preview;Vista previa do escritorio
+Device.PreviewHint;Unha imaxe de referencia local, non un escritorio en directo.
+Device.SetPreview;Establecer imaxe de vista previa
+Device.PreviewFailed;Non se puido gardar a vista previa. Selecciona unha imaxe válida.
+Device.ManageSessions;Xestionar sesións
+Device.Hardware;Información do dispositivo
+Device.RefreshHardware;Actualizar hardware
+Device.Storage;Almacenamento
+Device.RefreshStorage;Actualizar almacenamento
+Device.PairingNeeded;Importa primeiro o ficheiro de emparellamento do servizo de xestión deste dispositivo.
+Device.Loading;Cargando…
+Device.ReadFailed;Non se puideron ler os datos. Comproba o servizo de xestión do dispositivo.
+Device.ServiceUpdateNeeded;Actualiza o servizo de xestión do dispositivo para ler o hardware e o almacenamento.
+Device.KeepingCache;Amosando os últimos datos en caché
+Device.Stale;"Estado caducado; só como referencia"
+Device.Source;Orixe do cliente
+Device.NotRecorded;Non rexistrado
+Device.SessionId;ID de sesión
+Device.Account;Conta completa
+Device.LockState;Estado de bloqueo
+Device.Locked;Bloqueado
+Device.Unlocked;Desbloqueado
+Device.Logon;Hora de inicio de sesión
+Device.More;Máis información da sesión
+Device.Machine;Nome do ordenador
+Device.Model;Modelo
+Device.System;Sistema
+Device.SessionsRdpOnly;As sesións remotas amosan sesións de Windows só para conexións RDP.
+Device.LastBoot;Último arranque
+Device.CpuLayout;Configuración do procesador
+Device.CpuLayoutValue;{0} sockets · {1} núcleos · {2} fíos
+Device.Memory;Capacidade de memoria
+Device.Partial;Algunha información non está dispoñible.
+Device.Disk;Disco físico {0}
+Device.Total;Capacidade
+Device.Free;Libre
+Device.Used;Usado
+Device.SpannedVolume;Volume distribuído
+Device.UnmappedVolume;Volume sen asignación a disco físico
+Device.NoStorage;Non hai información de almacenamento dispoñible.
+Device.Unavailable;Descoñecido
+Remote.GuardUnknown;"Descoñécese o estado doutros controis remotos. Conexión mantida; non se pode confirmar o acceso exclusivo."
+Remote.GuardUnknownSoftware;"{0}: estado de control descoñecido. Conexión mantida; non se pode confirmar o acceso exclusivo."
+Remote.GuardStopped;{0} está a controlar este ordenador. xRemote detivo esta conexión e o seu redireccionamento de unidade. Reconecta manualmente cando remate a outra sesión.
+Remote.GuardStopUnconfirmed;"Detectouse outra sesión de control remoto, pero xRemote non puido confirmar a desconexión. Pecha esta pestana manualmente; o acceso á unidade aínda pode estar dispoñible."
+Remote.EndedBeforeLogon;O ordenador remoto finalizou a conexión antes de completar o inicio de sesión ({0}). Pode que non estea aceptando novas sesións neste momento, por exemplo porque está bloqueado, a pantalla está apagada, vai entrar en suspensión ou outra sesión o está a usar. Comproba o ordenador remoto e volve conectarte.
+Remote.NetworkAdvice;A conexión estivo informando de baixa calidade de rede. Unha resolución máis baixa pode mellorar a capacidade de resposta.
+Remote.NetworkLower;Usar {0}×{1} nesta sesión
+Remote.NetworkKeep;Manter a actual
+Remote.NetworkLowerFailed;Non se puido cambiar a resolución en liña. Escolle unha resolución máis baixa na configuración de conexión e volve conectarte cando esteas listo.
+MacTransfer.CopyText;Enviar o texto do portapapeis local ao Mac
+MacTransfer.SendFiles;Enviar ficheiros ao Mac
+MacTransfer.Title;Enviar ao Mac
+MacTransfer.Copying;Enviando texto do portapapeis…
+MacTransfer.Preparing;Preparando a transferencia de ficheiros…
+MacTransfer.Empty;O portapapeis local non contén texto.
+MacTransfer.ClipboardDone;Enviado ao portapapeis do Mac. Preme ⌘V no destino no Mac para pegar.
+MacTransfer.FileProgress;Enviando {0} / {1}: {2}
+MacTransfer.FilesDone;"Enviáronse {0} ficheiros.
+Destino no Mac: {1}"
+MacTransfer.Cancelling;Cancelando esta transferencia…
+MacTransfer.Cancelled;Cancelado.
+MacTransfer.FilesCancelled;Cancelado. Poden quedar ficheiros incompletos no cartafol de destino desta transferencia.
+MacTransfer.Failed;"Non se puido enviar.
+{0}"
+DeviceMenu.More;Máis accións
+DeviceMenu.Edit;Editar conexión
+DeviceMenu.Duplicate;Duplicar conexión
+DeviceMenu.ConnectionMethods;Opcións de conexión
+DeviceMenu.NewWindow;Conectar nunha nova xanela
+DeviceMenu.ExportRdp;Exportar ficheiro RDP…
+DeviceMenu.Delete;Eliminar conexión…
+DeviceMenu.DeletePrompt;Eliminar a conexión «{0}»?
+Shell.TabSearchHint;Buscar nomes ou enderezos de conexión
+Shell.ClearTabSearch;Borrar busca
+Shell.TabSearchEmpty;Non hai elementos coincidentes
+Shell.Menu;Menú
+Shell.Minimize;Minimizar
+Shell.Maximize;Maximizar
+Shell.Restore;Restaurar
+Shell.RateUpstream;Valorar o 1Remote (orixinal) en Microsoft Store
+ArgumentType.Normal;Texto
+ArgumentType.Int;Número enteiro
+ArgumentType.Float;Decimal
+ArgumentType.File;Ruta do ficheiro
+ArgumentType.Secret;Segredo
+ArgumentType.Flag;Indicador
+ArgumentType.Selection;Selección
+ArgumentType.Const;Constante
+TerminalTheme.Default;Predeterminado
+Settings.ProgramMissing;Non se atopou o programa. Selecciona un executable instalado.

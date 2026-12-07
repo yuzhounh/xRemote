@@ -40,8 +40,8 @@ namespace _1RM.Utils
             var ownerViewAware = (ownerViewModel as IViewAware);
             var mainWindowViewModel = IoC.TryGet<MainWindowViewModel>();
             if (useNativeBox
-                || ownerViewModel != null && ownerViewAware == null     // 设定了 owner 且 owner 不是 IViewAware
-                || ownerViewModel == null && mainWindowViewModel?.View is Window { ShowInTaskbar: false }) // 未设定 owner 且 MainWindow is hidden
+                || ownerViewModel != null && ownerViewAware == null     // has set owner and owner is not IViewAware
+                || ownerViewModel == null && mainWindowViewModel?.View is Window { ShowInTaskbar: false }) // not set owner and MainWindow is hidden
             {
                 var ret = MessageBoxResult.Yes == ThemedMessageBox.Show(content, title, MessageBoxButton.YesNo, MessageBoxImage.Question,
                     buttonLabels: new Dictionary<MessageBoxResult, string> { { MessageBoxResult.Yes, yesButtonText }, { MessageBoxResult.No, noButtonText } });
@@ -142,8 +142,8 @@ namespace _1RM.Utils
                 var ownerViewAware = (ownerViewModel as IViewAware);
                 var mainWindowViewModel = IoC.TryGet<MainWindowViewModel>();
                 if (useNativeBox
-                    || ownerViewModel != null && ownerViewAware == null     // 设定了 owner 且 owner 不是 IViewAware
-                    || ownerViewModel == null && mainWindowViewModel?.View is Window { ShowInTaskbar: false } // 未设定 owner 且 MainWindow is hidden
+                    || ownerViewModel != null && ownerViewAware == null     // has set owner and owner is not IViewAware
+                    || ownerViewModel == null && mainWindowViewModel?.View is Window { ShowInTaskbar: false } // not set owner and MainWindow is hidden
                     || ownerViewModel == null && mainWindowViewModel == null)
                 {
                     ThemedMessageBox.Show(content, title, MessageBoxButton.OK, icon);

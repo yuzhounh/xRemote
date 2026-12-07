@@ -1,0 +1,77 @@
+diff --git a/Shawn.Utils.Wpf/WinCmdRunner.cs b/Shawn.Utils.Wpf/WinCmdRunner.cs
+index ec48a30e6443ebccfc265b25c70796f038df2b50..eb7c73b6e48f5e45991e10a9c96e0740993e225b 100644
+--- a/Shawn.Utils.Wpf/WinCmdRunner.cs
++++ b/Shawn.Utils.Wpf/WinCmdRunner.cs
+@@ -12,7 +12,7 @@ namespace Shawn.Utils.Wpf
+         /// <summary>
+         /// cmd by cmd.exe
+         /// </summary>
+-        /// <returns>[0] = output info，[1] = ret code</returns>
++        /// <returns>[0] = output info, [1] = ret code</returns>
+         public static string[] RunCmdSync(string cmd, bool isHideWindow = false)
+         {
+             var pro = new Process
+@@ -82,6 +82,19 @@ namespace Shawn.Utils.Wpf
+             bool useShellExcute = true,
+             DirectoryInfo? workingDirectory = null,
+             Dictionary<string, string>? envVariables = null)
++        {
++            using var process = StartFile(filePath, arguments, isHideWindow, useShellExcute, workingDirectory, envVariables);
++            if (isAsync) return 0;
++            process.WaitForExit();
++            return process.ExitCode;
++        }
++
++        public static Process StartFile(string filePath,
++            string arguments = "",
++            bool isHideWindow = false,
++            bool useShellExcute = true,
++            DirectoryInfo? workingDirectory = null,
++            Dictionary<string, string>? envVariables = null)
+         {
+             useShellExcute = useShellExcute && !(envVariables?.Count > 0);
+             isHideWindow = isHideWindow && !useShellExcute;
+@@ -118,18 +131,20 @@ namespace Shawn.Utils.Wpf
+             {
+                 StartInfo = psi,
+             };
+-            pro.Start();
+-
+-            if (isAsync == false)
++            try
++            {
++                pro.Start();
++                return pro;
++            }
++            catch
+             {
+-                pro.WaitForExit();
+-                return pro.ExitCode;
++                pro.Dispose();
++                throw;
+             }
+-            return 0;
+         }
+ 
+         /// <summary>
+-        /// 解析单行命令中 exe 路径存在的空格或引号包裹的 "EXE 路径"，返回 EXE 路径 + 参数 + 工作目录
++        /// When parsing a single-line command, exe  spaces or quoted "EXE path", return EXE path + arguments + working directory
+         /// </summary>
+         /// <param name="cmd"></param>
+         /// <returns></returns>
+@@ -212,7 +227,7 @@ namespace Shawn.Utils.Wpf
+         /// </summary>
+         public static Tuple<bool, string> CheckFileExistsAndFullName(string fileName)
+         {
+-            // 判断是否有环境变量
++            // Check whether an environment variable exists
+             fileName = Environment.ExpandEnvironmentVariables(fileName);
+ 
+             if (Path.IsPathRooted(fileName))
+@@ -240,4 +255,4 @@ namespace Shawn.Utils.Wpf
+             return new Tuple<bool, string>(false, Path.GetFullPath(fileName));
+         }
+     }
+-}
+\ No newline at end of file
++}

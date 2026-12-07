@@ -20,6 +20,7 @@ import com.freerdp.freerdpcore.services.LibFreeRDP;
 
 final class RdpView extends View {
     private final Object frameLock = new Object();
+    private final RdpKeyState keys = new RdpKeyState(this::virtualKey);
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private Bitmap frame, pointer;
     private boolean frameReady;
@@ -27,7 +28,7 @@ final class RdpView extends View {
     private final RectF cursorRect = new RectF();
     private float zoom=1, panX, panY, downX, downY, focusX, focusY;
     private int cursorX, cursorY, hotX, hotY;
-    private boolean dragging, rightClick, multiTouch, keyboardVisible;
+    private boolean dragging, rightClick, suppressSingleTouch, keyboardVisible;
     private long instance;
     private final ScaleGestureDetector scale;
     private final GestureDetector gestures;
@@ -40,11 +41,11 @@ final class RdpView extends View {
         gestures = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
             @Override public void onLongPress(MotionEvent e) {
-                if (!multiTouch && !dragging) { rightClick=true;move(e.getX(),e.getY(),0x0800);mouse(0x2000|0x8000);mouse(0x2000); }
+                if (!suppressSingleTouch && !dragging) { rightClick=true;move(e.getX(),e.getY(),0x0800);mouse(0x2000|0x8000);mouse(0x2000); }
             }
         });
     }
-    void instance(long i) { instance=i; }
+    void instance(long i) { synchronized (frameLock) { instance = i; } }
     void resizeFrame(int w,int h) {
         if(w<=0||h<=0||w>8192||h>8192)return;
         synchronized(frameLock) { if(frame==null||frame.getWidth()!=w||frame.getHeight()!=h){frame=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);frameReady=false;} }
@@ -94,7 +95,11 @@ final class RdpView extends View {
             if(pointer!=null){float x=display.left+(cursorX-hotX)*s,y=display.top+(cursorY-hotY)*s;cursorRect.set(x,y,x+pointer.getWidth()*s,y+pointer.getHeight()*s);canvas.drawBitmap(pointer,null,cursorRect,paint);}
         }
     }
-    private void mouse(int flags){long i=instance;if(i!=0)LibFreeRDP.freerdp_send_cursor_event(i,cursorX,cursorY,flags);}
+    private void mouse(int flags) {
+        synchronized (frameLock) {
+            if (instance != 0) LibFreeRDP.freerdp_send_cursor_event(instance, cursorX, cursorY, flags);
+        }
+    }
     private void move(float x,float y,int flags) {
         synchronized(frameLock){if(frame==null||display.width()<=0)return;cursorX=Math.max(0,Math.min(frame.getWidth()-1,(int)((x-display.left)*frame.getWidth()/display.width())));cursorY=Math.max(0,Math.min(frame.getHeight()-1,(int)((y-display.top)*frame.getHeight()/display.height())));}
         mouse(flags);invalidate();
@@ -102,21 +107,44 @@ final class RdpView extends View {
     @Override public boolean onTouchEvent(MotionEvent e) {
         scale.onTouchEvent(e);gestures.onTouchEvent(e);
         switch(e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN -> { requestFocus();downX=e.getX();downY=e.getY();dragging=rightClick=multiTouch=false;move(e.getX(),e.getY(),0x0800); }
-            case MotionEvent.ACTION_POINTER_DOWN -> { multiTouch=true;focusX=(e.getX(0)+e.getX(1))/2;focusY=(e.getY(0)+e.getY(1))/2;if(dragging){mouse(0x1000);dragging=false;} }
+            case MotionEvent.ACTION_DOWN -> { requestFocus();downX=e.getX();downY=e.getY();dragging=rightClick=suppressSingleTouch=false;move(e.getX(),e.getY(),0x0800); }
+            case MotionEvent.ACTION_POINTER_DOWN -> { suppressSingleTouch=true;focusX=(e.getX(0)+e.getX(1))/2;focusY=(e.getY(0)+e.getY(1))/2;if(dragging){mouse(0x1000);dragging=false;} }
             case MotionEvent.ACTION_MOVE -> {
                 if(e.getPointerCount()>1){float x=(e.getX(0)+e.getX(1))/2,y=(e.getY(0)+e.getY(1))/2;panX+=x-focusX;panY+=y-focusY;focusX=x;focusY=y;invalidate();}
-                else if(!multiTouch&&!rightClick){if(!dragging&&Math.hypot(e.getX()-downX,e.getY()-downY)>14){dragging=true;mouse(0x1000|0x8000);}if(dragging)move(e.getX(),e.getY(),0x0800);}
+                else if(!suppressSingleTouch&&!rightClick){if(!dragging&&Math.hypot(e.getX()-downX,e.getY()-downY)>14){dragging=true;mouse(0x1000|0x8000);}if(dragging)move(e.getX(),e.getY(),0x0800);}
             }
-            case MotionEvent.ACTION_UP -> {if(dragging)mouse(0x1000);else if(!rightClick&&!multiTouch){move(e.getX(),e.getY(),0x0800);mouse(0x1000|0x8000);mouse(0x1000);}performClick();}
+            case MotionEvent.ACTION_UP -> {if(dragging)mouse(0x1000);else if(!rightClick&&!suppressSingleTouch){move(e.getX(),e.getY(),0x0800);mouse(0x1000|0x8000);mouse(0x1000);}dragging=false;performClick();}
             case MotionEvent.ACTION_CANCEL -> {if(dragging)mouse(0x1000);dragging=false;}
         }
         return true;
     }
     @Override public boolean performClick(){super.performClick();return true;}
-    void virtualKey(int key,boolean down){if(instance!=0)LibFreeRDP.freerdp_send_key_event(instance,key,down);}
+    void releaseInput() {
+        if (dragging) mouse(0x1000);
+        dragging = false;
+        suppressSingleTouch = true;
+        keys.releaseAll();
+    }
+    @Override protected void onFocusChanged(boolean focused, int direction, android.graphics.Rect previous) {
+        super.onFocusChanged(focused, direction, previous);
+        if (!focused) releaseInput();
+    }
+    void virtualKey(int key, boolean down) {
+        synchronized (frameLock) {
+            if (instance != 0) LibFreeRDP.freerdp_send_key_event(instance, key, down);
+        }
+    }
     void tapKey(int key){virtualKey(key,true);virtualKey(key,false);}
-    void text(CharSequence text){if(instance!=0)for(int n=0;n<text.length();n++){int c=text.charAt(n);LibFreeRDP.freerdp_send_unicodekey_event(instance,c,true);LibFreeRDP.freerdp_send_unicodekey_event(instance,c,false);}}
+    void text(CharSequence text) {
+        synchronized (frameLock) {
+            if (instance == 0) return;
+            for (int n = 0; n < text.length(); n++) {
+                int c = text.charAt(n);
+                LibFreeRDP.freerdp_send_unicodekey_event(instance, c, true);
+                LibFreeRDP.freerdp_send_unicodekey_event(instance, c, false);
+            }
+        }
+    }
     @Override public boolean onCheckIsTextEditor(){return true;}
     @Override public InputConnection onCreateInputConnection(EditorInfo info){
         info.inputType=android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
@@ -134,10 +162,18 @@ final class RdpView extends View {
     }
     boolean handleKey(KeyEvent e){
         int code=e.getKeyCode(),vk=switch(code){case KeyEvent.KEYCODE_DEL->8;case KeyEvent.KEYCODE_ENTER->13;case KeyEvent.KEYCODE_TAB->9;case KeyEvent.KEYCODE_ESCAPE->27;case KeyEvent.KEYCODE_DPAD_LEFT->37;case KeyEvent.KEYCODE_DPAD_UP->38;case KeyEvent.KEYCODE_DPAD_RIGHT->39;case KeyEvent.KEYCODE_DPAD_DOWN->40;case KeyEvent.KEYCODE_CTRL_LEFT,KeyEvent.KEYCODE_CTRL_RIGHT->17;case KeyEvent.KEYCODE_SHIFT_LEFT,KeyEvent.KEYCODE_SHIFT_RIGHT->16;case KeyEvent.KEYCODE_ALT_LEFT,KeyEvent.KEYCODE_ALT_RIGHT->18;case KeyEvent.KEYCODE_FORWARD_DEL->46;default->0;};
-        if(vk!=0){virtualKey(vk,e.getAction()==KeyEvent.ACTION_DOWN);return true;}
-        if(e.isCtrlPressed()&&code>=KeyEvent.KEYCODE_A&&code<=KeyEvent.KEYCODE_Z){virtualKey(65+code-KeyEvent.KEYCODE_A,e.getAction()==KeyEvent.ACTION_DOWN);return true;}
-        if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getUnicodeChar()!=0){text(new String(Character.toChars(e.getUnicodeChar())));return true;}
-        return e.getAction()==KeyEvent.ACTION_UP;
+        long physicalKey = ((long)e.getDeviceId() << 32) | Integer.toUnsignedLong(code);
+        if (e.getAction() == KeyEvent.ACTION_UP) {
+            keys.release(physicalKey);
+            return true;
+        }
+        if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
+        if (vk == 0 && e.isCtrlPressed() && code >= KeyEvent.KEYCODE_A && code <= KeyEvent.KEYCODE_Z)
+            vk = 65 + code - KeyEvent.KEYCODE_A;
+        if (keys.press(physicalKey, vk)) return true;
+        if (e.getUnicodeChar() == 0) return false;
+        text(new String(Character.toChars(e.getUnicodeChar())));
+        return true;
     }
     @Override public boolean onKeyDown(int key,KeyEvent e){return handleKey(e)||super.onKeyDown(key,e);}
     @Override public boolean onKeyUp(int key,KeyEvent e){return handleKey(e)||super.onKeyUp(key,e);}

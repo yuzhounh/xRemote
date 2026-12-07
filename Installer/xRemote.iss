@@ -1,4 +1,4 @@
-#ifndef ReleaseVersion
+﻿#ifndef ReleaseVersion
   #error ReleaseVersion must be supplied by Build-WindowsInstaller.ps1
 #endif
 #ifndef FileVersion
@@ -40,18 +40,18 @@ SetupLogging=yes
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加任务："; Flags: unchecked
+Name: "desktopicon"; Description: "Create desktop shortcut"; GroupDescription: "Additional tasks:"; Flags: unchecked
 
 [Files]
 Source: "{#PackageSource}\*"; DestDir: "{app}"; Excludes: "FORCE_INTO_PORTABLE_MODE"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "{#ModeMarker}"; DestDir: "{app}"; Flags: ignoreversion; Check: UseAppDataMode
 
 [Icons]
-Name: "{group}\xRemote"; Filename: "{app}\xRemote.exe"; WorkingDir: "{app}"; Comment: "xRemote - Based on 1Remote"
-Name: "{autodesktop}\xRemote"; Filename: "{app}\xRemote.exe"; WorkingDir: "{app}"; Comment: "xRemote - Based on 1Remote"; Tasks: desktopicon
+Name: "{group}\xRemote"; Filename: "{app}\xRemote.exe"; WorkingDir: "{app}"; Comment: "连接和管理远程设备"
+Name: "{autodesktop}\xRemote"; Filename: "{app}\xRemote.exe"; WorkingDir: "{app}"; Comment: "连接和管理远程设备"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\xRemote.exe"; WorkingDir: "{app}"; Description: "启动 xRemote"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\xRemote.exe"; WorkingDir: "{app}"; Description: "Launch xRemote"; Flags: nowait postinstall skipifsilent
 
 [Code]
 function UseAppDataMode: Boolean;

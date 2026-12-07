@@ -1,0 +1,362 @@
+diff --git a/VncSharpCore/RemoteDesktop.cs b/VncSharpCore/RemoteDesktop.cs
+index 33525074504bbfb40f74d65e0209a74178575d39..a41d5d3f38cfb3e283b797c4b4b9b106674f9278 100644
+--- a/VncSharpCore/RemoteDesktop.cs
++++ b/VncSharpCore/RemoteDesktop.cs
+@@ -25,6 +25,8 @@ using System.Drawing;
+ using System.Drawing.Imaging;
+ using System.Runtime.InteropServices;
+ using System.Security.Permissions;
++using System.Threading;
++using System.Threading.Tasks;
+ using System.Windows.Forms;
+ using static System.Diagnostics.Debug;
+ using static System.Reflection.Assembly;
+@@ -92,6 +94,7 @@ namespace VncSharpCore
+         private Bitmap desktop; // Internal representation of remote image.
+         private readonly Image designModeDesktop; // Used when painting control in VS.NET designer
+         private VncClient vnc; // The Client object handling all protocol-level interaction
++        private CancellationTokenSource connectionAttempt;
+         private int port = 5900; // The port to connect to on remote host (5900 is default)
+         private bool passwordPending; // After Connect() is called, a password might be required.
+         private VncDesktopTransformPolicy desktopPolicy;
+@@ -360,8 +363,6 @@ namespace VncSharpCore
+         /// <exception cref="System.InvalidOperationException">Thrown if the RemoteDesktop control is already Connected.  See <see cref="IsConnected" />.</exception>
+         public void Connect(string host, int display, bool viewOnly, bool scaled)
+         {
+-            // TODO: Should this be done asynchronously so as not to block the UI?  Since an event 
+-            // indicates the end of the connection, maybe that would be a better design.
+             InsureConnection(false);
+ 
+             if (host == null) throw new ArgumentNullException(nameof(host));
+@@ -394,6 +395,67 @@ namespace VncSharpCore
+             }
+         }
+ 
++        /// <summary>
++        /// Establishes the RFB session off the UI thread. Call from the control's UI thread.
++        /// </summary>
++        public async Task ConnectAsync(string host, bool viewOnly, bool scaled, CancellationToken cancellationToken)
++        {
++            InsureConnection(false);
++            if (host == null) throw new ArgumentNullException(nameof(host));
++            if (IsDisposed) throw new ObjectDisposedException(nameof(RemoteDesktop));
++
++            using (var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, CancellationToken.None))
++            {
++                var client = new VncClient();
++                var token = attempt.Token;
++                var vncPort = VncPort;
++                var pixelSize = bitsPerPixel;
++                var colourDepth = depth;
++                connectionAttempt = attempt;
++                SetState(RuntimeState.Connecting);
++                var attached = false;
++                try
++                {
++                    using (token.Register(client.CancelHandshake))
++                    {
++                        var needsPassword = await Task.Run(() => client.Connect(host, 0, vncPort, viewOnly, token), token);
++                        token.ThrowIfCancellationRequested();
++                        var password = needsPassword ? GetPassword() : null;
++                        await Task.Run(() =>
++                        {
++                            token.ThrowIfCancellationRequested();
++                            if (needsPassword && (password == null || !client.Authenticate(password)))
++                                throw new VncProtocolException("VNC authentication failed.");
++                            client.Initialize(pixelSize, colourDepth);
++                        }, token);
++                    }
++                    token.ThrowIfCancellationRequested();
++
++                    vnc = client;
++                    client.ConnectionLost += VncClientConnectionLost;
++                    client.ServerCutText += VncServerCutText;
++                    SetScalingMode(scaled);
++                    ShowConnectedDesktop(client);
++                    attached = true;
++                }
++                catch (Exception) when (token.IsCancellationRequested)
++                {
++                    throw new OperationCanceledException(token);
++                }
++                finally
++                {
++                    connectionAttempt = null;
++                    if (!attached)
++                    {
++                        if (ReferenceEquals(vnc, client)) Disconnect(false);
++                        else client.Disconnect();
++                        if (state == RuntimeState.Connecting && !IsDisposed)
++                            SetState(RuntimeState.Disconnected);
++                    }
++                }
++            }
++        }
++
+         /// <summary>
+         /// Authenticate with the VNC Host using a user supplied password.
+         /// </summary>
+@@ -486,6 +548,11 @@ namespace VncSharpCore
+             // Finish protocol handshake with host now that authentication is done.
+             InsureConnection(false);
+             vnc.Initialize(bitsPerPixel, depth);
++            ShowConnectedDesktop(vnc);
++        }
++
++        private void ShowConnectedDesktop(VncClient client)
++        {
+             SetState(RuntimeState.Connected);
+ 
+             // Create a buffer on which updated rectangles will be drawn and draw a "please wait..." 
+@@ -493,16 +560,17 @@ namespace VncSharpCore
+             SetupDesktop();
+ 
+             // Tell the user of this control the necessary info about the desktop in order to setup the display
+-            OnConnectComplete(new ConnectEventArgs(vnc.Framebuffer.Width,
+-                vnc.Framebuffer.Height,
+-                vnc.Framebuffer.DesktopName));
++            OnConnectComplete(new ConnectEventArgs(client.Framebuffer.Width,
++                client.Framebuffer.Height,
++                client.Framebuffer.DesktopName));
++            if (!ReferenceEquals(vnc, client)) return;
+ 
+             // Refresh scroll properties
+             AutoScrollMinSize = desktopPolicy.AutoScrollMinSize;
+ 
+             // Start getting updates from the remote host (vnc.StartUpdates will begin a worker thread).
+-            vnc.VncUpdate += VncUpdate;
+-            vnc.StartUpdates();
++            client.VncUpdate += VncUpdate;
++            client.StartUpdates();
+ 
+             KeyboardHook.RequestKeyNotification(Handle, NativeMethods.VK_LWIN, true);
+             KeyboardHook.RequestKeyNotification(Handle, NativeMethods.VK_RWIN, true);
+@@ -583,15 +651,22 @@ namespace VncSharpCore
+         /// <summary>
+         /// Stops the remote host from sending further updates and disconnects.
+         /// </summary>
+-        /// <exception cref="System.InvalidOperationException">Thrown if the RemoteDesktop control is not already in the Connected state. See <see cref="IsConnected" />.</exception>
+         public void Disconnect()
+         {
+-            InsureConnection(true);
+-            vnc.ConnectionLost -= VncClientConnectionLost;
+-            vnc.ServerCutText -= VncServerCutText;
+-            vnc.Disconnect();
+-            SetState(RuntimeState.Disconnected);
+-            OnConnectionLost();
++            connectionAttempt?.Cancel();
++            Disconnect(true);
++        }
++
++        private void Disconnect(bool notify)
++        {
++            var client = Interlocked.Exchange(ref vnc, null);
++            if (client == null) return;
++            SetState(RuntimeState.Disconnecting);
++            client.ConnectionLost -= VncClientConnectionLost;
++            client.ServerCutText -= VncServerCutText;
++            try { client.Disconnect(); }
++            finally { SetState(RuntimeState.Disconnected); }
++            if (notify) OnConnectionLost();
+             Invalidate();
+         }
+ 
+@@ -618,8 +693,7 @@ namespace VncSharpCore
+             if (disposing)
+             {
+                 // Make sure the connection is closed--should never happen :)
+-                if (state != RuntimeState.Disconnected)
+-                    Disconnect();
++                Disconnect();
+ 
+                 // See if either of the bitmaps used need clean-up.  
+                 // CodeAnalysis doesn't like null propagation...
+@@ -716,8 +790,7 @@ namespace VncSharpCore
+             // keyboard/mouse/update notifications, this may get called 
+             // many times, and from main or worker thread.
+             // Guard against this and invoke Disconnect once.
+-            if (state != RuntimeState.Connected) return;
+-            SetState(RuntimeState.Disconnecting);
++            if (!ReferenceEquals(sender, vnc) || state != RuntimeState.Connected) return;
+             Disconnect();
+         }
+ 
+diff --git a/VncSharpCore/RfbProtocol.cs b/VncSharpCore/RfbProtocol.cs
+index b573fdf8282827a707b07ffeafd3a004f7bdb31b..d3fc99a6140f6e9b073fa7e988d4e9bd40f3773c 100644
+--- a/VncSharpCore/RfbProtocol.cs
++++ b/VncSharpCore/RfbProtocol.cs
+@@ -151,18 +151,23 @@ namespace VncSharpCore
+ 		/// </summary>
+ 		/// <param name="host">The IP Address or Host Name of the VNC Host.</param>
+ 		/// <param name="port">The Port number on which to connect.  Usually this will be 5900, except in the case that the VNC Host is running on a different Display, in which case the Display number should be added to 5900 to determine the correct port.</param>
+-		public void Connect(string host, int port)
++		public void Connect(string host, int port) => Connect(host, port, CancellationToken.None);
++
++		internal void Connect(string host, int port, CancellationToken cancellationToken)
+ 		{
+ 			if (host == null) throw new ArgumentNullException(nameof(host));
++			cancellationToken.ThrowIfCancellationRequested();
+ 
+ 			// Try to connect, passing any exceptions up to the caller, and if successful, 
+ 			// wrap a big endian Binary Reader and Binary Writer around the resulting stream.
+-			tcp = new TcpClient {NoDelay = true}; // turn-off Nagle's Algorithm for better interactive performance with host.
++			var connection = new TcpClient { NoDelay = true };
++			Volatile.Write(ref tcp, connection);
++			cancellationToken.ThrowIfCancellationRequested();
+ 
+-			tcp.ReceiveTimeout = RECEIVE_TIMEOUT; // set receive timeout (15s default)
+-			tcp.SendTimeout = SEND_TIMEOUT;    // set send timeout to (15s default)
+-			tcp.Connect(host, port);
+-			stream = tcp.GetStream();
++			connection.ReceiveTimeout = RECEIVE_TIMEOUT;
++			connection.SendTimeout = SEND_TIMEOUT;
++			connection.Connect(host, port);
++			stream = connection.GetStream();
+ 
+ 			stream.ReadTimeout = RECEIVE_TIMEOUT; // set read timeout to (15s default)
+ 			stream.WriteTimeout = SEND_TIMEOUT;// set write timeout to (15s default)
+@@ -181,12 +186,11 @@ namespace VncSharpCore
+ 		public void Close()
+ 		{
+ 			try {
+-				writer.Close();
+-				Reader.Close();
+-				stream.Close();
+-				tcp.Close();
++				Volatile.Read(ref tcp)?.Close();
++				Reader?.Close();
++				writer?.Close();
+ 			} catch (Exception ex) {
+-				Debug.Fail(ex.Message);
++				Debug.WriteLine(ex.Message);
+ 			}
+ 		}
+ 		
+diff --git a/VncSharpCore/VncClient.cs b/VncSharpCore/VncClient.cs
+index 28575f09fa6968d4e74a2f28703e0385f02b953b..675dc820d92bb253a7360c02cef9ed2bf6ce36d0 100644
+--- a/VncSharpCore/VncClient.cs
++++ b/VncSharpCore/VncClient.cs
+@@ -43,6 +43,7 @@ namespace VncSharpCore
+ 		private ManualResetEvent done;		// Used to tell the worker thread to die cleanly
+ 		private IVncInputPolicy inputPolicy;// A mouse/keyboard input strategy
+ 		private bool viewOnlyMode = false;
++		private int connectionLostQueued;
+ 
+ 		/// <summary>
+ 		/// Raised when the connection to the remote host is lost.
+@@ -103,7 +104,10 @@ namespace VncSharpCore
+ 		/// <param name="port">The Port number used by the Host, usually 5900.</param>
+ 		/// <param name="viewOnly">True if mouse/keyboard events are to be ignored.</param>
+ 		/// <returns>Returns True if the VNC Host requires a Password to be sent after Connect() is called, otherwise False.</returns>
+-		public bool Connect(string host, int display, int port, bool viewOnly)
++		public bool Connect(string host, int display, int port, bool viewOnly) =>
++			Connect(host, display, port, viewOnly, CancellationToken.None);
++
++		internal bool Connect(string host, int display, int port, bool viewOnly, CancellationToken cancellationToken)
+ 		{
+ 			if (host == null) throw new ArgumentNullException(nameof(host));
+ 
+@@ -113,7 +117,7 @@ namespace VncSharpCore
+ 			if (display < 0) throw new ArgumentOutOfRangeException(nameof(display), display, "Display number must be non-negative.");
+ 			port += display;
+ 			
+-			rfb = new RfbProtocol();
++			Volatile.Write(ref rfb, new RfbProtocol());
+ 
+ 			viewOnlyMode = viewOnly;
+ 			if (viewOnly) {
+@@ -124,7 +128,7 @@ namespace VncSharpCore
+ 			
+ 			// Connect and determine version of server, and set client protocol version to match			
+ 			try {
+-				rfb.Connect(host, port);
++				rfb.Connect(host, port, cancellationToken);
+ 				rfb.ReadProtocolVersion();
+ 
+ 				// Handle possible repeater connection
+@@ -330,28 +334,21 @@ namespace VncSharpCore
+ 			worker.Start();
+ 		}
+ 
++		internal void CancelHandshake() => Volatile.Read(ref rfb)?.Close();
++
+ 		/// <summary>
+ 		/// Stops sending requests for updates and disconnects from the remote host.  You must call Connect() again if you wish to re-establish a connection.
+ 		/// </summary>
+ 		public void Disconnect()
+ 		{
+-			// Stop the worker thread.
+-			if (done != null)
+-				done.Set();
+-
+-			// BUG FIX: Simon.Phillips@warwick.ac.uk for UltraVNC disconnect issue
+-			// Request a tiny screen update to flush the blocking read
+-			try {
+-				rfb.WriteFramebufferUpdateRequest(0, 0, 1, 1, false);
+-			} catch {
+-				// this may not work, as Disconnect can get called in response to the
+-				// VncClient raising a ConnectionLost event (e.g., the remote host died).
+-			}
+-			if (worker != null)
+-				worker.Join(3000);	// this number is arbitrary, just so that it doesn't block forever....
+-
+-			rfb.Close();	
+-			rfb = null;
++			var connection = Interlocked.Exchange(ref rfb, null);
++			if (connection == null) return;
++			var updates = worker;
++			done?.Set();
++			// Closing the socket unblocks a pending read even when the server stops responding.
++			connection.Close();
++			if (updates != null && updates != Thread.CurrentThread)
++				updates.Join(3000);
+ 		}
+ 
+ 		/// <summary>
+@@ -433,8 +430,12 @@ namespace VncSharpCore
+                 } catch
+                 {   // On the first time of no data being received we force a complete update
+                     // This is for times when the server has no update, and caused the timeout.
++                    if (CheckIfThreadDone() || rfb == null) return;
+                     if (connLostCount++ > 1)
++                    {
+                         OnConnectionLost();
++                        return;
++                    }
+                     else
+                         RequestScreenUpdate(true);
+                 }
+@@ -444,15 +445,24 @@ namespace VncSharpCore
+ 
+ 	    private void OnConnectionLost()
+ 		{
+-			// In order to play nicely with WinForms controls, we do a check here to 
+-			// see if it is necessary to synchronize this event with the UI thread.
+-		    if (!(ConnectionLost?.Target is Control)) return;
+-		    var target = (Control) ConnectionLost.Target;
+-
+-		    if (target != null)
+-		        target.Invoke(ConnectionLost, this, EventArgs.Empty);
+-		    else
+-		        ConnectionLost(this, EventArgs.Empty);
++		    var connection = Volatile.Read(ref rfb);
++		    if (connection == null || done?.WaitOne(0) == true) return;
++		    var handler = ConnectionLost;
++		    if (!(handler?.Target is Control target) || target.IsDisposed || !target.IsHandleCreated) return;
++		    if (Interlocked.Exchange(ref connectionLostQueued, 1) != 0) return;
++		    try
++		    {
++		        target.BeginInvoke((Action)(() =>
++		        {
++		            try
++		            {
++		                if (ReferenceEquals(rfb, connection) && done?.WaitOne(0) != true)
++		                    handler(this, EventArgs.Empty);
++		            }
++		            finally { Volatile.Write(ref connectionLostQueued, 0); }
++		        }));
++		    }
++		    catch (InvalidOperationException) { Volatile.Write(ref connectionLostQueued, 0); }
+ 		}
+ 
+ 	    private void OnServerCutText()

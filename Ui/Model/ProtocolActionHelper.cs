@@ -16,7 +16,7 @@ namespace _1RM.Model;
 
 public static class ProtocolActionHelper
 {
-    public static List<ProtocolAction> GetActions(this ProtocolBase server, bool forTabHeader = false)
+    public static List<ProtocolAction> GetActions(this ProtocolBase server, bool forTabHeader = false, bool forDeviceMenu = false)
     {
         bool writable = server.DataSource?.IsWritable != false;
         #region Build Actions
@@ -29,7 +29,7 @@ public static class ProtocolActionHelper
                     actions.Add(new ProtocolAction(
                         actionName: () => IoC.Translate("Connect (New window)"),
                         action: () => { GlobalEventHelper.OnRequestServerConnect?.Invoke(server, fromView: $"{nameof(LauncherWindowView)} - Action - New window", assignTabToken: DateTime.Now.Ticks.ToString()); }
-                    ));
+                    ) { Kind = ProtocolActionKind.NewWindow });
                 }
 
                 if (server is ProtocolBaseWithAddressPortUserPwd { AlternateCredentials.Count: > 0 } protocol)
@@ -39,7 +39,7 @@ public static class ProtocolActionHelper
                         actions.Add(new ProtocolAction(
                             actionName: () => IoC.Translate("Connect") + $" ({IoC.Translate("with alternative")} `{credential.Name}`)",
                             action: () => { GlobalEventHelper.OnRequestServerConnect?.Invoke(server, fromView: $"{nameof(LauncherWindowView)} - Action - AlternateCredentials", assignCredentialName: credential.Name); }
-                        ));
+                        ) { Kind = ProtocolActionKind.Connect });
                     }
                 }
 
@@ -56,7 +56,7 @@ public static class ProtocolActionHelper
                         actions.Add(new ProtocolAction(() => UiText.Get("Shell.ConnectVia", runner.Name), () =>
                         {
                             GlobalEventHelper.OnRequestServerConnect?.Invoke(server, fromView: $"{nameof(LauncherWindowView)} - Action - {runner.Name}", assignRunnerName: runner.Name);
-                        }));
+                        }) { Kind = ProtocolActionKind.Connect });
                     }
                 }
             }
@@ -66,26 +66,27 @@ public static class ProtocolActionHelper
                 actions.Add(new ProtocolAction(() => IoC.Translate("Edit"), () =>
                 {
                     GlobalEventHelper.OnRequestGoToServerEditPage?.Invoke(server: server, showAnimation: false);
-                }));
+                }) { Kind = ProtocolActionKind.Edit });
                 actions.Add(new ProtocolAction(() => IoC.Translate("Duplicate"), () =>
                 {
                     GlobalEventHelper.OnRequestGoToServerDuplicatePage?.Invoke(server: server, showAnimation: false);
-                }));
+                }) { Kind = ProtocolActionKind.Duplicate });
                 if (!forTabHeader)
                 {
                     actions.Add(new ProtocolAction(() => IoC.Get<ILanguageService>().Translate("Delete"), () =>
                     {
-                        if (true == MessageBoxHelper.Confirm(IoC.Translate("confirm_to_delete_selected"), ownerViewModel: IoC.Get<MainWindowViewModel>()))
+                        var prompt = forDeviceMenu ? UiText.Get("DeviceMenu.DeletePrompt", server.DisplayName) : IoC.Translate("confirm_to_delete_selected");
+                        if (true == MessageBoxHelper.Confirm(prompt, ownerViewModel: IoC.Get<MainWindowViewModel>()))
                         {
                             IoC.Get<GlobalData>().DeleteServer(new[] { server });
                         }
-                    }));
+                    }) { Kind = ProtocolActionKind.Delete });
                 }
             }
         };
 
 
-        if (server is ProtocolBaseWithAddressPort protocolServerWithAddrPortBase)
+        if (!forDeviceMenu && server is ProtocolBaseWithAddressPort protocolServerWithAddrPortBase)
         {
             actions.Add(new ProtocolAction(() => IoC.Translate("server_card_operate_copy_address"),
                 () =>
@@ -105,7 +106,7 @@ public static class ProtocolActionHelper
         }
 
 
-        if (writable)
+        if (!forDeviceMenu && writable)
         {
             if (server is ProtocolBaseWithAddressPortUserPwd tmp)
             {
@@ -147,7 +148,7 @@ public static class ProtocolActionHelper
         {
             var iconPath = AppStartupHelper.MakeIcon(server.Id, server.IconImg);
             AppStartupHelper.InstallDesktopShortcutByUlid(server.DisplayName, new[] { server.Id }, iconPath);
-        }));
+        }) { Kind = ProtocolActionKind.Shortcut });
 
 
         if (server is SSH ssh)
@@ -167,7 +168,7 @@ public static class ProtocolActionHelper
                     PrivateKey = ssh.PrivateKey
                 };
                 GlobalEventHelper.OnRequestServerConnect?.Invoke(sftp, fromView: $"{nameof(LauncherWindowView)} - Action - Open SFTP", assignTabToken: DateTime.Now.Ticks.ToString());
-            }));
+            }) { Kind = ProtocolActionKind.Sftp });
         }
 
 
@@ -179,7 +180,7 @@ public static class ProtocolActionHelper
                 if (string.IsNullOrEmpty(path)) return;
                 var text = rdp.ToRdpConfig().ToString();
                 File.WriteAllText(path, text);
-            }));
+            }) { Kind = ProtocolActionKind.ExportRdp });
         }
 
 

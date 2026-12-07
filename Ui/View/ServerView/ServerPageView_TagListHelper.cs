@@ -15,7 +15,7 @@ using Shawn.Utils.Wpf;
 namespace _1RM.View.ServerView
 {
     /// <summary>
-    /// ServerTreeView.xaml 的交互逻辑
+    /// ServerTreeView.xaml interaction logic
     /// </summary>
     public static class ServerPageView_TagListHelper
     {
@@ -74,7 +74,7 @@ namespace _1RM.View.ServerView
                             .Where(x => x.Item2).Select(x => $"{x.Item1}({x.Item3})")));
                     SimpleLogHelper.Debug($"Drop: {toBeMoved.Name}({removedIdx}) -> {target.Name}({targetIdx})");
 #endif
-                    bool isNextDoor = false; // 是否相邻
+                    bool isNextDoor = false; // whether adjacent
                     {
                         var minIndex = Math.Min(removedIdx, targetIdx);
                         var maxIndex = Math.Max(removedIdx, targetIdx);
@@ -88,13 +88,13 @@ namespace _1RM.View.ServerView
                         }
                     }
 
-                    // 默认插入到目标前面
-                    int append = 0; // 0: 前面，1: 后面
-                    if (isNextDoor && removedIdx < targetIdx) // 如果被移动的item在目标之前且相邻，则插入到目标后面，即 targetIdx += 1;
+                    // insert before the target by default
+                    int append = 0; // 0: front; 1: behind
+                    if (isNextDoor && removedIdx < targetIdx) // If the moved itemif it is adjacent and before the target, insert it after the target, i.e.  targetIdx += 1;
                     {
                         append = 1;
                     }
-                    else if (isNextDoor == false && e.GetPosition(targetGrid).X > targetGrid.ActualWidth / 2) // 如果二者不相邻，则根据位置判断插入到目标前面还是后面
+                    else if (isNextDoor == false && e.GetPosition(targetGrid).X > targetGrid.ActualWidth / 2) // If the two are not adjacent, decide by position whether to insert before or after the target
                     {
                         append = 1;
                     }

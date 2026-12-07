@@ -17,7 +17,7 @@ internal class PRemoteMServer : IDataBaseServer
         if (x == null) return null;
         if (string.IsNullOrEmpty(x.DisplayName))
         {
-            // 尝试从更老的版本读取 DispName
+            // Try reading from an older version of DispName
             var o = JObject.Parse(this.JsonConfigString);
             if (o.Property("DispName") != null)
             {

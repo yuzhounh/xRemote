@@ -34,7 +34,13 @@ Rename-Item -LiteralPath (Join-Path $taskStage '1Remote.exe') -NewName 'xRemote.
 New-Item -Path (Join-Path $taskStage 'FORCE_INTO_PORTABLE_MODE') -ItemType File -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path (Split-Path $PSScriptRoot -Parent) 'LICENSE') -Destination $taskStage
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::CreateFromDirectory($taskStage, $taskDestination, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+$taskZip = [IO.Compression.ZipFile]::Open($taskDestination, [IO.Compression.ZipArchiveMode]::Create)
+try {
+    Get-ChildItem -LiteralPath $taskStage -Recurse -File | ForEach-Object {
+        $taskRelative = $_.FullName.Substring($taskStage.TrimEnd('\').Length + 1).Replace('\','/')
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($taskZip, $_.FullName, $taskRelative, [IO.Compression.CompressionLevel]::Optimal) | Out-Null
+    }
+} finally { $taskZip.Dispose() }
 $taskHash = (Get-FileHash -LiteralPath $taskDestination -Algorithm SHA256).Hash.ToLowerInvariant()
 Set-Content -LiteralPath ($taskDestination + '.sha256') -Value ($taskHash + '  ' + (Split-Path $taskDestination -Leaf)) -Encoding ascii
 Write-Output $taskDestination

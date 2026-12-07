@@ -101,6 +101,7 @@ namespace _1RM
         public static void Close(int exitCode = 0, bool restartAfterUpdate = false)
         {
             if (!ExitingFlag && View.Editor.ServerEditorWindowView.DeferApplicationClose(() => Close(exitCode, restartAfterUpdate))) return;
+            if (!ExitingFlag) IoC.Get<SessionControlService>().SaveWorkspace(preserveEmpty: true);
             if (restartAfterUpdate) XRemoteAutoUpdate.RequestRestart();
             // workaround
             Task.Factory.StartNew(() =>

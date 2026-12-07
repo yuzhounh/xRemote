@@ -45,6 +45,7 @@ namespace _1RM.View.Host
 
         private void ItemsOnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
+            IoC.Get<SessionControlService>().QueueWorkspaceSave();
             RaisePropertyChanged(nameof(BtnCloseAllVisibility));
             if (Items.Count == 0)
             {
@@ -143,6 +144,7 @@ namespace _1RM.View.Host
                         }
                     }
                     RaisePropertyChanged(nameof(WindowResizeMode));
+                    IoC.Get<SessionControlService>().QueueWorkspaceSave();
                 }
             }
         }
@@ -363,6 +365,7 @@ namespace _1RM.View.Host
                         }
                         else
                         {
+                            IoC.Get<SessionControlService>().PreserveWorkspaceWindow(Token);
                             IoC.Get<SessionControlService>().CloseProtocolHostAsync(
                                 Items
                                     .Select(x => x.Content.ConnectionId).ToArray());

@@ -107,7 +107,7 @@ namespace _1RM.View.Host.ProtocolHosts
 
         private void OnDragEnter(object sender, DragEventArgs e)
         {
-            // 拖拽文件以上传
+            // Drag files to upload
             if (e.Data.GetDataPresent(DataFormats.FileDrop))
             {
                 e.Effects = DragDropEffects.Copy;

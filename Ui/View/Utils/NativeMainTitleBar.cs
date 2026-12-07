@@ -63,7 +63,10 @@ internal sealed class NativeMainTitleBar
             var handle = new WindowInteropHelper(_window).Handle;
             _appWindow = AppWindow.GetFromWindowId(Microsoft.UI.Win32Interop.GetWindowIdFromWindow(handle));
             _appWindow.TitleBar.ExtendsContentIntoTitleBar = true;
-            _appWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+            // Session tabs use a 40-DIP strip around the standard native caption buttons.
+            // Other windows retain their existing Tall caption.
+            _appWindow.TitleBar.PreferredHeightOption = _window is _1RM.View.Host.TabWindowView
+                ? TitleBarHeightOption.Standard : TitleBarHeightOption.Tall;
             UsesTallNativeTitleBar = true;
             _appWindow.Changed += OnAppWindowChanged;
             _appWindow.Closing += OnClosing;
@@ -106,7 +109,8 @@ internal sealed class NativeMainTitleBar
         double right = Math.Max(0, bar.RightInset / dpi.DpiScaleX);
         double buttonWidth = right > 0 ? right / (_window.ResizeMode == ResizeMode.NoResize ? 1 : 3) : 48;
         SetMetric("NativeCaptionButtonWidth", buttonWidth);
-        SetMetric("NativeCaptionButtonHeight", height);
+        SetMetric("NativeCaptionButtonHeight", _window is _1RM.View.Host.TabWindowView
+            ? _1RM.View.Host.TabWindowView.TITLE_BAR_HEIGHT : height);
         if (_captionLayout != null)
         {
             var rectangles = _captionLayout(bar, dpi.DpiScaleX, dpi.DpiScaleY);
@@ -156,6 +160,12 @@ internal sealed class NativeMainTitleBar
         SetBrush("NativeCaptionInactiveForegroundBrush", inactive);
         SetBrush("NativeCaptionHoverBrush", hover);
         SetBrush("NativeCaptionPressedBrush", pressed);
+        if (sessionWindow)
+        {
+            SetBrush("SessionTabPrefixBackgroundBrush", dark ? Color.FromRgb(53, 57, 61) : Color.FromRgb(232, 237, 243));
+            SetBrush("SessionTabPrefixHoverBrush", dark ? Color.FromRgb(66, 71, 76) : Color.FromRgb(208, 214, 221));
+            SetBrush("SessionTabPrefixPressedBrush", dark ? Color.FromRgb(74, 79, 84) : Color.FromRgb(189, 197, 206));
+        }
         var bar = _appWindow.TitleBar;
         bool masked = _window.DataContext is IMaskLayerContainer { TopLevelViewModel: not null };
         // A transparent caption can expose the HWND's black clear color in WPF tool windows.
@@ -212,6 +222,16 @@ internal sealed class NativeMainTitleBar
     {
         if (_window.Resources[key] is not SolidColorBrush brush || brush.Color != color)
             _window.Resources[key] = new SolidColorBrush(color);
+    }
+
+    internal void CloseWindow()
+    {
+        // Async save/confirmation can finish after the native close callback has returned.
+        // Keep that approved close from being intercepted and queued again.
+        var wasForwarding = _forwardingClose;
+        _forwardingClose = true;
+        try { _window.Close(); }
+        finally { _forwardingClose = wasForwarding; }
     }
 
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)

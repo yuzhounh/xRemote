@@ -2,7 +2,7 @@
 
 一个 APK 内集成 EasyTier 私网连接与 FreeRDP 远程桌面，显示10个设备入口：9条RDP、1条VNC。清单包含家里电脑、两台办公室电脑、三台服务器、ThinkPad T530的Windows与Ubuntu、ThinkPad X1 Carbon和MacBook Pro。VNC通过内嵌AVNC 3.3.1 / LibVNCClient直接显示和控制Mac屏幕，支持点击、拖动、长按右键、缩放、键盘及Mac快捷键。连接使用Mac屏幕共享的VNC密码，保存在既有Android Keystore加密存储中。
 
-版本与桌面面板一致。构建从 `../Ui/AppVersion.cs` 读取 Major、Minor、Patch 和 ForkRevision；当前显示 `1.3.0 Rev.23`，Android versionCode 为 103000023。本轮手机仅同步版本号，新增的 Mac 剪贴板与文件发送菜单位于 Windows 端。Android 源码和 Windows WPF 源码分别维护，共用产品图形与版本来源。
+版本与桌面面板一致。构建从 `../Ui/AppVersion.cs` 读取 Major、Minor、Patch 和 ForkRevision；当前源码为 `1.3.0 Rev.24`，Android versionCode 为 `103000024`。Android 源码和 Windows WPF 源码分别维护，共用产品图形与版本来源。
 
 ## 使用方式
 

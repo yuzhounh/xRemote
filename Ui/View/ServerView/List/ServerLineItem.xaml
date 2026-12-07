@@ -9,44 +9,13 @@
              xmlns:serverList="clr-namespace:_1RM.View.ServerView"
              d:DataContext="{d:DesignInstance view:ProtocolBaseViewModel}"
              mc:Ignorable="d"
-             d:DesignHeight="30" d:DesignWidth="800">
+             d:DesignHeight="30" d:DesignWidth="800" ContextMenuOpening="DeviceMenu_OnOpening">
+
+    <UserControl.ContextMenu>
+        <ContextMenu x:Name="PopupCardSettingMenu" MinWidth="220" Closed="DeviceMenu_OnClosed" />
+    </UserControl.ContextMenu>
 
     <UserControl.Resources>
-
-        <Style x:Key="LineItemSettingMenuListBoxStyle" TargetType="{x:Type ListBox}">
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="ItemContainerStyle">
-                <Setter.Value>
-                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource ControlBase}">
-                        <Setter Property="Template">
-                            <Setter.Value>
-                                <ControlTemplate TargetType="ListBoxItem">
-                                    <Grid>
-                                        <Border x:Name="GridContainer">
-                                        </Border>
-                                        <ContentPresenter x:Name="ContentPresenter"/>
-                                    </Grid>
-                                </ControlTemplate>
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="ItemTemplate">
-                <Setter.Value>
-                    <DataTemplate DataType="model:ProtocolAction">
-                        <Button Padding="10" Style="{StaticResource ButtonBarPrimaryStyle}" 
-                                Click="ServerMenuButton_OnClick"
-                                CommandParameter="{Binding}"
-                                HorizontalContentAlignment="Left"
-                                Content="{Binding ActionName}">
-                        </Button>
-                    </DataTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
 
         <ItemsPanelTemplate x:Key="LineItemItemsTemplateWrapPanel">
             <WrapPanel />
@@ -109,7 +78,7 @@
         </DataTemplate>
 
 
-        <Style x:Key="SelectedCheckBoxStyle" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+        <Style x:Key="SelectedCheckBoxStyle" TargetType="CheckBox" BasedOn="{StaticResource DeviceSelectionCheckBoxStyle}">
             <Setter Property="Visibility" Value="Collapsed"></Setter>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding ElementName=Grid,Path=IsMouseOver}" Value="True">
@@ -121,7 +90,7 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="LineItemSettingMenuStyle" TargetType="Button" BasedOn="{StaticResource ButtonAccentStyle}">
+        <Style x:Key="LineItemSettingMenuStyle" TargetType="Button" BasedOn="{StaticResource DeviceMoreActionsStyle}">
             <Setter Property="Visibility" Value="Hidden"></Setter>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding ElementName=Grid,Path=IsMouseOver}" Value="True">
@@ -129,9 +98,7 @@
                 </DataTrigger>
                 <DataTrigger Binding="{Binding ElementName=PopupCardSettingMenu, Path=IsOpen}" Value="True">
                     <Setter Property="Visibility" Value="Visible"></Setter>
-                    <Setter Property="Background" Value="{StaticResource PrimaryMidBrush}"></Setter>
-                    <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}"></Setter>
-                    <Setter Property="Padding" Value="4"></Setter>
+                    <Setter Property="Background" Value="{DynamicResource MenuHoverBrush}"></Setter>
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -155,7 +122,7 @@
                 <ColumnDefinition Width="{Binding DataContext.AddressWidth, Mode=OneWay, RelativeSource={RelativeSource AncestorType=serverList:ServerListPageView}}" SharedSizeGroup="Address" />
                 <ColumnDefinition Width="{Binding DataContext.ProtocolWidth, Mode=OneWay, RelativeSource={RelativeSource AncestorType=serverList:ServerListPageView}}" SharedSizeGroup="Protocol" />
                 <ColumnDefinition Width="{Binding DataContext.TagsWidth, Mode=OneWay, RelativeSource={RelativeSource AncestorType=serverList:ServerListPageView}}" SharedSizeGroup="Tags" />
-                <ColumnDefinition Width="30" SharedSizeGroup="Actions" />
+                <ColumnDefinition Width="40" SharedSizeGroup="Actions" />
             </Grid.ColumnDefinitions>
 
 
@@ -196,13 +163,13 @@
             <!-- setting menu button -->
             <Button Grid.Column="9"
                     x:Name="BtnSettingMenu"
-                    Margin="0 0 10 0"
-                    Width="20" Height="20" HorizontalAlignment="Right"
+                    Margin="4 0 8 0"
+                    HorizontalAlignment="Right"
                     Style="{StaticResource LineItemSettingMenuStyle}"
                     Click="BtnSettingMenu_OnClick">
-                <Path Name="Symbol" Margin="2"
-                      Data="F1 M 20 6.25 L 0 6.25 L 0 5 L 20 5 L 20 6.25 Z M 20 16.25 L 0 16.25 L 0 15 L 20 15 L 20 16.25 Z M 20 11.25 L 0 11.25 L 0 10 L 20 10 L 20 11.25 Z "
-                      Fill="{DynamicResource AccentTextBrush}"
+                <Path Name="Symbol" Width="16" Height="4"
+                      Data="M 0,2 A 2,2 0 1 1 4,2 A 2,2 0 1 1 0,2 M 6,2 A 2,2 0 1 1 10,2 A 2,2 0 1 1 6,2 M 12,2 A 2,2 0 1 1 16,2 A 2,2 0 1 1 12,2"
+                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                       Stretch="Uniform" />
             </Button>
 
@@ -287,19 +254,6 @@
             </TextBlock>
         </Grid>
 
-
-        <Popup Name="PopupCardSettingMenu"
-               AllowsTransparency="True"
-               PlacementTarget="{Binding ElementName=BtnSettingMenu}" StaysOpen="False">
-            <Border CornerRadius="8" Padding="4" BorderThickness="1"
-                    BorderBrush="{DynamicResource MenuBorderBrush}" Background="{DynamicResource MenuSurfaceBrush}">
-                <Grid MinWidth="80" Background="Transparent">
-                    <ListBox ItemsSource="{Binding Actions}" 
-                             Style="{StaticResource LineItemSettingMenuListBoxStyle}"
-                             BorderThickness="0"></ListBox>
-                </Grid>
-            </Border>
-        </Popup>
 
     </Grid>
 </UserControl>

@@ -32,7 +32,7 @@ namespace _1RM.Service
             if (string.IsNullOrWhiteSpace(protocol.CommandAfterDisconnected)) return;
             try
             {
-                // 添加对进程 PID 的监控，进程关闭时回调
+                // Add monitoring for process PID  monitoring; callback when the process closes
                 process.Exited += (sender, args) => { protocol.RunScriptAfterDisconnected(); };
                 process.EnableRaisingEvents = true;
                 _watching.Add(process);
@@ -47,7 +47,7 @@ namespace _1RM.Service
             {
                 try
                 {
-                    // 查找 process.Pid 是否存在
+                    // Find process.Pid exists
                     if (ps.Any(x => x.Id == p.Id)) continue;
                     _watching.Remove(p);
                 }

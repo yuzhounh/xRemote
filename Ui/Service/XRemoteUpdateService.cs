@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text.RegularExpressions;
@@ -55,17 +56,18 @@ public static class XRemoteUpdateService
         if (location == null || location.Scheme != Uri.UriSchemeHttps ||
             !string.Equals(location.Host, "github.com", StringComparison.OrdinalIgnoreCase) ||
             !location.AbsolutePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            return VersionHelper.CheckUpdateResult.False();
+            throw new InvalidDataException("xRemote release lookup did not reach a tag in the expected repository.");
         return ParseTag(Uri.UnescapeDataString(location.AbsolutePath.Substring(prefix.Length)), current);
     }
 
     private static VersionHelper.CheckUpdateResult ParseTag(string tag, VersionHelper.Version current)
     {
         var match = Regex.Match(tag, @"^v?(\d+)\.(\d+)\.(\d+)-r(\d+)$", RegexOptions.IgnoreCase);
-        if (!match.Success) return VersionHelper.CheckUpdateResult.False();
+        if (!match.Success) throw new InvalidDataException("xRemote release has an invalid version tag.");
         var parts = new uint[4];
         for (int i = 0; i < parts.Length; i++)
-            if (!uint.TryParse(match.Groups[i + 1].Value, out parts[i])) return VersionHelper.CheckUpdateResult.False();
+            if (!uint.TryParse(match.Groups[i + 1].Value, out parts[i]))
+                throw new InvalidDataException("xRemote release has an invalid version number.");
         var candidate = new VersionHelper.Version(parts[0], parts[1], parts[2], parts[3]);
         if (candidate <= current) return VersionHelper.CheckUpdateResult.False();
         return new VersionHelper.CheckUpdateResult(true,

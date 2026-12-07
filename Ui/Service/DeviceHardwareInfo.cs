@@ -14,7 +14,10 @@ public sealed class DeviceHardwareInfo
     public int Schema { get; set; }
     public string Machine { get; set; } = "";
     public DateTimeOffset ObservedAt { get; set; }
-    public DeviceWindowsInfo? Windows { get; set; }
+    public string Model { get; set; } = "";
+    // Windows hosts report "windows"; other hosts (the macOS ControlHost) report "os".
+    public DeviceSystemInfo? Windows { get; set; }
+    public DeviceSystemInfo? Os { get; set; }
     public DeviceCpuInfo? Cpu { get; set; }
     public long? MemoryBytes { get; set; }
     public string[] Gpus { get; set; } = Array.Empty<string>();
@@ -22,7 +25,7 @@ public sealed class DeviceHardwareInfo
     public DeviceVolumeInfo[] Volumes { get; set; } = Array.Empty<DeviceVolumeInfo>();
     public string[] Unavailable { get; set; } = Array.Empty<string>();
 }
-public sealed class DeviceWindowsInfo
+public sealed class DeviceSystemInfo
 {
     public string Name { get; set; } = "";
     public string Version { get; set; } = "";
@@ -76,7 +79,13 @@ internal static class DeviceInformationCache
     private static string? CachePath(string address, bool storage)
     {
         var pairing = DeviceControlClient.Find(address);
-        if (pairing == null) return null;
+        // Explicitly imported inventory can be shown without a management-service pairing.
+        // It is a local snapshot only and never grants access to a remote service.
+        if (pairing == null)
+        {
+            var snapshotKey = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(address)));
+            return Path.Combine(AppPathHelper.Instance.LocalityDirPath, "device-information", "imported", snapshotKey + ".json");
+        }
         // Bind cached inventory to the authenticated device, including after re-pairing.
         var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(address + "|" + pairing.CertificateSha256)));
         return Path.Combine(AppPathHelper.Instance.LocalityDirPath, "device-information", key + (storage ? ".storage.json" : ".hardware.json"));

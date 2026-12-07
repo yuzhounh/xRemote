@@ -29,7 +29,7 @@ Test;Тест
 Reconnect;Восстановить соединение
 Dismiss;Отклонить
 Lock;Замок
-Always on top;Always on top
+Always on top;Поверх всех окон
 Close all;Закрыть все
 Rename;Переименовать
 Connect;Подключиться
@@ -125,7 +125,7 @@ Connection Info;Подключение
 Connection Settings;Подключение
 server_editor_group_title_display;Экран
 server_editor_group_title_advantage;Расширенные настройки
-server_editor_group_title_gateway;Сервер шлюза удаленных рабочих столов
+server_editor_group_title_gateway;Шлюз удалённых рабочих столов
 server_editor_tags_tag;Можно ввести несколько, разделив их ','
 Script before connect;Скрипт перед подключением
 Hide script window;Скрыть окно скрипта (не рекомендуется для скриптов, которые занимают много времени)
@@ -145,6 +145,8 @@ Pin the connection bar by default;Закрепить панель подключ
 New session always use full screen;Новый сеанс всегда использует полноэкранный режим
 New session use full screen if the last session is full screen;Новый сеанс использует полноэкранный режим, если последний сеанс был полноэкранным
 Resolution;Разрешение
+Editor.ResolutionPresets;Предустановки
+Editor.ResolutionPresetsHint;Использовать фиксированное удалённое разрешение и вписывать изображение в окно. Более низкие разрешения уменьшают трафик отображения. Переподключитесь для применения.
 Fit to window;По размеру окна (поддерживается Windows Server 2012 R2 и более поздние версии)
 Custom resolution (stretch);Пользовательское разрешение (растянуть)
 Custom resolution (fixed);Пользовательское разрешение (фиксированное)
@@ -156,7 +158,8 @@ server_editor_display_rdp_performance_auto;Авто (оценивается по
 server_editor_display_rdp_performance_high;Высокая (32-битный цвет с полной поддержкой функций)
 server_editor_display_rdp_performance_middle;Средняя (16-битный цвет, только сглаживание шрифта и композиция рабочего стола)
 server_editor_display_rdp_performance_low;Низкая (8-битный цвет без поддержки функций)
-server_editor_advantage_admin;Для администрирования сервера
+Editor.AdminSession;Сеанс администрирования
+server_editor_advantage_admin;Использовать сеанс администрирования сервера
 server_editor_advantage_resources;Ресурсы
 server_editor_advantage_clipboard;Буфер обмена
 server_editor_advantage_key_combinations;Комбинации клавиш
@@ -188,7 +191,7 @@ server_editor_gateway_logon_method_psw;Пароль
 server_editor_gateway_logon_method_smart_card;Смарт-карта
 server_editor_gateway_bypass_gateway_for_local_address;Обход сервера шлюза удаленных рабочих столов для локального адреса
 How to select the specified monitors;Как выбрать указанные мониторы
-mstsc.exe mode;Режим mstsc.exe
+mstsc.exe mode;Режим системного удалённого рабочего стола
 In this mode RDP will start the session in the way mstsc.exe xxxx.rdp in CMD, it can offer more custom parameters.;В этом режиме RDP запускает сеанс в формате «mstsc.exe xxxx.rdp» в командной строке. Это может предлагать больше настраиваемых параметров.
 Note: This mode will be automatically enabled if there are 2+ monitors with different display scaling on your PC and you selected the full screen mode.;Примечание: Этот режим будет автоматически включен, если на вашем компьютере установлено более 2 мониторов с разным масштабированием изображения и вы выбрали полноэкранный режим.
 Additional settings;Дополнительные настройки
@@ -230,11 +233,7 @@ Hosting this exe in 1Remote tab view?;Разместить этот exe-файл
 Caution: some exe can not be hosted in 1Remote.;Внимание: некоторые exe-файлы не могут быть размещены на 1Remote, пожалуйста, проверьте файл сами.
 Show environment variables;Показать переменные среды
 Add environment variables;Добавьте переменные среды
-write permissions alert;"У нас нет прав на запись в каталог `{0}`!
-Пожалуйста попробуйте:
-1. запустить от имени администратора
-2. изменить права доступа к каталогу или файлу
-3. переместите 1Remote в другую папку"
+write permissions alert;У нас нет прав на запись в каталог `{0}`!\nПожалуйста попробуйте:\n1. запустить от имени администратора\n2. изменить права доступа к каталогу или файлу\n3. переместите 1Remote в другую папку
 Follow system;Как системе (поддерживается Windows Server 2012 R2 и выше)
 tag_tooltips;щелчок : установить этот тег в качестве фильтра{0}Ctrl + щелчок : добавить этот тег в список включения {0}Alt + щелчок : добавить этот тег в список исключений
 Are you sure you want to close the connection?;Вы уверены, что хотите закрыть соединение?
@@ -264,6 +263,16 @@ Alternative;Альтернатива
 with alternative;с альтернативой
 Automatic address switching;Автоматическое переключение адреса
 Availability detection;Обнаружение доступности
+ConnectionCheck.Title;Проверка подключения
+ConnectionCheck.Checking;Проверка порта подключения…
+ConnectionCheck.Remaining;Осталось {0} с
+ConnectionCheck.Timeout;Время ожидания подключения истекло
+ConnectionCheck.Failed;Не удаётся подключиться
+ConnectionCheck.Success;Подключено · {0} мс
+ConnectionCheck.Canceled;Проверка отменена
+ConnectionCheck.Unavailable;Порт подключения по этому адресу в настоящее время недоступен.
+ConnectionCheck.Retry;Повторить
+ConnectionCheck.CopyHint;Выделите адрес, чтобы скопировать его.
 Check if address is available before connect;Перед подключением проверить, доступен ли адрес
 When the default host or port is unavailable the alternate addresses will be tried in sequence;Если хост или порт по умолчанию недоступен, будут последовательно проверены альтернативные адреса.
 support multi-address multi-account;поддержка нескольких адресов и нескольких учетных записей
@@ -318,8 +327,8 @@ Ask for password when open connect;Запросить пароль при отк
 Remember the information above;Помните информацию выше
 Quick Connect;Быстрое подключение
 Allow Quick Connect to save entered address information;Разрешить Quick Connect сохранять введенную информацию об адресе
-Yes;Yes
-No;No
+Yes;Да
+No;Нет
 Click on the icon above to change it to your own image;Нажмите на значок выше, чтобы изменить его на свое собственное изображение.
 Always open in new window;Всегда открывать в новом окне
 Set focus to local desktop when the mouse is moved out of RDP desktop;Установите фокус на локальный рабочий стол, когда мышь выходит за пределы рабочего стола RDP
@@ -330,9 +339,510 @@ Credentials Vault;Условия хранилища
 Select credentials within the same database;Выберите учетные данные в той же базе данных
 Reset main window location;Сбросить расположение основного окна
 New server;Новый сервер
-Delete folder XXXX and move its contents to parent folder;
-ListViewMode;View
-ListViewMode_List;List
-ListViewMode_Card;Card
-ListViewMode_Tree;Tree
-Do not check for new version;
+Delete folder XXXX and move its contents to parent folder;Удалить папку `{0}` и переместить ее содержимое в родительскую папку?
+ListViewMode;Вид
+ListViewMode_List;Список
+ListViewMode_Card;Карточки
+ListViewMode_Tree;Дерево
+Do not check for new version;Не проверять наличие новой версии
+Settings.RecordId;Номер записи
+Settings.LogLevel;Уровень журнала
+Settings.Log.Debug;Отладка
+Settings.Log.Info;Информация
+Settings.Log.Warning;Предупреждение
+Settings.Tabs;Вкладки
+Settings.Misc;Другие параметры
+Settings.CheckNewVersion;Проверять новые версии
+Update.Downloading;Загрузка обновления в фоновом режиме
+Update.Verifying;Подготовка обновления
+Update.Ready;"Обновление готово; вступит в силу при следующем запуске"
+Update.Retry;"Обновление не завершено; будет повторено позже"
+Update.Latest;У вас последняя версия
+Update.Restart;Перезапустить и обновить
+Update.ReleaseNotes;Просмотреть примечания к выпуску
+Settings.WindowTitle;Настройки
+Settings.Appearance;Внешний вид
+Settings.DataAndCredentials;Данные и учётные данные
+Settings.DataSources;Источники данных
+Settings.DefaultRunner;Программа подключения по умолчанию
+Editor.Create;Создать
+Editor.Apply;Применить
+Editor.EditConnection;Изменить подключение
+Editor.CreateConnection;Новое подключение
+Editor.BulkEdit;Изменить подключения
+Editor.AutoSaveEnabled;Автосохранение включено
+Editor.Pending;Есть несохранённые изменения
+Editor.Saving;Сохранение…
+Editor.Saved;Сохранено
+Editor.InvalidFields;"Не сохранено; проверьте незаполненные или неверные поля"
+Editor.SaveFailed;"Не удалось сохранить; повторите попытку"
+Editor.UnsavedTitle;Несохранённые изменения
+Settings.ReadOnly; (только чтение)
+Settings.Local;Локальный
+Settings.CharacterSet;Кодировка символов
+Settings.FontFamily;Шрифт
+Settings.Runner;Программа подключения
+Settings.BuiltIn;Встроенный
+Settings.NoExtraOptions;Дополнительная настройка не требуется
+Settings.SpecialCharacters;Специальные символы
+Settings.EnvironmentKeyHint;Имя переменной, например User
+Settings.EnvironmentValueHint;Значение переменной, например %1RM_USERNAME%
+ThemePreset.Light;Светлая
+ThemePreset.Dark;Тёмная
+ThemePreset.PRemoteM;Классическая синяя
+ThemePreset.SecretKey;Фиолетовая
+ThemePreset.Greystone;Каменно-серая
+ThemePreset.Asphalt;Асфальт
+ThemePreset.Wine;Винная
+ThemePreset.Forest;Лес
+ThemePreset.Soil;Земля
+Editor.Domain;Домен
+Editor.LoadBalanceInfo;Данные балансировки нагрузки
+Editor.Width;Ш
+Editor.Height;В
+Editor.ConfigHelp;Руководство по настройке
+Editor.PuttySession;Файл сеанса PuTTY
+Editor.MoreDetails;Подробнее
+Editor.SerialPort;Последовательный порт
+Editor.BitRate;Скорость (бит/с)
+Editor.DataBits;Биты данных
+Editor.StopBits;Стоповые биты
+Editor.Parity;Чётность
+Editor.FlowControl;Управление потоком
+Editor.KittySession;Файл сеанса KiTTY
+Editor.Value;Значение
+Serial.NONE;Нет
+Serial.ODD;Нечётная
+Serial.EVEN;Чётная
+Serial.MARK;Метка (1)
+Serial.SPACE;Пробел (0)
+Editor.DiscardPrompt;Не удалось сохранить изменения. Отменить несохранённые изменения и закрыть? Ранее сохранённые настройки останутся.
+Editor.SwitchDiscardPrompt;Отменить этот несохранённый черновик и переключиться на запрошенный редактор?
+Editor.DraftClosePrompt;В этом черновике есть несохранённые изменения. Сохранить перед закрытием?
+Editor.DiscardDraft;Отменить
+Editor.KeepEditing;Продолжить редактирование
+Settings.PositiveFontSize;Введите допустимый положительный целочисленный размер шрифта.
+Editor.RemoteAppHelp;Запустить приложение на удалённом компьютере через удалённый рабочий стол.
+Editor.AppHelp;Запустить локальное приложение или команду с настраиваемыми аргументами.
+Launcher.SearchHint;Поиск по именам подключений, адресам и меткам
+Launcher.QuickConnectHint;Введите адрес, например 192.168.0.100:3389
+Settings.SpecialCharacterHint;Некоторые специальные символы, например @ в именах пользователей, нужно кодировать в формате %XX. См. примеры ниже.
+Editor.AdditionalPriority;Эти параметры имеют приоритет и заменяют соответствующие настройки выше.
+Editor.AdditionalHint;"Вводите по одному параметру в строке. Отключить автоподключение: EnableAutoReconnect:i:0; отключить сочетания клавиш: HotKeyAltTab:i:0; закрепить панель подключения: PinConnectionBar:i:1."
+Editor.RemoteAppNotice;Сначала настройте и разрешите RemoteApp на сервере. Иначе может появиться сообщение, что приложения нет в списке разрешённых программ.
+Editor.SshThemeHint;Цвета терминала можно изменить в разделе Настройки → Протокол → SSH → Встроенный PuTTY.
+Editor.VncNotice;Для проприетарных расширений сверх RFB 3.8 используйте совместимую внешнюю программу VNC.
+Editor.PasswordHint;Оставьте поле пустым, чтобы ввести пароль при подключении.
+Editor.Example;Пример:
+Editor.NoteTitle;Заметки в формате Markdown
+Editor.NotePlaceholder;Введите заметки здесь
+Settings.FontSize.S;Маленький (10)
+Settings.FontSize.M;Средний (12)
+Settings.FontSize.L;Большой (14)
+Settings.FontSize.XL;Крупнее (16)
+Settings.FontSize.XXL;Очень большой (18)
+Settings.FontSize.XXXL;Максимальный (20)
+Settings.Font;Шрифт
+Settings.FontSize;Размер шрифта
+Settings.Database;База данных
+Connection;Подключение
+Editor.RdpFileExample;Пример: selectedmonitors:s:0,2
+Editor.RdpControlExample;Пример: EnableAutoReconnect:i:0
+Editor.RemoteAppExample;Пример: usbdevicestoredirect:s:-USB\VID_XXXX\XXXX
+Editor.CommandExample;"Пример: cd /home/user/Desktop/;./build.sh;"
+Editor.SerialExample;Пример: COM1
+Editor.BitRateExample;Пример: 9600
+Editor.HostExample;Пример: 192.168.0.101
+Editor.NoteHint;"
+# Заметки в формате Markdown
+
+- Введите заметки здесь"
+Editor.DirectoryExample;Пример: /home/user/Desktop
+Editor.ProgramExample;"Пример: C:/vnc/viewer.exe; %VNC%/viewer.exe"
+Editor.FollowGlobal;Использовать общие настройки
+Shell.Search;Поиск
+Shell.Descending;По убыванию
+Shell.CloseSearch;Закрыть поиск (Esc)
+Shell.SearchHint;Поиск по именам, адресам или учётным записям
+Shell.ColumnResizeHint;"Перетащите границу столбца; изменения сохранятся при отпускании"
+Shell.PortStatus;Доступность порта назначения
+Shell.Status;Состояние
+Shell.ToggleNote;Нажмите ←, чтобы показать или скрыть заметки
+Shell.RecentHint;Текущие вкладки и недавние подключения
+Shell.FullScreen;Полноэкранный режим
+Shell.CurrentTabs;Текущие вкладки
+Shell.Recent;Недавно использованные
+Shell.NoRecent;Нет недавних подключений
+Shell.OpenApp;Открыть {0}
+Shell.AboutTagline;Ваш менеджер удалённых подключений
+Shell.Version;Версия
+Shell.Update;Обновление: 
+Shell.Support;Помощь и поддержка
+Shell.Components;Включённые компоненты
+Shell.PortableLocation;Текущая папка (переносная версия)
+Shell.AppDataLocation;Папка Windows AppData
+Shell.BreakingTitle;Несовместимые изменения
+Shell.TrayMenu;Меню в области уведомлений
+Shell.HideRecent;Скрыть недавние сеансы
+Shell.ConnectVia;Подключиться через {0}
+Shell.TimeFormat;Формат даты и времени
+Shell.Checking;Проверка
+Shell.CheckingHint;Проверка доступности порта назначения
+Shell.Offline;Не в сети
+Shell.Online;В сети
+Shell.Unreachable;Недоступен
+Shell.Unknown;Использование неизвестно
+Shell.Remote;Удалённое использование
+Shell.Local;Локальное использование
+Shell.Idle;Свободен
+Shell.MissingEndpoint;Адрес или порт назначения не настроен
+Shell.LocalOther;Локальный или другой сеанс
+Shell.SessionSummary;"Использование: {0}
+Время проверки: {1}"
+Remote.Title;Удалённые сеансы
+Remote.Header;Состояние удалённых подключений
+Remote.Refresh;Обновить
+Remote.ImportPairing;Импортировать файл сопряжения устройства
+Remote.PairingFilter;Файлы сопряжения xRemote
+Remote.Querying;Опрос целевого компьютера…
+Remote.Empty;Нет сеансов вошедших пользователей
+Remote.Disconnected;"Отключено; работа сохранена"
+Remote.LocalSession;Локальный сеанс
+Remote.OtherSession;Другой сеанс
+Remote.Origin;Источник: {0} · Сеанс {1}
+Remote.LocalUnknown;Локально / не сообщено
+Remote.Disconnect;Отключить
+Remote.DisplayLocked;Windows заблокирована
+Remote.DisplayUnavailable;"Гашение экрана недоступно; Windows остаётся заблокированной"
+Remote.DisplayBlanked;"Запрошено гашение экрана; локальный ввод разбудит экран входа Windows"
+Shell.DataReadOnlyAdd;Нельзя добавить подключение в источник «{0}», доступный только для чтения.
+Shell.EditReadOnly;Нельзя изменять подключения в источнике, доступном только для чтения.
+Shell.DeleteReadOnly;Нельзя удалять подключения из источника, доступного только для чтения.
+Shell.ConnectFailed;Не удалось подключиться: {0}
+Shell.MstscFailed;Не удалось запустить mstsc.exe: {0}
+Shell.ScriptExit;"Скрипт завершился с кодом {0}; подключение отменено."
+Shell.MoveFailed;Не удалось переместить элемент: {0}
+Shell.DatabasePermission;Доступ к базе запрещён. Проверьте права на файлы и папки.
+Shell.PairingLarge;Файл сопряжения слишком большой.
+Shell.PairingInvalid;Файл сопряжения недействителен.
+Shell.PairingMismatch;Файл сопряжения не соответствует этому устройству.
+Shell.Unpaired;Служба управления не сопряжена.
+Shell.NoSessionStatus;Служба управления не вернула состояние сеансов.
+Shell.DisconnectUnconfirmed;Отключение ещё не подтверждено.
+Shell.BreakingMessage;Следующая версия содержит несовместимые изменения. Создайте резервную копию данных перед обновлением.
+Shell.HideRecentHint;Скрыть ярлыки подключения к компьютерам и серверам в меню области уведомлений.
+Shell.PasswordProfile;"Пароль сохранён локально, но профиль не обновлён. Проверьте права записи источника; пароль может потребоваться снова."
+Shell.PasswordLocal;Не удалось сохранить пароль локально. Подключение будет продолжено. Проверьте права на локальную папку настроек.
+Remote.InvalidCredentials;Неверное имя пользователя или пароль. Введите учётные данные ещё раз
+Remote.CredentialsBlocked;Вход ограничен, либо срок действия пароля истёк, либо пароль необходимо сменить. Устраните это на удалённом компьютере, затем переподключитесь.
+Shell.UnknownDetail;"Удалённое использование неизвестно; подключение доступно. Нажмите для просмотра сеансов или сопряжения службы управления."
+Shell.ReachableHint;"{0}:{1}
+Порт назначения доступен · {2} мс
+Проверено в {3} · Обновление каждые 30 секунд"
+Shell.UnreachableHint;"{0}:{1}
+Порт назначения недоступен; проверьте сеть, службу или устройство.
+Проверено в {3} · Обновление каждые 30 секунд"
+Remote.PairingFailed;Не удалось выполнить сопряжение. Проверьте принадлежность файла устройству и доступность локального ключа Windows.
+Remote.Summary;"{0} · {1}
+{2}
+При отключении сеансы Windows и программы сохраняются. Предыдущий клиент должен подключиться снова вручную."
+Remote.ConfirmDisconnect;"Отключить {0} от {1}?
+Работа и программы будут сохранены."
+Remote.DisconnectFailed;Не удалось отключить. Обновите данные и проверьте состояние, права и сопряжение.
+Remote.Unknown;Использование неизвестно. Проверьте установку службы управления и импорт соответствующего файла сопряжения. Доступный порт не означает, что сеанс свободен.
+Shell.ReorderGroups;Перетащите для изменения порядка групп
+Shell.SearchCount;Элементов: {0}
+Shell.ConnectionLost;Соединение потеряно
+Shell.FileMissing;Папка не найдена: {0}
+Shell.FolderError;Не удалось открыть папку: {0}
+Shell.FileDelete;Удалить {0}
+Shell.FolderCreate;Создать папку {0}
+Shell.FileMove;Переместить {0} → {1}
+You runner({0}) is copied to clipboard, do you want to share to Github?;Конфигурация «{0}» скопирована в буфер обмена. Поделиться на GitHub?
+Editor.CredentialSource;Источник учётных данных
+Editor.ThisConnection;Это подключение
+Editor.AddArgument;Добавить параметр
+Editor.AddAlternative;Добавить альтернативное подключение
+Editor.EmptyArguments;Нет параметров командной строки
+Editor.EnterField;Введите {0}
+Editor.Examples;Примеры и подробности
+Editor.ConnectionAdvanced;Дополнительные параметры подключения
+Editor.BeforeScript;Скрипт перед подключением
+Editor.AfterScript;Скрипт после отключения
+Editor.Field;Значение
+Editor.OnePerLine;Один вариант в строке
+Settings.StartupDisplay;При открытии
+Settings.ShowMainInterface;Показывать главный интерфейс
+Settings.StartInTray;Оставаться в системном трее
+Settings.SessionRestore;Восстановление сеанса
+Settings.RestorePreviousSessions;Восстанавливать и переподключать вкладки предыдущих сеансов
+Settings.RestoreSessionsHint;Восстанавливать вкладки после закрытия окна сеанса или выхода. Закрытие отдельных вкладок удаляет их из сохранённого рабочего пространства. Действует и при открытии из трея.
+Workspace.Pending;Это подключение требует внимания. Выберите «Переподключиться», чтобы повторить попытку.
+Settings.Basic;Основные настройки
+Settings.Maintenance;Обслуживание
+Settings.CustomColors;Свои цвета
+Editor.SshVersion1;Первая версия
+Editor.SshVersion2;Вторая версия
+SerialFlow.NONE;Без управления потоком
+SerialFlow.XON/XOFF;Программное управление потоком
+SerialFlow.RTS/CTS;Аппаратное управление потоком (запрос/разрешение передачи)
+SerialFlow.DSR/DTR;Аппаратное управление потоком (готовность устройства/терминала)
+Encoding.UTF-8;Универсальная многоязычная кодировка
+Encoding.ISO-8859-1;Западная Европа (международный стандарт)
+Encoding.ISO-8859-2;Центральная и Восточная Европа (международный стандарт)
+Encoding.ISO-8859-3;Южная Европа (международный стандарт)
+Encoding.ISO-8859-4;Северная Европа (прежний международный стандарт)
+Encoding.ISO-8859-5;Кириллица (международный стандарт)
+Encoding.ISO-8859-6;Арабский (международный стандарт)
+Encoding.ISO-8859-7;Греческий (международный стандарт)
+Encoding.ISO-8859-8;Иврит (международный стандарт)
+Encoding.ISO-8859-9;Турецкий (международный стандарт)
+Encoding.ISO-8859-10;Северная Европа (расширенный международный стандарт)
+Encoding.ISO-8859-11;Тайский (международный стандарт)
+Encoding.ISO-8859-13;Балтийские языки (международный стандарт)
+Encoding.ISO-8859-14;Кельтские языки (международный стандарт)
+Encoding.ISO-8859-15;Западная Европа (со знаком евро)
+Encoding.ISO-8859-16;Балканские языки (международный стандарт)
+Encoding.KOI8-U;Украинский (устаревшая интернет-кодировка)
+Encoding.KOI8-R;Русский (устаревшая интернет-кодировка)
+Encoding.HP-ROMAN8;Западная Европа (терминалы HP)
+Encoding.VSCII;Вьетнамский (устаревшая терминальная кодировка)
+Encoding.DEC-MCS;Западная Европа (терминалы DEC)
+Encoding.Win1250;Центральная Европа (Windows)
+Encoding.Win1251;Кириллица (Windows)
+Encoding.Win1252;Западная Европа (Windows)
+Encoding.Win1253;Греческий (Windows)
+Encoding.Win1254;Турецкий (Windows)
+Encoding.Win1255;Иврит (Windows)
+Encoding.Win1256;Арабский (Windows)
+Encoding.Win1257;Балтийские языки (Windows)
+Encoding.Win1258;Вьетнамский (Windows)
+Encoding.CP437;Английский (устаревшая кодировка ПК)
+Encoding.CP620;Польский (устаревшая кодировка ПК)
+Encoding.CP819;Западная Европа (устаревшая кодировка IBM)
+Encoding.CP852;Центральная Европа (устаревшая кодировка ПК)
+Encoding.CP878;Русский (устаревшая кодировка IBM)
+Encoding.Font;Использовать кодировку выбранного шрифта
+Ui.OriginalParameterHint;Исходный параметр: {0}
+Ui.OptionParameterHint;"{0}
+Исходный параметр: {1}"
+Editor.AdminSessionHint;"Использовать сеанс удалённого рабочего стола для администрирования сервера.
+Исходный параметр: /admin"
+Editor.SystemDesktopHint;"Использовать клиент удалённого рабочего стола, входящий в Windows.
+Программа: mstsc.exe"
+Editor.GatewayHint;"Подключаться к удалённому рабочему столу через шлюзовой сервер.
+Исходное имя: RD Gateway"
+Editor.GatewayAutoHint;"Автоматически определять параметры шлюза удалённого рабочего стола.
+Исходный параметр: AutomaticallyDetectGatewayServerSettings"
+Editor.GatewayManualHint;"Подключаться с использованием указанных ниже параметров шлюза.
+Исходный параметр: UseTheseGatewayServerSettings"
+Editor.GatewayNoneHint;"Подключаться без шлюза удалённого рабочего стола.
+Исходный параметр: DoNotUseGateway"
+Editor.HostVariableHint;Переменная адреса подключения: %1RM_HOSTNAME%
+Editor.PortVariableHint;Переменная порта подключения: %1RM_PORT%
+Editor.UserVariableHint;Переменная имени пользователя: %1RM_USERNAME%
+Editor.PasswordVariableHint;Переменная пароля: %1RM_PASSWORD%
+Editor.KeyVariableHint;Переменная пути к файлу закрытого ключа: %1RM_PRIVATE_KEY_PATH%
+Editor.SshVersion1Hint;"Использовать первую версию протокола SSH.
+Исходное значение: V1"
+Editor.SshVersion2Hint;"Использовать вторую версию протокола SSH.
+Исходное значение: V2"
+Editor.MonitorIdsHint;"Вывести список локальных мониторов и их идентификаторов для настройки нескольких мониторов.
+Команда: mstsc.exe /l"
+Editor.ScaleHint;Соответствовать масштабу локального дисплея. Требуется Windows Server 2012 R2 или более поздняя версия на удалённом сервере.
+Editor.ScriptPathPlaceholder;Путь к файлу скрипта (необязательно)
+Editor.SelectScriptHint;Выберите файл скрипта для запуска.
+Editor.RunScript;Запустить скрипт
+Editor.RunScriptHint;Запустите выбранный скрипт сейчас, чтобы проверить его вывод.
+Editor.TryProgram;Попробовать запустить программу
+Editor.TryProgramHint;Запустите программу сейчас с текущим путём и аргументами, чтобы проверить конфигурацию.
+Editor.HideScriptWindowHint;Запускать скрипт в фоновом режиме без окна. Оставляйте окно видимым для длительных скриптов, чтобы отслеживать ход выполнения.
+Editor.PreviewConnectionHint;Просмотреть файл конфигурации подключения к удалённому рабочему столу (RDP-файл).
+Editor.FileTransferHint;"Открывать безопасную передачу файлов после установления SSH-подключения.
+Протокол: SFTP"
+Editor.ChangeIconHint;Изменить значок подключения.
+Editor.AddTagHint;Добавить тег, введённый слева.
+Editor.ArgumentUpHint;Переместить этот аргумент вверх.
+Editor.ArgumentDownHint;Переместить этот аргумент вниз.
+Editor.ArgumentEditHint;Изменить параметры этого аргумента.
+Editor.ArgumentDeleteHint;Удалить этот аргумент.
+Editor.AddCredentialHint;Добавить учётные данные в хранилище.
+Editor.ParameterVariablesHint;Просмотреть доступные переменные подключения и их значения.
+Settings.SpecialSourceHint;Исходный символ, например @
+Settings.SpecialSourcePlaceholder;Исходный символ
+Settings.SpecialReplacementHint;Заменяющий текст, например заменить @ на %40.
+Settings.SpecialReplacementPlaceholder;Заменяющий текст
+Settings.AddSpecialHint;Добавить правило замены символов.
+Settings.DeleteSpecialHint;Удалить это правило замены символов.
+Settings.SourceConnectionCount;Подключено, доступно подключений: {0}.
+Settings.DatabaseDetails;Сведения о базе данных: {0}
+Settings.DatabaseStatusDetails;"{0}
+Технические подробности: {1}"
+Settings.DatabaseAccessDenied;База данных недоступна для записи или используется другой программой.
+Settings.DatabaseNotConnected;База данных ещё не подключена.
+Settings.DatabaseDisconnected;Соединение с базой данных потеряно.
+Settings.DatabaseEncryptionUnsupported;База данных использует формат шифрования, который эта программа не может прочитать.
+Settings.DatabaseOtherError;Произошла ошибка базы данных. Подробности см. в разделе сведений.
+Editor.PasswordVisibilityHint;Показать или скрыть введённый пароль.
+Editor.DeleteTagHint;Удалить этот тег из подключения.
+Settings.AddRunnerHint;Добавить программу подключения.
+Editor.LoadBalancePlaceholder;Необязательно: информация о балансировке нагрузки от сервера
+Editor.LoadBalanceHint;"Информация, предоставленная администратором сервера для выбора целевого сеанса удалённого рабочего стола.
+Пример: tsv://MS Terminal Services Plugin.1.Wortell_sLab_Ses"
+Editor.ProtocolPreview;"Используется {0}; просмотр {1}. Изменения не применяются."
+Editor.ChangeProtocolTo;Переключить на {0}
+Editor.ReturnToCurrentProtocol;Вернуться к {0}
+Editor.ProtocolChangeTitle;Подтвердить смену протокола
+Editor.ProtocolChangePrompt;Изменить протокол «{0}» с {1} на {2}? Это сохранит текущие параметры {2} и заменит исходную конфигурацию протокола.
+Editor.ProtocolPreviewStatus;"Просматривается другой протокол; эта страница является черновиком, протокол подключения не изменён."
+Editor.ProtocolConfirmationRequired;Изменения протокола требуют явного подтверждения.
+Validation.ConnectionNameRequired;Введите имя подключения.
+Validation.NameRequired;Введите имя.
+Validation.ArgumentNameRequired;Введите имя аргумента.
+Validation.AddressRequired;Введите адрес подключения.
+Validation.PortRequired;Введите порт.
+Validation.PortInteger;Введите порт как целое число.
+Validation.PortRange;Введите целочисленный порт от 0 до 65535.
+Validation.SerialPortRequired;Выберите или введите имя последовательного порта, например COM1.
+Validation.BitRateRequired;Введите скорость передачи данных, например 9600.
+Validation.BitRateInteger;Введите скорость передачи как целое число, например 9600.
+Validation.ProgramRequired;Выберите или введите путь к файлу программы.
+Validation.RemoteAppNameRequired;Введите имя удалённого приложения.
+Validation.RemoteAppPathRequired;Введите путь к программе на удалённом сервере.
+Validation.UserRequired;Введите имя пользователя.
+Validation.PasswordRequired;Введите пароль.
+Validation.PrivateKeyRequired;Выберите файл закрытого ключа.
+Validation.NameExists;Имя «{0}» уже используется. Выберите другое имя.
+Validation.NameTooLong;Используйте имя длиной не более {0} символов.
+Validation.SourceNameRequired;Введите имя источника данных.
+Validation.SourceNameExists;Имя источника данных «{0}» уже существует. Выберите другое имя.
+Validation.DatabaseFileRequired;Выберите файл базы данных.
+Validation.DatabaseHostRequired;Введите адрес сервера базы данных.
+Validation.DatabaseNameRequired;Введите имя базы данных.
+Validation.ValueRequired;Введите значение для этого аргумента.
+Validation.FileMissing;Файл не найден. Проверьте путь или выберите файл снова.
+Validation.Number;Введите число, например 1,5.
+Validation.Integer;Введите целое число, например 10.
+Validation.InvalidValue;Это значение недопустимо. Проверьте его и повторите попытку.
+Validation.SelectionsRequired;Введите хотя бы один вариант выбора.
+Validation.ArgumentKeyRequired;Введите префикс аргумента для этого переключателя.
+Validation.InstructionFormat;Эта строка имеет недопустимый формат: {0}. Используйте пример ввода и вводите по одной настройке в строке.
+Validation.InstructionDuplicate;Настройка «{0}» дублируется. Оставьте только одну запись.
+Validation.InstructionInteger;Для настройки «{0}» требуется целочисленное значение.
+Validation.InstructionType;Настройка «{0}» не поддерживает тип «{1}». Обратитесь к примеру ввода.
+Validation.SessionFileInvalid;Не удаётся прочитать этот файл конфигурации сеанса. Выберите допустимый файл, экспортированный клиентом.
+Editor.SessionFileFilter;Файлы конфигурации сеанса|*.*
+Editor.SessionPathPlaceholder;Необязательно: путь к файлу конфигурации сеанса
+Editor.CommandEntryHint;Введите команду для выполнения в удалённом терминале после подключения. Пример: cd /home/user
+Editor.SelectionListPlaceholder;"Вводите по одному варианту в строке.
+Формат значение|отображаемое имя, например:
+1|Да
+0|Нет"
+Editor.SuggestedValuesPlaceholder;"Вводите по одному предлагаемому значению в строке, например:
+100
+200"
+Settings.EnvironmentNamePlaceholder;Имя переменной, например USER
+Settings.EnvironmentValuePlaceholder;Значение переменной или переменная подключения
+Settings.EmptyCredentials;Сохранённых учётных данных пока нет. Нажмите «Добавить» выше, чтобы создать их.
+Editor.CredentialChoiceHint;Выберите данные для входа, сохранённые в текущем источнике данных. Если список пуст, добавьте учётные данные в разделе Параметры → Данные и учётные данные.
+Shell.ResetColumns;Восстановить столбцы по умолчанию
+Device.Details;Сведения об устройстве
+Device.OpenDetails;Сведения
+Device.Connection;Цель подключения
+Device.RemoteUsage;Удалённое использование
+Device.UsageUnknown;Использование неизвестно
+Device.UsageUnknownHint;"Не сопряжено, служба недоступна или срок действия статуса истёк; удалённое использование неизвестно."
+Device.RemoteCount;Используется удалённо ({0})
+Device.NoRemote;Нет активных удалённых сеансов
+Device.ObservedAt;Наблюдалось: {0}
+Device.Preview;Предпросмотр рабочего стола
+Device.PreviewHint;Локальное эталонное изображение, а не текущий рабочий стол.
+Device.SetPreview;Задать изображение предпросмотра
+Device.PreviewFailed;Не удалось сохранить предпросмотр. Выберите допустимое изображение.
+Device.ManageSessions;Управление сеансами
+Device.Hardware;Сведения об устройстве
+Device.RefreshHardware;Обновить оборудование
+Device.Storage;Хранилище
+Device.RefreshStorage;Обновить хранилище
+Device.PairingNeeded;Сначала импортируйте файл сопряжения службы управления этого устройства.
+Device.Loading;Загрузка…
+Device.ReadFailed;Не удалось прочитать данные. Проверьте службу управления устройством.
+Device.ServiceUpdateNeeded;Обновите службу управления устройством, чтобы читать оборудование и хранилище.
+Device.KeepingCache;Показаны последние кэшированные данные
+Device.Stale;"Срок действия статуса истёк; только для справки"
+Device.Source;Источник клиента
+Device.NotRecorded;Не записано
+Device.SessionId;Идентификатор сеанса
+Device.Account;Полная учётная запись
+Device.LockState;Состояние блокировки
+Device.Locked;Заблокировано
+Device.Unlocked;Разблокировано
+Device.Logon;Время входа
+Device.More;Дополнительные сведения о сеансе
+Device.Machine;Имя компьютера
+Device.Model;Модель
+Device.System;Система
+Device.SessionsRdpOnly;Удалённые сеансы показывают сеансы Windows только для подключений RDP.
+Device.LastBoot;Последняя загрузка
+Device.CpuLayout;Конфигурация процессора
+Device.CpuLayoutValue;{0} сокетов · {1} ядер · {2} потоков
+Device.Memory;Объём памяти
+Device.Partial;Часть сведений недоступна.
+Device.Disk;Физический диск {0}
+Device.Total;Ёмкость
+Device.Free;Свободно
+Device.Used;Использовано
+Device.SpannedVolume;Составной том
+Device.UnmappedVolume;Том без привязки к физическому диску
+Device.NoStorage;Нет сведений о хранилище.
+Device.Unavailable;Неизвестно
+Remote.GuardUnknown;"Состояние других средств удалённого управления неизвестно. Соединение сохранено; эксклюзивный доступ подтвердить невозможно."
+Remote.GuardUnknownSoftware;"{0}: состояние управления неизвестно. Соединение сохранено; эксклюзивный доступ подтвердить невозможно."
+Remote.GuardStopped;{0} управляет этим компьютером. xRemote остановил это подключение и его перенаправление дисков. Переподключитесь вручную, когда другой сеанс завершится.
+Remote.GuardStopUnconfirmed;"Обнаружен другой сеанс удалённого управления, но xRemote не смог подтвердить отключение. Закройте эту вкладку вручную; доступ к диску может оставаться доступным."
+Remote.EndedBeforeLogon;Удалённый компьютер завершил подключение до завершения входа ({0}). Возможно, сейчас он не принимает новые сеансы, например потому что заблокирован, экран выключен, он переходит в спящий режим или его использует другой сеанс. Проверьте удалённый компьютер и переподключитесь.
+Remote.NetworkAdvice;Подключение сообщает о низком качестве сети. Более низкое разрешение может улучшить отзывчивость.
+Remote.NetworkLower;Использовать {0}×{1} в этом сеансе
+Remote.NetworkKeep;Оставить текущее
+Remote.NetworkLowerFailed;Не удалось изменить разрешение онлайн. Выберите более низкое разрешение в параметрах подключения и переподключитесь, когда будете готовы.
+MacTransfer.CopyText;Отправить текст локального буфера обмена на Mac
+MacTransfer.SendFiles;Отправить файлы на Mac
+MacTransfer.Title;Отправить на Mac
+MacTransfer.Copying;Отправка текста буфера обмена…
+MacTransfer.Preparing;Подготовка передачи файлов…
+MacTransfer.Empty;В локальном буфере обмена нет текста.
+MacTransfer.ClipboardDone;Отправлено в буфер обмена Mac. Нажмите ⌘V в месте назначения на Mac, чтобы вставить.
+MacTransfer.FileProgress;Отправка {0} / {1}: {2}
+MacTransfer.FilesDone;"Отправлено файлов: {0}.
+Назначение на Mac: {1}"
+MacTransfer.Cancelling;Отмена этой передачи…
+MacTransfer.Cancelled;Отменено.
+MacTransfer.FilesCancelled;Отменено. В папке назначения этой передачи могут остаться неполные файлы.
+MacTransfer.Failed;"Не удалось отправить.
+{0}"
+DeviceMenu.More;Другие действия
+DeviceMenu.Edit;Изменить подключение
+DeviceMenu.Duplicate;Дублировать подключение
+DeviceMenu.ConnectionMethods;Параметры подключения
+DeviceMenu.NewWindow;Подключиться в новом окне
+DeviceMenu.ExportRdp;Экспортировать RDP-файл…
+DeviceMenu.Delete;Удалить подключение…
+DeviceMenu.DeletePrompt;Удалить подключение «{0}»?
+Shell.TabSearchHint;Поиск имён или адресов подключений
+Shell.ClearTabSearch;Очистить поиск
+Shell.TabSearchEmpty;Нет подходящих элементов
+Shell.Menu;Меню
+Shell.Minimize;Свернуть
+Shell.Maximize;Развернуть
+Shell.Restore;Восстановить
+Shell.RateUpstream;Оценить исходный 1Remote в Microsoft Store
+ArgumentType.Normal;Текст
+ArgumentType.Int;Целое число
+ArgumentType.Float;Десятичное число
+ArgumentType.File;Путь к файлу
+ArgumentType.Secret;Секрет
+ArgumentType.Flag;Флаг
+ArgumentType.Selection;Выбор
+ArgumentType.Const;Константа
+TerminalTheme.Default;По умолчанию
+Settings.ProgramMissing;Программа не найдена. Выберите установленный исполняемый файл.

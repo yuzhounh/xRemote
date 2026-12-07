@@ -45,7 +45,9 @@ public partial class ServerEditorPageViewModel
         get => _isSaving;
         private set
         {
-            if (SetAndNotifyIfChanged(ref _isSaving, value)) CommandManager.InvalidateRequerySuggested();
+            if (!SetAndNotifyIfChanged(ref _isSaving, value)) return;
+            CommandManager.InvalidateRequerySuggested();
+            RaisePropertyChanged(nameof(CanSaveNow));
         }
     }
     public string SaveStatus
@@ -53,9 +55,15 @@ public partial class ServerEditorPageViewModel
         get => _saveStatus;
         private set
         {
-            if (SetAndNotifyIfChanged(ref _saveStatus, value)) RaisePropertyChanged(nameof(FooterStatus));
+            if (!SetAndNotifyIfChanged(ref _saveStatus, value)) return;
+            RaisePropertyChanged(nameof(FooterStatus));
+            RaisePropertyChanged(nameof(CanSaveNow));
         }
     }
+    // The footer save button is for existing connections; protocol previews use their own actions.
+    public bool ShowFooterSave => AutoSaveExisting && !IsProtocolPreview;
+    // Enabled while an edit is pending or the last attempt did not save.
+    public bool CanSaveNow => !IsSaving && SaveStatus != Text("Editor.Saved") && SaveStatus != Text("Editor.AutoSaveEnabled");
     public string WindowTitle => AutoSaveExisting ? Text("Editor.EditConnection") + " · " + Server.DisplayName
         : IsBuckEdit ? Text("Editor.BulkEdit") : Text("Editor.CreateConnection");
 
@@ -101,6 +109,7 @@ public partial class ServerEditorPageViewModel
     private void NotifyProtocolPreview()
     {
         RaisePropertyChanged(nameof(IsProtocolPreview));
+        RaisePropertyChanged(nameof(ShowFooterSave));
         RaisePropertyChanged(nameof(ProtocolPreviewText));
         RaisePropertyChanged(nameof(ProtocolChangeButtonText));
         RaisePropertyChanged(nameof(ReturnProtocolButtonText));

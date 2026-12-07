@@ -18,10 +18,10 @@ namespace _1RM.Utils.RdpFile
 
             new void ResetPassword();
 
-            // 函数接口原实现 void NotifyRedirectDeviceChange([ComAliasName("MSTSCLib.UINT_PTR")] uint wParam, [ComAliasName("MSTSCLib.LONG_PTR")] int lParam);，无法满足 x64 的指针数值范围
+            // original function interface implementation void NotifyRedirectDeviceChange([ComAliasName("MSTSCLib.UINT_PTR")] uint wParam, [ComAliasName("MSTSCLib.LONG_PTR")] int lParam);, cannot satisfy x64 's pointer value range
 
             /// <summary>
-            /// 迁移到 .NET6 后，使用自带的接口会因为 IntPtr 类型的 lParam 其值超过了 int 型最大值，之后会出现错误 `Arithmetic operation resulted in an overflow  HwndSourceHook`
+            /// Migrated to .NET6 , using the built-in interface will, because of IntPtr  type lParam its value exceeds the int  type maximum, after which errors occur `Arithmetic operation resulted in an overflow  HwndSourceHook`
             /// </summary>
             /// <param name="wParam"></param>
             /// <param name="lParam"></param>

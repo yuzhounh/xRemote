@@ -293,7 +293,7 @@ namespace _1RM.View.Launcher
         private void ListBoxSelections_OnMouseRightButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (IoC.Get<LauncherWindowViewModel>().View is LauncherWindowView { IsClosing: true }) return;
-            // 鼠标右键打开菜单时，SelectedIndex 还未改变，打开的菜单实际是上一个选中项目的菜单，可以通过listbox item 中绑定右键action来修复，也可以向上搜索虚拟树找到右键时所选的项
+            // When opening the menu with the right mouse button,SelectedIndex  has not changed; the opened menu is actually the previously selected item's menu. You canlistbox item  bind right-click inactionto fix it, or search up the visual tree to find the item selected on right-click
             if (MyVisualTreeHelper.VisualUpwardSearch<ListBoxItem>(e.OriginalSource as DependencyObject) is ListBoxItem { Content: ProtocolBaseViewModel baseViewModel })
             {
                 ShowActionsList(baseViewModel);

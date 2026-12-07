@@ -8,6 +8,14 @@
     <SolidColorBrush x:Key="NativeCaptionInactiveForegroundBrush" Color="#919196" />
     <SolidColorBrush x:Key="NativeCaptionHoverBrush" Color="#414144" />
     <SolidColorBrush x:Key="NativeCaptionPressedBrush" Color="#4E4E52" />
+    <Style x:Key="ChromiumKeyboardFocusStyle" TargetType="Control">
+        <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="Control">
+                <Border Margin="3" BorderThickness="1" CornerRadius="3"
+                        BorderBrush="{DynamicResource ChromiumCaptionForegroundBrush}" />
+            </ControlTemplate>
+        </Setter.Value></Setter>
+    </Style>
     <Style x:Key="NativeCaptionActionStyle" TargetType="ButtonBase">
         <Setter Property="Width" Value="{DynamicResource NativeCaptionButtonWidth}" />
         <Setter Property="Height" Value="{DynamicResource NativeCaptionButtonHeight}" />
@@ -45,6 +53,26 @@
                 <Setter Property="Background" Value="{DynamicResource NativeCaptionPressedBrush}" />
                 <Setter Property="Foreground" Value="{DynamicResource NativeCaptionActiveForegroundBrush}" />
             </Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- Only the main/session windows opt into these metrics; native dialogs retain theirs. -->
+    <Style x:Key="ChromiumCaptionMenuStyle" TargetType="CheckBox" BasedOn="{StaticResource NativeCaptionMenuStyle}">
+        <Setter Property="Width" Value="46" /><Setter Property="Height" Value="40" />
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ChromiumKeyboardFocusStyle}" />
+        <Setter Property="Foreground" Value="{DynamicResource ChromiumCaptionForegroundBrush}" />
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+            <Border x:Name="MenuBackground" Background="{TemplateBinding Background}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="MenuBackground" Property="Background" Value="{DynamicResource ChromiumCaptionHoverBrush}" /></Trigger>
+                <Trigger Property="IsPressed" Value="True"><Setter TargetName="MenuBackground" Property="Background" Value="{DynamicResource ChromiumCaptionPressedBrush}" /></Trigger>
+                <Trigger Property="IsChecked" Value="True"><Setter TargetName="MenuBackground" Property="Background" Value="{DynamicResource ChromiumCaptionPressedBrush}" /></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+        <Style.Triggers>
+            <Trigger Property="IsChecked" Value="True"><Setter Property="Background" Value="{DynamicResource ChromiumCaptionPressedBrush}" /></Trigger>
         </Style.Triggers>
     </Style>
 </ResourceDictionary>

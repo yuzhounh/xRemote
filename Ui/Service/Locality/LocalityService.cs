@@ -31,6 +31,8 @@ namespace _1RM.Service.Locality
         //TagDesc = 5,
         AddressAsc = 6,
         AddressDesc = 7,
+        StatusAsc = 8,
+        StatusDesc = 9,
         Custom = 999,
     }
 

@@ -1,0 +1,111 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/Shawn.Utils.WpfResources;component/Theme/Styles/ScrollViewer.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+    <Style x:Key="TabSearchThumbStyle" TargetType="Thumb" BasedOn="{StaticResource ScrollBarFlatThumbBaseStyle}">
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="Background" Value="#528C959F" />
+        <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="Thumb">
+                <Border Background="Transparent">
+                    <Border Margin="1,0" CornerRadius="3" Background="{TemplateBinding Background}" />
+                </Border>
+            </ControlTemplate>
+        </Setter.Value></Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#8C8C959F" /></Trigger>
+            <Trigger Property="IsDragging" Value="True"><Setter Property="Background" Value="#B38C959F" /></Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="TabSearchScrollBarStyle" TargetType="ScrollBar" BasedOn="{StaticResource ScrollBarFlatBaseStyle}">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="MinWidth" Value="8" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="ScrollBar">
+                <Grid Background="Transparent">
+                    <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+                        <Track.DecreaseRepeatButton>
+                            <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Style="{StaticResource RepeatButtonTransparent}" />
+                        </Track.DecreaseRepeatButton>
+                        <Track.Thumb><Thumb Style="{StaticResource TabSearchThumbStyle}" /></Track.Thumb>
+                        <Track.IncreaseRepeatButton>
+                            <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Style="{StaticResource RepeatButtonTransparent}" />
+                        </Track.IncreaseRepeatButton>
+                    </Track>
+                </Grid>
+            </ControlTemplate>
+        </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="TabSearchSurfaceStyle" TargetType="Border">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Background" Value="{DynamicResource ChromiumPanelBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource TabSearchBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Style.Triggers>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource TabSearchFocusBorderBrush}" /></Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="TabSearchTextBoxStyle" TargetType="TextBox">
+        <Setter Property="Foreground" Value="{DynamicResource ChromiumCaptionForegroundBrush}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource ChromiumCaptionForegroundBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="2,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="TextBox">
+                <Grid Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+                    <ScrollViewer x:Name="PART_ContentHost" Style="{x:Null}" Margin="{TemplateBinding Padding}"
+                        HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" VerticalAlignment="Center" />
+                    <TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" FontFamily="{TemplateBinding FontFamily}"
+                        FontSize="{TemplateBinding FontSize}" FontWeight="Normal" Foreground="{TemplateBinding Foreground}"
+                        Margin="{TemplateBinding Padding}" VerticalAlignment="Center" IsHitTestVisible="False"
+                        TextTrimming="CharacterEllipsis" Opacity="0.6" Visibility="Collapsed" />
+                </Grid>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="Text" Value=""><Setter TargetName="Hint" Property="Visibility" Value="Visible" /></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="TabSearchIconButtonStyle" TargetType="Button">
+        <Setter Property="Width" Value="28" /><Setter Property="Height" Value="28" />
+        <Setter Property="Foreground" Value="{DynamicResource ChromiumCaptionForegroundBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" /><Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Cursor" Value="Hand" /><Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="Button">
+                <Border x:Name="ButtonSurface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonSurface" Property="Background" Value="{DynamicResource ChromiumCaptionHoverBrush}" /></Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="ButtonSurface" Property="Opacity" Value="0.7" /></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{DynamicResource ChromiumCaptionForegroundBrush}" /></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Setter.Value></Setter>
+    </Style>
+    <Style TargetType="ScrollViewer" BasedOn="{StaticResource ScrollViewBaseStyle}">
+        <Setter Property="Template"><Setter.Value>
+            <ControlTemplate TargetType="ScrollViewer">
+                <Grid Background="Transparent">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Grid.Column="0"
+                        CanContentScroll="{TemplateBinding CanContentScroll}" Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}" Margin="{TemplateBinding Padding}" />
+                    <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Column="1" Orientation="Vertical"
+                        Style="{StaticResource TabSearchScrollBarStyle}" Minimum="0"
+                        Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
+                        Value="{Binding VerticalOffset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                        Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" />
+                </Grid>
+            </ControlTemplate>
+        </Setter.Value></Setter>
+    </Style>
+</ResourceDictionary>

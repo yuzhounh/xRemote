@@ -16,6 +16,7 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.gaurav.avnc.vnc.VncClient;
+import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -31,14 +32,15 @@ public final class VncActivity extends Activity implements VncClient.Observer {
     private TextView status;
     private Device device;
     private boolean previewOnly,previewSaved,previewFinishing,capturePending;
-    private String username,password;
+    private DesktopCredentials credentials;
     static void disconnectCurrent(){VncActivity activity=current.get();if(activity!=null)activity.disconnect();}
 
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
-        String id=getIntent().getStringExtra("device");username=getIntent().getStringExtra("user");password=getIntent().getStringExtra("password");getIntent().removeExtra("password");
-        if(id==null||password==null){finish();return;}device=Device.find(id);if(device.protocol()!=Device.Protocol.VNC){finish();return;}
-        if(username==null)username="";previewOnly=getIntent().getBooleanExtra("previewOnly",false);current=new WeakReference<>(this);
+        setRecentsScreenshotEnabled(false);
+        String id=getIntent().getStringExtra("device");credentials=DesktopCredentials.takeFrom(getIntent());
+        if(id==null||credentials==null){finish();return;}device=Device.find(id);if(device.protocol()!=Device.Protocol.VNC){finish();return;}
+        previewOnly=getIntent().getBooleanExtra("previewOnly",false);current=new WeakReference<>(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);getWindow().setDecorFitsSystemWindows(false);
         getWindow().getAttributes().layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(Color.BLACK);
@@ -49,7 +51,7 @@ public final class VncActivity extends Activity implements VncClient.Observer {
         FrameLayout.LayoutParams barLayout=new FrameLayout.LayoutParams(-2,Ui.dp(this,48),Gravity.TOP|Gravity.CENTER_HORIZONTAL);barLayout.topMargin=Ui.dp(this,6);root.addView(bar,barLayout);
         root.setOnApplyWindowInsetsListener((view,insets)->{var safe=insets.getInsets(WindowInsets.Type.displayCutout());root.setPadding(safe.left,safe.top,safe.right,Math.max(safe.bottom,insets.getInsets(WindowInsets.Type.ime()).bottom));display.keyboardVisible(insets.isVisible(WindowInsets.Type.ime()));return insets;});
         setContentView(root);root.requestApplyInsets();hideBars();display.post(this::startConnection);
-        display.postDelayed(()->{if(!closing&&frames==0)failed(L10n.text(R.string.ui_no_desktop_image_received_yet_please_ensure_mac_is_awak));},20000);
+        display.postDelayed(()->{if(!closing&&frames==0)failed(L10n.text(R.string.ui_no_desktop_image_received_yet_please_ensure_mac_is_awak), null);},20000);
         if(previewOnly)display.postDelayed(()->{if(!isFinishing()&&!closing)finishPreview(RESULT_FIRST_USER);},30000);
     }
     private void button(LinearLayout bar,int icon,String description,Runnable action){
@@ -64,20 +66,29 @@ public final class VncActivity extends Activity implements VncClient.Observer {
             if(n==4)display.shortcut(0xffe9,0xff08);if(n==5)display.tap(0xff1b);if(n==6)display.resetZoom();if(n==7)finish();
         }).setNegativeButton(L10n.text(R.string.ui_cancel),null).show();
     }
-    private void startConnection(){
-        final String user=username,secret=password;username=null;password=null;
+    private synchronized void startConnection(){
+        DesktopCredentials attempt = credentials;
+        credentials = null;
+        if (closing || attempt == null) { released.countDown(); return; }
         new Thread(()->{
             VncClient owned=null;
             try{
                 if(closing)return;
                 bridge=new VncConnectionBridge(device.connectHost(),device.connectPort());
                 if(closing){bridge.close();return;}
-                owned=new VncClient(user,secret,this);client=owned;display.client(owned);
+                owned=new VncClient(attempt.user(),attempt.password(),this);client=owned;display.client(owned);
                 if(closing){owned.stop();return;}
-                owned.connect("127.0.0.1",bridge.port());
+                try {
+                    owned.connect("127.0.0.1",bridge.port());
+                } catch (IOException error) {
+                    failed(L10n.text(R.string.ui_connection_failed_check_mac_screen_sharing_and_password),
+                        owned.credentialsWereRequested() ? attempt.retry(device) : null);
+                    return;
+                }
+                if (!closing && !owned.isStopping() && !previewOnly) attempt.saveAfterAuthentication(this, device);
                 runOnUiThread(()->{if(!closing){if(frames>0)status.setVisibility(android.view.View.GONE);else status.setText(L10n.text(R.string.ui_connected_receiving_mac_desktop));display.updated();}});
                 while(!closing&&!owned.isStopping())owned.receive();
-            }catch(Throwable error){if(!closing)failed(error instanceof java.io.IOException?error.getMessage():L10n.text(R.string.ui_vnc_initialization_failed_please_go_back_and_retry));}
+            }catch(Throwable error){if(!closing)failed(error instanceof IOException?error.getMessage():L10n.text(R.string.ui_vnc_initialization_failed_please_go_back_and_retry), null);}
             finally{if(owned!=null)owned.cleanup();if(bridge!=null)bridge.close();client=null;released.countDown();}
         },"xremote-vnc-session").start();
     }
@@ -91,14 +102,20 @@ public final class VncActivity extends Activity implements VncClient.Observer {
         if(closing||isFinishing()){capturePending=false;return;}
         display.capture(bitmap->{capturePending=false;if(closing||isFinishing())return;if(bitmap==null)return;DesktopPreview.save(this,device,bitmap,success->{if(success)previewSaved=true;if(previewOnly&&success)finishPreview(RESULT_OK);});});
     }
-    private void failed(String message){
-        runOnUiThread(()->{if(isFinishing()||closing)return;disconnect();if(previewOnly){finishPreview(RESULT_FIRST_USER);return;}Ui.dialog(this).setTitle(device.name()+" · VNC").setMessage(message==null?L10n.text(R.string.ui_connection_failed_check_mac_screen_sharing_and_password):message).setPositiveButton(L10n.text(R.string.ui_return_to_devices),(d,n)->finish()).setCancelable(false).show();});
+    private void failed(String message, DesktopCredentials.Retry retry){
+        runOnUiThread(() -> {
+            if (isFinishing() || closing) return;
+            disconnect();
+            if (previewOnly) { finishPreview(RESULT_FIRST_USER); return; }
+            DesktopCredentials.showFailure(this, device.name()+" · VNC",
+                message == null ? L10n.text(R.string.ui_connection_failed_check_mac_screen_sharing_and_password) : message, retry);
+        });
     }
     private void finishPreview(int result){
         if(previewFinishing||isFinishing())return;previewFinishing=true;disconnect();new Thread(()->{boolean done=false;try{done=released.await(5,TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();}int answer=done?result:RESULT_CANCELED;runOnUiThread(()->{setResult(answer,new Intent().putExtra("previewError",L10n.text(R.string.ui_vnc_preview_could_not_complete_connect_manually_and_ret)));finish();});},"xremote-vnc-preview-close").start();
     }
     private synchronized void disconnect(){
-        if(closing)return;closing=true;username=null;password=null;if(display!=null){display.releaseInput();display.client(null);}VncClient c=client;if(c!=null)c.stop();VncConnectionBridge b=bridge;if(b!=null)b.close();
+        if(closing)return;closing=true;credentials=null;if(display!=null){display.releaseInput();display.client(null);}VncClient c=client;if(c!=null)c.stop();VncConnectionBridge b=bridge;if(b!=null)b.close();
     }
     @Override public void onResume(){super.onResume();if(display!=null)display.onResume();}
     @Override public void onPause(){if(display!=null){display.releaseInput();display.onPause();}super.onPause();}

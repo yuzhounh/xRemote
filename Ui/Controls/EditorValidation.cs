@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Globalization;
 using System.Linq;
@@ -139,7 +139,7 @@ public static class EditorValidation
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             string text = value?.ToString() ?? "";
-            if (text.Contains("不能为空") || text.Contains("empty", StringComparison.OrdinalIgnoreCase))
+            if (text.Contains("cannot be empty") || text.Contains("empty", StringComparison.OrdinalIgnoreCase))
                 return string.Format(Application.Current?.TryFindResource("Editor.EnterField") as string ?? "Enter {0}", caption);
             return text;
         }

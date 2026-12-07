@@ -112,6 +112,11 @@ namespace _1RM.Model.Protocol
     public sealed class RDP : ProtocolBaseWithAddressPortUserPwd
     {
         public static string ProtocolName = "RDP";
+
+        // Session-only: never persist a password before the host confirms logon.
+        [JsonIgnore]
+        internal Action? SavePasswordAfterLogin { get; set; }
+
         public RDP() : base(ProtocolName, "RDP.V1", "RDP")
         {
             base.Port = "3389";
@@ -744,7 +749,7 @@ namespace _1RM.Model.Protocol
                     break;
 
                 case ERdpFullScreenFlag.EnableFullScreen:
-                    rdpConfig.ScreenModeId = 2;
+                    rdpConfig.ScreenModeId = IsThisTimeConnWithFullScreen() ? 2 : 1;
                     break;
 
                 default:
@@ -754,6 +759,7 @@ namespace _1RM.Model.Protocol
             switch (this.RdpWindowResizeMode)
             {
                 case ERdpWindowResizeMode.Stretch:
+                case ERdpWindowResizeMode.StretchFullScreen:
                     rdpConfig.SmartSizing = 1;
                     rdpConfig.DynamicResolution = 0;
                     rdpConfig.DesktopWidth = this.RdpWidth > 0 ? this.RdpWidth ?? 800 : 800;
@@ -761,6 +767,7 @@ namespace _1RM.Model.Protocol
                     break;
 
                 case ERdpWindowResizeMode.Fixed:
+                case ERdpWindowResizeMode.FixedFullScreen:
                     rdpConfig.SmartSizing = 0;
                     rdpConfig.DynamicResolution = 0;
                     rdpConfig.DesktopWidth = this.RdpWidth > 0 ? this.RdpWidth ?? 800 : 800;

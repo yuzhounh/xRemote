@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -28,6 +28,7 @@ namespace _1RM.Service
         #region TaskTray
 
         private System.Windows.Forms.NotifyIcon? _taskTrayIcon = null;
+        private TrayMenu? _trayMenu;
         public void TaskTrayInit()
         {
             Debug.Assert(Application.GetResourceStream(ResourceUriHelper.GetUriFromCurrentAssembly("LOGO.ico"))?.Stream != null);
@@ -58,10 +59,15 @@ namespace _1RM.Service
 
         private void TaskTrayIconOnMouseDoubleClick(object? sender, MouseEventArgs e)
         {
+            if (_taskTrayIcon?.Visible == true && e.Button == MouseButtons.Right)
+            {
+                _trayMenu?.Show();
+                return;
+            }
             if (_taskTrayIcon?.Visible == true
                 && e.Button == System.Windows.Forms.MouseButtons.Left)
             {
-                IoC.Get<MainWindowViewModel>()?.ShowMe();
+                IoC.Get<MainWindowViewModel>().ShowDeviceList();
             }
         }
 
@@ -73,7 +79,8 @@ namespace _1RM.Service
             if (_taskTrayIcon != null)
             {
                 _taskTrayIcon.Visible = false;
-                _taskTrayIcon.ContextMenuStrip?.Dispose();
+                _trayMenu?.Dispose();
+                _trayMenu = null;
                 _taskTrayIcon.Dispose();
                 _taskTrayIcon = null;
             }
@@ -90,19 +97,22 @@ namespace _1RM.Service
                 var exit = new System.Windows.Forms.ToolStripMenuItem(IoC.Translate("Exit"));
                 exit.Click += (sender, args) =>
                 {
-                    TaskTrayDispose();
-                    App.Close();
+                    // Finish the menu callback before closing; keep the tray available if saving is cancelled.
+                    Application.Current.Dispatcher.BeginInvoke(new Action(() => App.Close()));
                 };
 
-                var previousMenu = _taskTrayIcon.ContextMenuStrip;
+                var previousMenu = _trayMenu;
                 var menu = new TrayMenu(IsDarkTrayTheme);
-                _taskTrayIcon.ContextMenuStrip = menu;
+                _trayMenu = menu;
                 // A language/recent-list change can originate inside the old menu's click handler.
                 if (previousMenu != null)
                     Application.Current.Dispatcher.BeginInvoke(new Action(previousMenu.Dispose));
-                var open = new ToolStripMenuItem(UiText.Get("Shell.OpenApp", Assert.APP_DISPLAY_NAME));
-                open.Click += (_, _) => IoC.Get<MainWindowViewModel>().ShowMe();
-                menu.Items.Add(open);
+                var openDevices = new ToolStripMenuItem(UiText.Get("Shell.OpenDeviceList"));
+                openDevices.Click += (_, _) => IoC.Get<MainWindowViewModel>().ShowDeviceList();
+                menu.Items.Add(openDevices);
+                var openSessions = new ToolStripMenuItem(UiText.Get("Shell.OpenSessionWindow"));
+                openSessions.Click += (_, _) => _ = IoC.Get<SessionControlService>().OpenWorkspaceAsync();
+                menu.Items.Add(openSessions);
                 if (IoC.Get<ConfigurationService>().General.ShowRecentlySessionInTray)
                 {
                     var protocolBaseViewModels = IoC.Get<GlobalData>().VmItemList
@@ -126,7 +136,7 @@ namespace _1RM.Service
                             {
                                 GlobalEventHelper.OnRequestServerConnect?.Invoke(protocolBaseViewModel.Server, fromView: "Tray");
                             };
-                            _taskTrayIcon.ContextMenuStrip.Items.Add(button);
+                            menu.Items.Add(button);
                         }
                     }
                 }
@@ -135,7 +145,7 @@ namespace _1RM.Service
 
 
                 menu.Items.Add(new ToolStripSeparator());
-                _taskTrayIcon.ContextMenuStrip.Items.Add(exit);
+                menu.Items.Add(exit);
             });
 
             // After startup and initializing our application and when closing our window and minimize the application to tray we free memory with the following line:

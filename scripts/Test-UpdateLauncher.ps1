@@ -1,8 +1,8 @@
-param([string]$PublishDirectory=(Join-Path (Split-Path $PSScriptRoot -Parent) 'tmp\auto-update\final-publish'))
+﻿param([string]$PublishDirectory=(Join-Path (Split-Path $PSScriptRoot -Parent) 'tmp\auto-update\final-publish'))
 $ErrorActionPreference='Stop'
 $taskRoot=Split-Path $PSScriptRoot -Parent
 $taskWork=Join-Path $taskRoot ('tmp\auto-update\launcher-test-'+[Guid]::NewGuid().ToString('N'))
-$taskTarget=Join-Path $taskWork 'installed app 测试'
+$taskTarget=Join-Path $taskWork 'installed app test'
 $taskPayload=Join-Path $taskWork 'payload'
 New-Item -ItemType Directory -Path $taskTarget,(Join-Path $taskPayload 'updater') -Force | Out-Null
 $taskVs=& (Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe') -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -17,7 +17,7 @@ Copy-Item -LiteralPath (Join-Path $PublishDirectory 'xRemote.exe') -Destination 
 Copy-Item -LiteralPath $taskProbe -Destination (Join-Path $taskTarget 'xRemote.App.exe')
 function Quote-TaskArg([string]$value){ '"'+([regex]::Replace(([regex]::Replace($value,'(\\*)"','$1$1\"')),'(\\+)$','$1$1'))+'"' }
 function Start-TaskProbe([string]$marker){
-    $taskArgs=@($marker,'a path with spaces','quoted"value','trailing\','中文参数')
+    $taskArgs=@($marker,'a path with spaces','quoted"value','trailing\','Chinese argument')
     $taskProcess=Start-Process -FilePath (Join-Path $taskTarget 'xRemote.exe') -ArgumentList (($taskArgs | ForEach-Object { Quote-TaskArg $_ }) -join ' ') -WindowStyle Hidden -PassThru
     if(-not $taskProcess.WaitForExit(30000) -or $taskProcess.ExitCode -ne 0){throw 'Native launcher failed'}
     $taskDeadline=[DateTime]::UtcNow.AddSeconds(30)

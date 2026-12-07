@@ -16,7 +16,7 @@ using System.Windows.Shapes;
 namespace _1RM.View.ServerView
 {
     /// <summary>
-    /// TagsPanelView.xaml 的交互逻辑
+    /// TagsPanelView.xaml interaction logic
     /// </summary>
     public partial class TagsPanelView : UserControl
     {

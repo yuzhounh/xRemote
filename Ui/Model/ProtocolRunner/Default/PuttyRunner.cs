@@ -182,7 +182,7 @@ namespace _1RM.Model.ProtocolRunner.Default
                         });
 
 
-                        //// 创建一个 1x1 像素的图像，并填充为指定的颜色
+                        //// Create a 1x1 -pixel image and fill it with the specified color
                         //var color = Color.FromRgb(r, g, b);
                         //var bitmap = new WriteableBitmap(1, 1, 96, 96, PixelFormats.Bgra32, null);
                         //bitmap.Lock();
@@ -194,7 +194,7 @@ namespace _1RM.Model.ProtocolRunner.Default
                         //bitmap.AddDirtyRect(new Int32Rect(0, 0, 1, 1));
                         //bitmap.Unlock();
 
-                        //// 将生成的图像设置为 ImageBrush
+                        //// Set the generated image as ImageBrush
                         //brush = new ImageBrush(bitmap);
 
                     }
@@ -320,11 +320,11 @@ namespace _1RM.Model.ProtocolRunner.Default
                 // https://stackoverflow.com/questions/35411927/putty-command-line-automate-serial-commands-from-file
                 // https://documentation.help/PuTTY/using-cmdline-sercfg.html
                 // Any single digit from 5 to 9 sets the number of data bits.
-                // ‘1’, ‘1.5’ or ‘2’ sets the number of stop bits.
+                // '1', '1.5' or '2' sets the number of stop bits.
                 // Any other numeric string is interpreted as a baud rate.
-                // A single lower-case letter specifies the parity: ‘n’ for none, ‘o’ for odd, ‘e’ for even, ‘m’ for mark and ‘s’ for space.
-                // A single upper-case letter specifies the flow control: ‘N’ for none, ‘X’ for XON/XOFF, ‘R’ for RTS/CTS and ‘D’ for DSR/DTR.
-                // For example, ‘-sercfg 19200,8,n,1,N’ denotes a baud rate of 19200, 8 data bits, no parity, 1 stop bit and no flow control.
+                // A single lower-case letter specifies the parity: 'n' for none, 'o' for odd, 'e' for even, 'm' for mark and 's' for space.
+                // A single upper-case letter specifies the flow control: 'N' for none, 'X' for XON/XOFF, 'R' for RTS/CTS and 'D' for DSR/DTR.
+                // For example, '-sercfg 19200,8,n,1,N' denotes a baud rate of 19200, 8 data bits, no parity, 1 stop bit and no flow control.
                 serial.DecryptToConnectLevel();
                 return $@" -load ""{protocol.SessionId}"" -serial {serial.SerialPort} -sercfg {serial.BitRate},{serial.DataBits},{serial.GetParityFlag()},{serial.StopBits},{serial.GetFlowControlFlag()}";
             }

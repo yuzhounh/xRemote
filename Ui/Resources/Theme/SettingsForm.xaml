@@ -28,6 +28,7 @@
     </Style>
     <Style x:Key="SettingsAddButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonPrimaryStyle}">
         <Setter Property="Width" Value="88" /><Setter Property="Height" Value="40" />
+        <Setter Property="Foreground" Value="{DynamicResource BackgroundTextBrush}" />
         <Setter Property="Padding" Value="10,0" /><Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="Transparent" /><Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
@@ -42,7 +43,7 @@
     </Style>
     <Style x:Key="SettingsAddMenuItemStyle" TargetType="MenuItem">
         <Setter Property="Width" Value="88" /><Setter Property="Height" Value="40" />
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource BackgroundTextBrush}" />
         <Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" /><Setter Property="FontSize" Value="{DynamicResource GlobalFontSizeBody}" />
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
             <Border x:Name="Surface" CornerRadius="4" Background="Transparent" Padding="10,0">

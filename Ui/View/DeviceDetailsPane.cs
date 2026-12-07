@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
@@ -18,6 +18,8 @@ public sealed class DeviceDetailsPane : UserControl, IDisposable
     public ProtocolBaseViewModel Device { get; }
     public event Action? CloseRequested;
     private readonly string address;
+    // Session status comes from Windows WTS and is only polled for RDP connections.
+    private readonly bool rdp;
     private readonly TextBlock online = Value(), usage = Value(), sessionNote = Value(), hardwareNote = Value(), storageNote = Value();
     private readonly StackPanel sessionRows = new(), hardwareRows = new(), storageRows = new();
     private readonly Button refreshStatus, refreshHardware, refreshStorage;
@@ -31,6 +33,7 @@ public sealed class DeviceDetailsPane : UserControl, IDisposable
     {
         Device = device;
         address = (device.Server as ProtocolBaseWithAddressPort)?.Address ?? "";
+        rdp = device.Server is _1RM.Model.Protocol.RDP;
         SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
         SetResourceReference(FontSizeProperty, "GlobalFontSizeBody");
         SetResourceReference(ForegroundProperty, "BackgroundTextBrush");
@@ -72,7 +75,7 @@ public sealed class DeviceDetailsPane : UserControl, IDisposable
         refreshStatus = ActionButton("Remote.Refresh", ReloadStatus);
         var sessionActions = new StackPanel { Orientation = Orientation.Horizontal };
         sessionActions.Children.Add(ActionButton("Remote.ImportPairing", ImportPairing));
-        sessionActions.Children.Add(ActionButton("Device.ManageSessions", () =>
+        if (rdp) sessionActions.Children.Add(ActionButton("Device.ManageSessions", () =>
         {
             if (address.Length > 0) new RemoteSessionsWindow(address, Device.DisplayName) { Owner = Window.GetWindow(this) }.Show();
             return Task.CompletedTask;
@@ -166,6 +169,7 @@ public sealed class DeviceDetailsPane : UserControl, IDisposable
     private async Task ReloadStatus()
     {
         if (statusBusy || lifetime == null || disposed) return;
+        if (!rdp) { sessionNote.Text = UiText.Get("Device.SessionsRdpOnly"); return; }
         if (!Paired())
         {
             Device.SetRemoteSessionStatus(null); sessionNote.Text = UiText.Get("Device.PairingNeeded"); return;
@@ -185,7 +189,7 @@ public sealed class DeviceDetailsPane : UserControl, IDisposable
     private async Task ReloadHardware(bool refresh)
     {
         if (hardwareBusy || lifetime == null || disposed) return;
-        if (!Paired()) { hardwareNote.Text = UiText.Get("Device.PairingNeeded"); return; }
+        if (!Paired()) { if (hardware == null || refresh) hardwareNote.Text = UiText.Get("Device.PairingNeeded"); return; }
         hardwareBusy = true; refreshHardware.IsEnabled = false; hardwareNote.Text = UiText.Get("Device.Loading");
         try
         {
@@ -205,7 +209,7 @@ public sealed class DeviceDetailsPane : UserControl, IDisposable
     {
         if (storageBusy || lifetime == null || disposed) return;
         if (!refresh && DeviceInformationCache.IsStorageFresh(storage)) return;
-        if (!Paired()) { storageNote.Text = UiText.Get("Device.PairingNeeded"); return; }
+        if (!Paired()) { if (storage == null || refresh) storageNote.Text = UiText.Get("Device.PairingNeeded"); return; }
         storageBusy = true; refreshStorage.IsEnabled = false; storageNote.Text = UiText.Get("Device.Loading");
         try
         {
@@ -241,6 +245,7 @@ public sealed class DeviceDetailsPane : UserControl, IDisposable
     private void RenderSessions()
     {
         sessionRows.Children.Clear();
+        if (!rdp) { sessionNote.Text = UiText.Get("Device.SessionsRdpOnly"); return; }
         var state = Device.RemoteStatus;
         if (state == null) { sessionNote.Text = UiText.Get(Paired() ? "Device.UsageUnknownHint" : "Device.PairingNeeded"); return; }
         sessionNote.Text = state.Machine + " · " + Observed(state.ObservedAt)
@@ -273,10 +278,11 @@ public sealed class DeviceDetailsPane : UserControl, IDisposable
     {
         hardwareRows.Children.Clear(); hardwareNote.Text = Observed(info.ObservedAt);
         AddValue(hardwareRows, "Device.Machine", info.Machine);
-        if (info.Windows is { } windows)
+        if (!string.IsNullOrWhiteSpace(info.Model)) AddValue(hardwareRows, "Device.Model", info.Model);
+        if ((info.Windows ?? info.Os) is { } system)
         {
-            AddValue(hardwareRows, "Windows", Join(windows.Name, windows.Architecture, windows.DisplayVersion, windows.Version, windows.Build));
-            AddValue(hardwareRows, "Device.LastBoot", windows.LastBootAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? Unknown());
+            AddValue(hardwareRows, info.Windows != null ? "Windows" : "Device.System", Join(system.Name, system.Architecture, system.DisplayVersion, system.Version, system.Build));
+            AddValue(hardwareRows, "Device.LastBoot", system.LastBootAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? Unknown());
         }
         if (info.Cpu is { } cpu)
         {
@@ -284,7 +290,7 @@ public sealed class DeviceDetailsPane : UserControl, IDisposable
             if (cpu.Cores > 0) AddValue(hardwareRows, "Device.CpuLayout", UiText.Get("Device.CpuLayoutValue", cpu.Sockets, cpu.Cores, cpu.Threads));
         }
         AddValue(hardwareRows, "Device.Memory", Bytes(info.MemoryBytes));
-        var gpus = (info.Gpus ?? Array.Empty<string>()).Where(g => !g.Contains("basic display", StringComparison.OrdinalIgnoreCase) && !g.Contains("基本显示"));
+        var gpus = (info.Gpus ?? Array.Empty<string>()).Where(g => !g.Contains("basic display", StringComparison.OrdinalIgnoreCase) && !g.Contains("Basic Display"));
         AddValue(hardwareRows, "GPU", string.Join(" / ", gpus));
         if (info.Unavailable?.Length > 0) hardwareRows.Children.Add(Label("Device.Partial"));
     }

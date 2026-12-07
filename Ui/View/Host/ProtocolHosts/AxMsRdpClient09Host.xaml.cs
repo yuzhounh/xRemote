@@ -86,6 +86,9 @@ namespace _1RM.View.Host.ProtocolHosts
 
         private readonly System.Timers.Timer _loginResizeTimer; // timer for login resize, to fix the issue that the rdp client size is not correct when login
         private DateTime _lastLoginTime = DateTime.MinValue;
+        // Per connection attempt: tells a session the server rejected apart from one the user ended.
+        private DateTime? _connectedAt;
+        private bool _loginCompleted;
 
         private readonly object _rdpClientDisposeLock = new object();
 
@@ -172,6 +175,8 @@ namespace _1RM.View.Host.ProtocolHosts
 
         public void Dispose()
         {
+            _credentialPromptCancellation.Cancel();
+            _rdpSettings.SavePasswordAfterLogin = null;
             SimpleLogHelper.Debug($"Disposing {this.GetType().Name}({this.GetHashCode()})");
             _resizeEndTimer?.Dispose();
             _loginResizeTimer?.Dispose();
@@ -183,7 +188,7 @@ namespace _1RM.View.Host.ProtocolHosts
         {
             lock (_rdpClientDisposeLock)
             {
-                // 全屏模式下客户端机器发生了屏幕分辨率改变，则将RDP还原到窗口模式（仿照 MSTSC 的逻辑）
+                // If the client machine's screen resolution changes in full-screen mode, thenRDPrestore to window mode (mimicking MSTSC  logic)
                 if (_rdpClient?.FullScreen == true)
                 {
                     Execute.OnUIThread(() =>
@@ -293,6 +298,7 @@ namespace _1RM.View.Host.ProtocolHosts
                 };
                 _rdpClient.OnConnected += OnRdpClientConnected;
                 _rdpClient.OnLoginComplete += OnRdpClientLoginComplete;
+                _rdpClient.OnLogonError += OnRdpClientLogonError;
                 _rdpClient.OnNetworkStatusChanged += OnRdpNetworkStatusChanged;
                 ((System.ComponentModel.ISupportInitialize)(_rdpClient)).EndInit();
                 RdpHost.Child = _rdpClient;
@@ -504,7 +510,11 @@ namespace _1RM.View.Host.ProtocolHosts
             }
             _rdpClient.SetExtendedProperty("DeviceScaleFactor", (uint)100);
             if (_rdpSettings.RdpWindowResizeMode == ERdpWindowResizeMode.Stretch || _rdpSettings.RdpWindowResizeMode == ERdpWindowResizeMode.StretchFullScreen)
+            {
+                // Smart sizing needs EnableZoom to grow beyond the remote desktop's native size.
+                _rdpClient.SetExtendedProperty("EnableZoom", true);
                 _rdpClient.AdvancedSettings2.SmartSizing = true;
+            }
             // to enhance user experience, i let the form handled full screen
             _rdpClient.AdvancedSettings6.ContainerHandledFullScreen = 1;
 
@@ -757,6 +767,10 @@ namespace _1RM.View.Host.ProtocolHosts
                 RdpInitPerformance();
                 RdpInitGateway();
                 _rdpSettings.ApplyRdpControlAdditionalSettings(_rdpClient!);
+                // xRemote owns credential entry, including retries after NLA rejects a password.
+                var credentialControl = (IMsRdpClientNonScriptable5)_rdpClient!.GetOcx();
+                credentialControl.AllowPromptingForCredentials = false;
+                credentialControl.PromptForCredentials = false;
                 // Managed connections never revive themselves after a remote owner ends them.
                 if (_1RM.Service.DeviceControlClient.RequiresManualReconnect(_rdpSettings.Address))
                     _rdpClient!.AdvancedSettings5.EnableAutoReconnect = false;
@@ -788,6 +802,9 @@ namespace _1RM.View.Host.ProtocolHosts
                     Status = ProtocolHostStatus.Connecting;
                     GridLoading.Visibility = Visibility.Visible;
                     RdpHost.Visibility = Visibility.Collapsed;
+                    _connectedAt = null;
+                    _loginCompleted = false;
+                    _logonBlocked = false;
                     _rdpClient.Connect();
                     Status = ProtocolHostStatus.Connected;
                 }
@@ -943,7 +960,7 @@ namespace _1RM.View.Host.ProtocolHosts
             catch (Exception e)
             {
                 SimpleLogHelper.Error($"Error scheduling RDP client disposal on UI thread: {e}");
-                // 如果UI线程调度失败，直接处理
+                // IfUIUI thread scheduling failed; handle directly
                 DisposeRdpClient();
             }
             SimpleLogHelper.Debug("RDP Host: _rdpClient.Disposed.");
@@ -979,7 +996,7 @@ namespace _1RM.View.Host.ProtocolHosts
             {
                 while (true)
                 {
-                    // Window drag and drop resize only after mouse button release, 当拖动最大化的窗口时，需检测鼠标按键释放后再调整分辨率，详见：https://github.com/1Remote/1Remote/issues/553
+                    // Window drag and drop resize only after mouse button release, When dragging a maximized window, wait for the mouse button release before adjusting the resolution; see: https://github.com/1Remote/1Remote/issues/553
                     var isPressed = false;
                     Execute.OnUIThreadSync(() => { isPressed = Mouse.LeftButton == MouseButtonState.Pressed; });
                     if (!isPressed)

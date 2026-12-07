@@ -10,7 +10,7 @@ namespace _1RM.Service.DataSource.DAO
         AccessDenied,
         LostConnection,
         OK,
-        EncryptKeyError, // 数据加密密钥不匹配，唯一的原因是软件未使用官方发布版本.
+        EncryptKeyError, // The data encryption key does not match; the only cause is that the software is not an official build.
         OtherError,
     }
 

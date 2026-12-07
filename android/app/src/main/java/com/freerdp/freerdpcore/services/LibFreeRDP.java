@@ -2,12 +2,14 @@ package com.freerdp.freerdpcore.services;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Minimal Java ABI adapter for the pinned FreeRDP 3.32.1 Android client. */
 public class LibFreeRDP {
     public interface Listener {
         void connected();
         void failed(String error);
+        void disconnecting();
         void disconnected();
         void size(int width, int height);
         void graphics(int x, int y, int width, int height);
@@ -15,7 +17,16 @@ public class LibFreeRDP {
         int certificate(String commonName, String subject, String fingerprint, boolean changed);
         void pointer(int[] pixels, int width, int height, int hotX, int hotY);
     }
-    public static volatile Listener listener;
+    private static final ConcurrentHashMap<Long, Listener> listeners = new ConcurrentHashMap<>();
+
+    public static void register(long instance, Listener listener) {
+        if (instance == 0 || listeners.putIfAbsent(instance, listener) != null)
+            throw new IllegalStateException("FreeRDP instance already registered or invalid");
+    }
+
+    public static void unregister(long instance, Listener listener) {
+        listeners.remove(instance, listener);
+    }
     static {
         System.loadLibrary("freerdp-android");
         System.loadLibrary("freerdp-client3");
@@ -37,25 +48,25 @@ public class LibFreeRDP {
     public static native String freerdp_get_last_error_string(long instance);
 
     private static void OnPreConnect(long i) { }
-    private static void OnConnectionSuccess(long i) { Listener l=listener; if(l!=null)l.connected(); }
-    private static void OnConnectionFailure(long i) { Listener l=listener; if(l!=null)l.failed(freerdp_get_last_error_string(i)); }
-    private static void OnDisconnecting(long i) { }
-    private static void OnDisconnected(long i) { Listener l=listener; if(l!=null)l.disconnected(); }
-    private static void OnSettingsChanged(long i,int w,int h,int bpp) { Listener l=listener; if(l!=null)l.size(w,h); }
-    private static void OnGraphicsResize(long i,int w,int h,int bpp) { Listener l=listener; if(l!=null)l.size(w,h); }
-    private static void OnGraphicsUpdate(long i,int x,int y,int w,int h) { Listener l=listener; if(l!=null)l.graphics(x,y,w,h); }
-    private static boolean OnAuthenticate(long i,StringBuilder u,StringBuilder d,StringBuilder p) { Listener l=listener;return l!=null&&l.authenticate(u,d,p); }
+    private static void OnConnectionSuccess(long i) { Listener l=listeners.get(i); if(l!=null)l.connected(); }
+    private static void OnConnectionFailure(long i) { Listener l=listeners.get(i); if(l!=null)l.failed(freerdp_get_last_error_string(i)); }
+    private static void OnDisconnecting(long i) { Listener l=listeners.get(i); if(l!=null)l.disconnecting(); }
+    private static void OnDisconnected(long i) { Listener l=listeners.get(i); if(l!=null)l.disconnected(); }
+    private static void OnSettingsChanged(long i,int w,int h,int bpp) { Listener l=listeners.get(i); if(l!=null)l.size(w,h); }
+    private static void OnGraphicsResize(long i,int w,int h,int bpp) { Listener l=listeners.get(i); if(l!=null)l.size(w,h); }
+    private static void OnGraphicsUpdate(long i,int x,int y,int w,int h) { Listener l=listeners.get(i); if(l!=null)l.graphics(x,y,w,h); }
+    private static boolean OnAuthenticate(long i,StringBuilder u,StringBuilder d,StringBuilder p) { Listener l=listeners.get(i);return l!=null&&l.authenticate(u,d,p); }
     private static boolean OnGatewayAuthenticate(long i,StringBuilder u,StringBuilder d,StringBuilder p) { return false; }
     private static int OnVerifyCertificateEx(long i,String host,long port,String cn,String subject,String issuer,String fp,long flags) {
-        Listener l=listener;return l==null?0:l.certificate(cn,subject,fp,false);
+        Listener l=listeners.get(i);return l==null?0:l.certificate(cn,subject,fp,false);
     }
     private static int OnVerifyChangedCertificateEx(long i,String host,long port,String cn,String subject,String issuer,String fp,String oldSubject,String oldIssuer,String oldFp,long flags) {
-        Listener l=listener;return l==null?0:l.certificate(cn,subject,fp,true);
+        Listener l=listeners.get(i);return l==null?0:l.certificate(cn,subject,fp,true);
     }
     private static boolean OnExperimentalFeature(long i,int feature) { return false; }
     private static void OnRemoteClipboardChanged(long i,String text) { }
     private static void OnRemoteClipboardImageChanged(long i,byte[] data) { }
-    private static void OnPointerSet(long i,int[] pixels,int w,int h,int hotX,int hotY) { Listener l=listener;if(l!=null)l.pointer(pixels,w,h,hotX,hotY); }
+    private static void OnPointerSet(long i,int[] pixels,int w,int h,int hotX,int hotY) { Listener l=listeners.get(i);if(l!=null)l.pointer(pixels,w,h,hotX,hotY); }
     private static void OnPointerSetNull(long i) { }
     private static void OnPointerSetDefault(long i) { }
     private static void OnRailWindowUpdate(long i,long id,int w,int h,int[] pixels) { }

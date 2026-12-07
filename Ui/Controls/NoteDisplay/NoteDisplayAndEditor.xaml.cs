@@ -135,7 +135,7 @@ namespace _1RM.Controls.NoteDisplay
                         if (_currentView == View.Normal)
                         {
                             TbMarkdown.Text = Server?.Note ?? "";
-                            // 只能拷贝，不能编辑
+                            // Copy only, cannot edit
                             GridButtons.Visibility = Visibility.Hidden;
                             ButtonSave.IsEnabled = false;
                             TbMarkdown.IsReadOnly = true;

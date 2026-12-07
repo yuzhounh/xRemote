@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
@@ -22,6 +23,70 @@ namespace _1RM.Utils
             return (false, null);
         }
 
+        // Proxy fake-IP DNS answers with addresses from the 198.18.0.0/15 benchmarking range.
+        private static readonly IPAddress FakeIpNetwork = IPAddress.Parse("198.18.0.0");
+
+        // RDP X.224 Connection Request (SSL|HYBRID): it only negotiates security and never creates a session.
+        private static readonly byte[] RdpConnectionRequest =
+        {
+            0x03, 0x00, 0x00, 0x13, 0x0E, 0xE0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x08, 0x00, 0x03, 0x00, 0x00, 0x00
+        };
+
+        private static bool IsInPrefix(IPAddress address, IPAddress network, int prefixLength)
+        {
+            var a = address.GetAddressBytes();
+            var n = network.GetAddressBytes();
+            if (a.Length != n.Length || prefixLength <= 0 || prefixLength > a.Length * 8) return false;
+            var full = prefixLength / 8;
+            for (var i = 0; i < full; i++)
+                if (a[i] != n[i]) return false;
+            var rest = prefixLength % 8;
+            return rest == 0 || a[full] >> (8 - rest) == n[full] >> (8 - rest);
+        }
+
+        /// <summary>
+        /// true if a local TUN proxy (e.g. Clash/mihomo) rather than the target completed the handshake: the target is on
+        /// a directly attached subnet but the socket left through another interface, or the target is a fake-IP address.
+        /// </summary>
+        internal static bool IsAcceptedByLocalProxy(Socket socket)
+        {
+            if (socket.LocalEndPoint is not IPEndPoint local || socket.RemoteEndPoint is not IPEndPoint remote) return false;
+            var target = remote.Address.IsIPv4MappedToIPv6 ? remote.Address.MapToIPv4() : remote.Address;
+            var source = local.Address.IsIPv4MappedToIPv6 ? local.Address.MapToIPv4() : local.Address;
+            if (IPAddress.IsLoopback(target)) return false;
+            if (IsInPrefix(target, FakeIpNetwork, 15)) return true;
+            var onLinkSources = NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == OperationalStatus.Up)
+                .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+                .Where(u => u.Address.AddressFamily == target.AddressFamily && IsInPrefix(target, u.Address, u.PrefixLength))
+                .Select(u => u.Address)
+                .ToList();
+            return onLinkSources.Count > 0 && !onLinkSources.Contains(source);
+        }
+
+        /// <summary>
+        /// Behind a local proxy only a reply proves the target is up.
+        /// return true if the target answered, false if the proxy closed the connection, null if nothing arrived in time.
+        /// </summary>
+        private static async Task<bool?> WaitForTargetReplyAsync(Socket socket, int timeOutMillisecond, CancellationToken cancellationToken)
+        {
+            var watch = Stopwatch.StartNew();
+            var requestSent = false;
+            while (watch.ElapsedMilliseconds < timeOutMillisecond)
+            {
+                await Task.Delay(30, cancellationToken);
+                // Readable with nothing to read means the connection was closed.
+                if (socket.Poll(0, SelectMode.SelectRead)) return socket.Available > 0;
+                // SSH, VNC, FTP and Telnet servers speak first; anything else is asked as an RDP client would.
+                if (!requestSent && watch.ElapsedMilliseconds >= Math.Min(300, timeOutMillisecond / 3))
+                {
+                    socket.Send(RdpConnectionRequest);
+                    requestSent = true;
+                }
+            }
+            return null;
+        }
+
         /// <summary>
         /// return true if connected, false if not connected, null if timeout or cancelled.
         /// </summary>
@@ -31,6 +96,7 @@ namespace _1RM.Utils
             using var client = isIPv6 ? new TcpClient(iPv6!.AddressFamily) : new TcpClient();
             try
             {
+                var watch = Stopwatch.StartNew();
                 var cts = new CancellationTokenSource();
                 cancellationToken ??= cts.Token;
 #if NETCOREAPP
@@ -57,6 +123,14 @@ namespace _1RM.Utils
                 }
 
                 await connectTask;
+
+                if (IsAcceptedByLocalProxy(client.Client))
+                {
+                    var budget = Math.Min(Math.Max(timeOutMillisecond - (int)watch.ElapsedMilliseconds, 100), 2000);
+                    var answered = await WaitForTargetReplyAsync(client.Client, budget, (CancellationToken)cancellationToken);
+                    SimpleLogHelper.Debug($"TcpHelper: {address}:{port} was accepted by a local proxy, target answered = {answered}");
+                    return answered;
+                }
 
                 SimpleLogHelper.Debug($"TcpHelper: Connected to {address}:{port}");
                 return true;

@@ -43,8 +43,8 @@
     <string name="ui_connection_address" formatted="false">"Connection address"</string>
     <string name="ui_connection_closed" formatted="false">"Connection closed"</string>
     <string name="ui_connection_closed_2" formatted="false">" · Connection closed"</string>
+    <string name="ui_reconnect">Reconnect</string>
     <string name="ui_connection_error" formatted="false">"Connection error"</string>
-    <string name="ui_connection_failed" formatted="false">"Connection failed"</string>
     <string name="ui_connection_failed_check_mac_screen_sharing_and_password" formatted="false">"Connection failed; check Mac screen sharing and password."</string>
     <string name="ui_connection_failed_confirm_the_device_is_online_and_retr" formatted="false">"Connection failed; confirm the device is online and retry."</string>
     <string name="ui_connection_initialization_failed_return_to_the_device_l" formatted="false">"Connection initialization failed; return to the device list and retry"</string>
@@ -72,7 +72,8 @@
     <string name="ui_devices_and_settings" formatted="false">"Devices and settings"</string>
     <string name="ui_devices_failed" formatted="false">" devices · failed "</string>
     <string name="ui_devices_n_n" formatted="false">" devices\n\n"</string>
-    <string name="ui_devices_need_manual_connection_confirmation" formatted="false">"  devices need manual connection confirmation"</string>
+    <string name="ui_preview_devices_skipped" formatted="false">" devices skipped"</string>
+    <string name="ui_preview_kept_during_use" formatted="false">": Device in use. Kept the existing thumbnail."</string>
     <string name="ui_devices_partially_updated" formatted="false">" devices · Partially updated "</string>
     <string name="ui_devices_reachable" formatted="false">"Devices reachable "</string>
     <string name="ui_disconnect" formatted="false">"Disconnect"</string>
@@ -136,7 +137,12 @@
     <string name="ui_n_nre_read_windows_cpu_memory_and_gpu_they_still_comple" formatted="false">"\n\nRe-read Windows, CPU, memory and GPU. They still complete and are saved sequentially after the window closes."</string>
     <string name="ui_n_nverify_and_then_connect" formatted="false">"\n\nverify and then connect."</string>
     <string name="ui_ncertificate_name" formatted="false">"\nCertificate name: "</string>
-    <string name="ui_network_configuration_imported" formatted="false">"Network configuration imported"</string>
+    <string name="ui_network_configuration_pending">Network configuration saved. It will apply when the remote session closes.</string>
+    <string name="ui_applying_network_configuration">Applying the new network configuration…</string>
+    <string name="ui_network_configuration_applied">New network configuration is active.</string>
+    <string name="ui_network_configuration_restored">The new configuration failed. The previous configuration is active.</string>
+    <string name="ui_network_configuration_retained">The new configuration failed. The previous configuration is saved. Refresh to reconnect.</string>
+    <string name="ui_network_configuration_failed">Could not apply the network configuration. Check the peers and import it again.</string>
     <string name="ui_nexisting_storage_data_is_unchanged_and_still_refreshed" formatted="false">"\nExisting storage data is unchanged and still refreshed separately in device details."</string>
     <string name="ui_nfull_account" formatted="false">"\nFull account: "</string>
     <string name="ui_no_active_remote_connections" formatted="false">"No active remote connections"</string>
@@ -149,7 +155,6 @@
     <string name="ui_no_signed_in_accounts_currently" formatted="false">"No signed-in accounts currently"</string>
     <string name="ui_not_recorded" formatted="false">"Not recorded"</string>
     <string name="ui_not_reported" formatted="false">"Not reported"</string>
-    <string name="ui_nsave_credentials_under_account_and_password_or_connect" formatted="false">"\nSave credentials under account and password, or connect manually first to confirm the device certificate, then update the preview."</string>
     <string name="ui_nsource_name" formatted="false">"\nSource name: "</string>
     <string name="ui_offline_devices" formatted="false">"Offline devices"</string>
     <string name="ui_online_devices" formatted="false">"Online devices"</string>
@@ -179,6 +184,8 @@
     <string name="ui_rename" formatted="false">"Rename"</string>
     <string name="ui_restore_full_desktop" formatted="false">"Restore full desktop"</string>
     <string name="ui_return_to_devices" formatted="false">"Return to devices"</string>
+    <string name="ui_edit_credentials_and_retry">Edit credentials and retry</string>
+    <string name="ui_connected_credential_change_failed">Connected. The credential preference could not be saved.</string>
     <string name="ui_returning_stops_it" formatted="false">" (returning stops it)"</string>
     <string name="ui_s_connection_n_nthe_account_stays_signed_in_programs_an" formatted="false">" 's connection?\n\nThe account stays signed in; programs and tasks are preserved."</string>
     <string name="ui_save" formatted="false">"Save"</string>
@@ -223,7 +230,6 @@
     <string name="ui_the_device_management_service_must_be_updated_to_read_h" formatted="false">"The device management service must be updated to read hardware information"</string>
     <string name="ui_the_device_management_service_must_be_updated_to_refres" formatted="false">"The device management service must be updated to refresh storage separately"</string>
     <string name="ui_the_management_pairing_file_for_this_device_has_not_bee" formatted="false">"The management pairing file for this device has not been imported"</string>
-    <string name="ui_the_password_could_not_be_saved_but_this_connection_can" formatted="false">"The password could not be saved, but this connection can continue"</string>
     <string name="ui_the_password_could_not_be_saved_please_retry" formatted="false">"The password could not be saved; please retry"</string>
     <string name="ui_the_session_changed_please_refresh_and_retry" formatted="false">"The session changed; please refresh and retry"</string>
     <string name="ui_the_username_or_password_was_not_verified_check_this_co" formatted="false">"The username or password was not verified; check this computer's Windows sign-in credentials."</string>
@@ -237,7 +243,7 @@
     <string name="ui_total_capacity" formatted="false">" / Total capacity "</string>
     <string name="ui_total_capacity_2" formatted="false">"Total capacity "</string>
     <string name="ui_unknown" formatted="false">"Unknown"</string>
-    <string name="ui_update_desktop_thumbnail" formatted="false">"Update desktop thumbnail"</string>
+    <string name="ui_update_desktop_thumbnail" formatted="false">"Connect and update thumbnail"</string>
     <string name="ui_update_failed_the_previous_cache_is_kept" formatted="false">"Update failed; the previous cache is kept"</string>
     <string name="ui_update_incomplete_showing_the_previous_result" formatted="false">"Update incomplete; showing the previous result."</string>
     <string name="ui_update_the_device_management_service_and_refresh" formatted="false">"Update the device management service and refresh"</string>

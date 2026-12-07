@@ -15,42 +15,42 @@ namespace _1RM.Utils.WindowsApi.Credential
         public enum CredentialTypeEnum : uint
         {
             /// <summary>
-            /// 通用证书,不特定于任何认证包
+            /// Generic certificate,not specific to any authentication package
             /// </summary>
             Generic = 1,
 
             /// <summary>
-            /// 密码证书,可由 NTLM、Kerberos、Negotiate 认证包自动使用
+            /// password certificate,may be provided by NTLM, Kerberos, Negotiate authentication package is used automatically
             /// </summary>
             DomainPassword = 2,
 
             /// <summary>
-            /// 证书证书,可由 Kerberos、Negotiate、Schannel 认证包自动使用
+            /// Certificate,may be provided by Kerberos, Negotiate, Schannel authentication package is used automatically
             /// </summary> 
             DomainCertificate = 3,
 
             /// <summary>
-            /// 不再支持的域可见密码
+            /// no longer supported domain-visible password
             /// </summary>
             DomainVisiblePassword = 4,
 
             /// <summary>
-            /// 通用证书证书,适用于通用认证包 
+            /// Generic certificate,applies to generic authentication packages
             /// </summary>
             GenericCertificate = 5,
 
             /// <summary>
-            /// 扩展 Negotiate 包支持的证书
+            /// Extend Negotiate certificates supported by the package
             /// </summary>
             DomainExtended = 6,
 
             /// <summary>
-            /// 支持的最大证书类型数 
+            /// maximum number of supported certificate types
             /// </summary>
             Maximum = 7,
 
             /// <summary>
-            /// 扩展的最大支持证书类型数,允许新应用在旧系统上运行
+            /// maximum number of supported certificate types to extend,allow new apps to run on older systems
             /// </summary>
             MaximumEx = Maximum + 1000
         }
@@ -157,7 +157,7 @@ namespace _1RM.Utils.WindowsApi.Credential
             }
             finally
             {
-                // 释放并清零（若用 SecureString 源更佳：Marshal.SecureStringToCoTaskMemUnicode + ZeroFree）
+                // Free and zero (if using SecureString source is better: Marshal.SecureStringToCoTaskMemUnicode + ZeroFree)
                 if (credential.CredentialBlob != IntPtr.Zero)
                     Marshal.ZeroFreeCoTaskMemUnicode(credential.CredentialBlob);
             }

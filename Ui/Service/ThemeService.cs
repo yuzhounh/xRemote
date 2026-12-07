@@ -189,7 +189,7 @@ namespace _1RM.Service
             SetKey(rd, "PlaceholderTextBrush", MutedText(0.68));
             // Text uses a lighter semantic color on dark surfaces; control accent colors stay unchanged.
             SetKey(rd, "ValidationErrorBrush", ColorAndBrushHelper.ColorToMediaBrush(darkMenu ? "#FF8A80" : "#B22222"));
-            SetKey(rd, "ReadableAccentTextBrush", ColorAndBrushHelper.ColorToMediaBrush(darkMenu ? theme.AccentLightColor : theme.AccentMidColor));
+            SetKey(rd, "ReadableAccentTextBrush", ColorAndBrushHelper.ColorToMediaBrush(PickReadableAccent(background, bodyText)));
             // Match LightNote's neutral scrollbar palette independently of the accent color.
             SetKey(rd, "ScrollBarThumbBrush", ColorAndBrushHelper.ColorToMediaBrush(darkMenu ? "#2F343A" : "#EEF0F2"));
             SetKey(rd, "ScrollBarThumbHoverBrush", ColorAndBrushHelper.ColorToMediaBrush(darkMenu ? "#3F454D" : "#DDE1E5"));
@@ -200,6 +200,8 @@ namespace _1RM.Service
             SetKey(rd, "MenuHoverColor", ColorAndBrushHelper.HexColorToMediaColor(menuHover));
             SetKey(rd, "MenuHoverBrush", ColorAndBrushHelper.ColorToMediaBrush(menuHover));
             SetKey(rd, "MenuBorderBrush", ColorAndBrushHelper.ColorToMediaBrush(stockLight ? "#D9D9D9" : stockDark ? "#454545" : "#707A8C"));
+            SetKey(rd, "TabSearchBorderBrush", ColorAndBrushHelper.ColorToMediaBrush(darkMenu ? "#50565F" : "#D8DCE1"));
+            SetKey(rd, "TabSearchFocusBorderBrush", ColorAndBrushHelper.ColorToMediaBrush(darkMenu ? "#788899" : "#AAB8C8"));
             SetKey(rd, "LauncherSurfaceBrush", ColorAndBrushHelper.ColorToMediaBrush(theme.PrimaryMidColor));
             SetKey(rd, "LauncherSecondaryBrush", ColorAndBrushHelper.ColorToMediaBrush(stockLight ? "#686868" : theme.PrimaryTextColor));
             SetKey(rd, "LauncherSelectedBrush", ColorAndBrushHelper.ColorToMediaBrush(stockLight ? "#FFFFFF" : theme.PrimaryLightColor));
@@ -240,12 +242,22 @@ namespace _1RM.Service
             // Both windows share the same strip; light palettes need opaque selected tabs.
             var primary = ColorAndBrushHelper.HexColorToMediaColor(theme.PrimaryMidColor);
             bool lightTabs = primary.R * .299 + primary.G * .587 + primary.B * .114 >= 128;
-            SetKey(rd, "SessionTabStripBrush", ColorAndBrushHelper.ColorToMediaBrush(stockLight ? "#E0E0E0" : theme.PrimaryMidColor));
-            SetKey(rd, "SessionTabSelectedBrush", ColorAndBrushHelper.ColorToMediaBrush(lightTabs ? "#FFFFFF" : "#32FFFFFF"));
-            SetKey(rd, "SessionTabHoverBrush", ColorAndBrushHelper.ColorToMediaBrush(lightTabs ? (stockLight ? "#EEEEEE" : "#60FFFFFF") : "#12FFFFFF"));
+            var captionFrame = SystemParameters.HighContrast ? SystemColors.WindowColor
+                : ColorAndBrushHelper.HexColorToMediaColor(stockLight ? "#D3E3FD" : stockDark ? "#202124" : theme.PrimaryMidColor);
+            var captionForeground = SystemParameters.HighContrast ? SystemColors.WindowTextColor
+                : ColorAndBrushHelper.HexColorToMediaColor(stockLight ? "#000000" : stockDark ? "#FFFFFF" : theme.PrimaryTextColor);
+            SetKey(rd, "ChromiumFrameBrush", new SolidColorBrush(captionFrame));
+            SetKey(rd, "ChromiumCaptionForegroundBrush", new SolidColorBrush(captionForeground));
+            SetKey(rd, "ChromiumCaptionHoverBrush", new SolidColorBrush(Color.FromArgb(0x1A, captionForeground.R, captionForeground.G, captionForeground.B)));
+            SetKey(rd, "ChromiumCaptionPressedBrush", new SolidColorBrush(Color.FromArgb(0x33, captionForeground.R, captionForeground.G, captionForeground.B)));
+            SetKey(rd, "ChromiumPanelBrush", SystemParameters.HighContrast ? SystemColors.WindowBrush : ColorAndBrushHelper.ColorToMediaBrush(stockLight ? "#FFFFFF" : stockDark ? "#292A2D" : theme.BackgroundColor));
+            SetKey(rd, "SessionTabStripBrush", new SolidColorBrush(captionFrame));
+            SetKey(rd, "SessionTabSelectedBrush", SystemParameters.HighContrast ? SystemColors.WindowBrush : ColorAndBrushHelper.ColorToMediaBrush(stockLight ? "#FFFFFF" : stockDark ? "#35363A" : theme.BackgroundColor));
+            SetKey(rd, "SessionTabHoverBrush", new SolidColorBrush(Color.FromArgb(0x1A, captionForeground.R, captionForeground.G, captionForeground.B)));
             SetKey(rd, "SessionTabSeparatorBrush", ColorAndBrushHelper.ColorToMediaBrush(lightTabs ? (stockLight ? "#DADADA" : "#40000000") : (theme.ThemeName == "Dark" ? "#406F7378" : "#40FFFFFF")));
-            SetKey(rd, "SessionTabActionHoverBrush", ColorAndBrushHelper.ColorToMediaBrush(lightTabs ? "#10000000" : "#20FFFFFF"));
-            SetKey(rd, "SessionTabActionPressedBrush", ColorAndBrushHelper.ColorToMediaBrush(lightTabs ? "#20000000" : "#35FFFFFF"));
+            SetKey(rd, "SessionTabActionHoverBrush", new SolidColorBrush(Color.FromArgb(0x1A, captionForeground.R, captionForeground.G, captionForeground.B)));
+            SetKey(rd, "SessionTabActionPressedBrush", new SolidColorBrush(Color.FromArgb(0x33, captionForeground.R, captionForeground.G, captionForeground.B)));
+            SetKey(rd, "SessionTabPrefixBackgroundBrush", new SolidColorBrush(Color.FromArgb(0x0D, captionForeground.R, captionForeground.G, captionForeground.B)));
             SetKey(rd, "SessionTabPrefixBrush", ColorAndBrushHelper.ColorToMediaBrush(lightTabs ? (stockLight ? "#ECECEC" : "#60FFFFFF") : "#12FFFFFF"));
             SetKey(rd, "PrimaryLightBrush", ColorAndBrushHelper.ColorToMediaBrush(theme.PrimaryLightColor));
             SetKey(rd, "PrimaryDarkBrush", ColorAndBrushHelper.ColorToMediaBrush(theme.PrimaryDarkColor));
@@ -256,6 +268,37 @@ namespace _1RM.Service
             SetKey(rd, "AccentTextBrush", ColorAndBrushHelper.ColorToMediaBrush(theme.AccentTextColor));
             SetKey(rd, "BackgroundBrush", ColorAndBrushHelper.ColorToMediaBrush(theme.BackgroundColor));
             SetKey(rd, "BackgroundTextBrush", ColorAndBrushHelper.ColorToMediaBrush(theme.BackgroundTextColor));
+
+            // Readable accent colours for accent-tinted text drawn on the primary surface
+            // (cards, sidebar-style panels) or on the page background. Several shipped
+            // palettes have an accent that sits too close to their primary/background
+            // colour, so pick the accent variant with the best contrast and fall back to
+            // the surface's body text colour when none of them is readable enough.
+            Color PickReadableAccent(Color surface, Color fallback)
+            {
+                var candidates = new[]
+                {
+                    ColorAndBrushHelper.HexColorToMediaColor(theme.AccentMidColor),
+                    ColorAndBrushHelper.HexColorToMediaColor(theme.AccentLightColor),
+                    ColorAndBrushHelper.HexColorToMediaColor(theme.AccentDarkColor),
+                };
+                double best = -1;
+                var bestColor = fallback;
+                foreach (var candidate in candidates)
+                {
+                    var ratio = ContrastRatio(candidate, surface);
+                    if (ratio > best)
+                    {
+                        best = ratio;
+                        bestColor = candidate;
+                    }
+                }
+                return best >= 4.5 ? bestColor : fallback;
+            }
+            var primarySurface = ColorAndBrushHelper.HexColorToMediaColor(theme.PrimaryMidColor);
+            var primaryText = ColorAndBrushHelper.HexColorToMediaColor(theme.PrimaryTextColor);
+            SetKey(rd, "AccentOnPrimaryBrush", ColorAndBrushHelper.ColorToMediaBrush(PickReadableAccent(primarySurface, primaryText)));
+            SetKey(rd, "AccentOnBackgroundBrush", ColorAndBrushHelper.ColorToMediaBrush(PickReadableAccent(background, bodyText)));
 
             SetKey(rd, "PrimaryColor", ColorAndBrushHelper.HexColorToMediaColor(theme.AccentMidColor));
             SetKey(rd, "DarkPrimaryColor", ColorAndBrushHelper.HexColorToMediaColor(theme.AccentDarkColor));
@@ -290,6 +333,20 @@ namespace _1RM.Service
             _appResourceDictionary.MergedDictionaries.Add(rd);
         }
 
+        private static double SrgbChannel(double c) => c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+
+        private static double RelativeLuminance(Color c) =>
+            0.2126 * SrgbChannel(c.R / 255.0) + 0.7152 * SrgbChannel(c.G / 255.0) + 0.0722 * SrgbChannel(c.B / 255.0);
+
+        private static double ContrastRatio(Color a, Color b)
+        {
+            var la = RelativeLuminance(a);
+            var lb = RelativeLuminance(b);
+            var hi = Math.Max(la, lb);
+            var lo = Math.Min(la, lb);
+            return (hi + 0.05) / (lo + 0.05);
+        }
+
         private static FontFamily GetFontFamily(string name)
         {
             // set default font family
@@ -297,8 +354,8 @@ namespace _1RM.Service
             fontFamily ??= Fonts.SystemFontFamilies.FirstOrDefault(x => string.Equals(x.Source, "Microsoft YaHei", StringComparison.CurrentCultureIgnoreCase));
             fontFamily ??= Fonts.SystemFontFamilies.FirstOrDefault(x => x.Source.EndsWith("YaHei", StringComparison.OrdinalIgnoreCase));
             fontFamily ??= Fonts.SystemFontFamilies.FirstOrDefault(x => x.Source.IndexOf("YaHei", StringComparison.OrdinalIgnoreCase) >= 0);
-            fontFamily ??= Fonts.SystemFontFamilies.FirstOrDefault(x => x.Source.IndexOf("雅黑", StringComparison.OrdinalIgnoreCase) >= 0);
-            fontFamily ??= Fonts.SystemFontFamilies.FirstOrDefault(x => x.Source.IndexOf("雅黑", StringComparison.OrdinalIgnoreCase) >= 0);
+            fontFamily ??= Fonts.SystemFontFamilies.FirstOrDefault(x => x.Source.IndexOf("YaHei", StringComparison.OrdinalIgnoreCase) >= 0);
+            fontFamily ??= Fonts.SystemFontFamilies.FirstOrDefault(x => x.Source.IndexOf("YaHei", StringComparison.OrdinalIgnoreCase) >= 0);
 
             return fontFamily ?? Fonts.SystemFontFamilies.First();
         }

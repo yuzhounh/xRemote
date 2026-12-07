@@ -253,11 +253,11 @@ namespace _1RM.Utils.WindowsApi.Credential
         /// var result = CredentialPrompt.PromptForWindowsCredentials("Hi", "body", new WindowInteropHelper(this).Handle);
         /// if (result?.HasNoError == true)
         /// {
-        ///     MessageBox.Show($"输入的信息：\r\n  {result.UserName} \r\n {result.Password} \r\n {result.DomainName} \r\n {result.IsSaveChecked}");
+        ///     MessageBox.Show($"Entered information: \r\n  {result.UserName} \r\n {result.Password} \r\n {result.DomainName} \r\n {result.IsSaveChecked}");
         /// }
         /// else
         /// {
-        ///     MessageBox.Show("密码未输入完成");
+        ///     MessageBox.Show("Password entry is incomplete");
         /// }
         /// </code>
         /// </example>

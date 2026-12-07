@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
+using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using _1RM.Model;
@@ -17,6 +18,11 @@ namespace _1RM.View.Host.ProtocolHosts
     public sealed partial class VncHost : HostBase
     {
         private readonly VNC _vncBase;
+        private int _closeRequested;
+        private bool IsClosing => Volatile.Read(ref _closeRequested) != 0;
+        private CancellationTokenSource? _connectAttempt;
+        private int _connectionGeneration;
+        private MacTransferWindow? _macTransfer;
 
         public static VncHost Create(VNC protocolServer)
         {
@@ -39,6 +45,12 @@ namespace _1RM.View.Host.ProtocolHosts
             Vnc.ConnectionLost += OnConnectionLost;
 
             _vncBase = vnc;
+
+            if (MacTransferService.MatchesMacProfile(vnc.Address, vnc.DisplayName) && vnc.GetPort() == 5900)
+            {
+                AddMacTransferAction("MacTransfer.CopyText", SendClipboardToMac);
+                AddMacTransferAction("MacTransfer.SendFiles", SendFilesToMac);
+            }
 
             MenuItems.Add(new System.Windows.Controls.Separator());
             MenuItems.Add(new System.Windows.Controls.MenuItem()
@@ -87,41 +99,76 @@ namespace _1RM.View.Host.ProtocolHosts
 
         #region Base Interface
 
-        public override void Conn()
+        private void AddMacTransferAction(string key, Action action)
         {
-            Status = ProtocolHostStatus.Connecting;
-            if (Vnc.IsConnected)
-                Vnc.Disconnect();
-            Status = ProtocolHostStatus.Connecting;
-            GridLoading.Visibility = Visibility.Visible;
-            VncFormsHost.Visibility = Visibility.Collapsed;
-            Vnc.VncPort = _vncBase.GetPort();
-            Vnc.GetPassword = () => UnSafeStringEncipher.DecryptOrReturnOriginalString(_vncBase.Password);
-            if (Vnc.VncPort <= 0)
-                Vnc.VncPort = 5900;
+            var item = new MenuItem { Command = new RelayCommand(_ => action(), _ => !IsClosing && Status == ProtocolHostStatus.Connected) };
+            UiText.Bind(item, HeaderedItemsControl.HeaderProperty, key); MenuItems.Add(item);
+        }
+
+        private void SendClipboardToMac()
+        {
+            if (_macTransfer != null) { _macTransfer.Activate(); return; }
             try
             {
-                Vnc.Connect(_vncBase.Address, false, _vncBase.VncWindowResizeMode == VNC.EVncWindowResizeMode.Stretch);
-                VncFormsHost.Visibility = Visibility.Visible;
-                GridLoading.Visibility = Visibility.Collapsed;
-                GridMessageBox.Visibility = Visibility.Collapsed;
-                Status = ProtocolHostStatus.Connected;
+                if (!Clipboard.ContainsText()) { MessageBoxHelper.Info(UiText.Get("MacTransfer.Empty")); return; }
+                ShowMacTransfer(new MacTransferWindow(Clipboard.GetText(TextDataFormat.UnicodeText), null));
             }
+            catch (Exception exception) { MessageBoxHelper.ErrorAlert(UiText.Get("MacTransfer.Failed", exception.Message)); }
+        }
+
+        private void SendFilesToMac()
+        {
+            if (_macTransfer != null) { _macTransfer.Activate(); return; }
+            var picker = new Microsoft.Win32.OpenFileDialog { Multiselect = true, CheckFileExists = true, Title = UiText.Get("MacTransfer.SendFiles") };
+            if (picker.ShowDialog(Window.GetWindow(this)) != true) return;
+            try { ShowMacTransfer(new MacTransferWindow(null, MacTransferService.PlanFiles(picker.FileNames))); }
+            catch (Exception exception) { MessageBoxHelper.ErrorAlert(UiText.Get("MacTransfer.Failed", exception.Message)); }
+        }
+
+        private void ShowMacTransfer(MacTransferWindow window)
+        {
+            _macTransfer = window; window.Owner = Window.GetWindow(this);
+            window.Closed += (_, _) => _macTransfer = null; window.Show();
+        }
+
+        public override async void Conn()
+        {
+            if (IsClosing || _connectAttempt != null) return;
+            using var attempt = new CancellationTokenSource();
+            _connectAttempt = attempt;
+            try
+            {
+                if (Vnc.IsConnected) Vnc.Disconnect();
+                _connectionGeneration++;
+                Status = ProtocolHostStatus.Connecting;
+                GridLoading.Visibility = Visibility.Visible;
+                VncFormsHost.Visibility = Visibility.Collapsed;
+                int port = _vncBase.GetPort();
+                Vnc.VncPort = port > 0 ? port : 5900;
+                Vnc.GetPassword = () => UnSafeStringEncipher.DecryptOrReturnOriginalString(_vncBase.Password);
+                await Vnc.ConnectAsync(_vncBase.Address, false,
+                    _vncBase.VncWindowResizeMode == VNC.EVncWindowResizeMode.Stretch, attempt.Token);
+            }
+            catch (OperationCanceledException) when (attempt.IsCancellationRequested) { }
             catch (Exception e)
             {
+                if (IsClosing) return;
                 _invokeOnClosedWhenDisconnected = false;
+                Status = ProtocolHostStatus.Disconnected;
                 VncFormsHost.Visibility = Visibility.Collapsed;
-                GridLoading.Visibility = Visibility.Visible;
+                GridLoading.Visibility = Visibility.Collapsed;
                 GridMessageBox.Visibility = Visibility.Visible;
 
                 TbMessageTitle.Visibility = Visibility.Collapsed;
                 BtnReconn.Visibility = Visibility.Visible;
                 TbMessage.Text = e.Message;
             }
+            finally { _connectAttempt = null; }
         }
 
         public override void ReConn()
         {
+            if (IsClosing || _connectAttempt != null) return;
             VncFormsHost.Visibility = Visibility.Collapsed;
             GridLoading.Visibility = Visibility.Visible;
             GridMessageBox.Visibility = Visibility.Collapsed;
@@ -132,15 +179,20 @@ namespace _1RM.View.Host.ProtocolHosts
 
         public override void Close()
         {
-            Status = ProtocolHostStatus.Disconnected;
-            if (Vnc.IsConnected)
-                Vnc.Disconnect();
+            if (Interlocked.Exchange(ref _closeRequested, 1) != 0) return;
+            if (Dispatcher.CheckAccess()) CloseOnDispatcher();
+            else if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(new Action(CloseOnDispatcher));
+        }
 
-            // Unsubscribe from events to prevent memory leaks
+        private void CloseOnDispatcher()
+        {
+            _connectAttempt?.Cancel();
+            Status = ProtocolHostStatus.Disconnected;
             Vnc.ConnectComplete -= OnConnected;
             Vnc.ConnectionLost -= OnConnectionLost;
-
-            base.Close();
+            // The Forms host owns the child control and its native connection.
+            try { VncFormsHost.Dispose(); }
+            finally { base.Close(); }
         }
 
         public override ProtocolHostType GetProtocolHostType()
@@ -161,25 +213,37 @@ namespace _1RM.View.Host.ProtocolHosts
 
         private void OnConnected(object sender, EventArgs e)
         {
-            Status = ProtocolHostStatus.Connected;
-            VncFormsHost.Visibility = Visibility.Visible;
-            GridLoading.Visibility = Visibility.Collapsed;
-            GridMessageBox.Visibility = Visibility.Collapsed;
+            if (Dispatcher.HasShutdownStarted) return;
+            int generation = _connectionGeneration;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (IsClosing || generation != _connectionGeneration || !Vnc.IsConnected) return;
+                Status = ProtocolHostStatus.Connected;
+                VncFormsHost.Visibility = Visibility.Visible;
+                GridLoading.Visibility = Visibility.Collapsed;
+                GridMessageBox.Visibility = Visibility.Collapsed;
+            }));
         }
 
         private bool _invokeOnClosedWhenDisconnected = true;
 
         private void OnConnectionLost(object? sender, EventArgs e)
         {
-            Status = ProtocolHostStatus.Disconnected;
-            VncFormsHost.Visibility = Visibility.Collapsed;
-            GridLoading.Visibility = Visibility.Collapsed;
-            GridMessageBox.Visibility = Visibility.Visible;
-            TbMessageTitle.Visibility = Visibility.Collapsed;
-            BtnReconn.Visibility = Visibility.Visible;
-            _1RM.Service.UiText.Bind(TbMessage, TextBlock.TextProperty, "Shell.ConnectionLost");
-            if (_invokeOnClosedWhenDisconnected)
-                base.OnClosed?.Invoke(base.ConnectionId);
+            if (Dispatcher.HasShutdownStarted) return;
+            int generation = _connectionGeneration;
+            var closeWhenDisconnected = _invokeOnClosedWhenDisconnected;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (IsClosing || generation != _connectionGeneration || Vnc.IsConnected) return;
+                Status = ProtocolHostStatus.Disconnected;
+                VncFormsHost.Visibility = Visibility.Collapsed;
+                GridLoading.Visibility = Visibility.Collapsed;
+                GridMessageBox.Visibility = Visibility.Visible;
+                TbMessageTitle.Visibility = Visibility.Collapsed;
+                BtnReconn.Visibility = Visibility.Visible;
+                _1RM.Service.UiText.Bind(TbMessage, TextBlock.TextProperty, "Shell.ConnectionLost");
+                if (closeWhenDisconnected) base.OnClosed?.Invoke(base.ConnectionId);
+            }));
         }
 
         #endregion connection

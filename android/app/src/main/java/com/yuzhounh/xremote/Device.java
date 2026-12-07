@@ -22,6 +22,9 @@ public record Device(String id, String name, String ip, String user, int port, P
     @Override public String name() { String alias = ALIASES.get(id); return alias == null || alias.isEmpty() ? name : alias; }
     public String hostName() { if (!machineName.isEmpty()) return machineName; int slash = user.indexOf('\\'); return slash < 0 ? "" : user.substring(0, slash); }
     public int remotePort() { return protocol == Protocol.VNC ? 5900 : 3389; }
+    boolean supportsSessionManagement() {
+        return protocol == Protocol.RDP && !"thinkpad-t530-ubuntu".equals(id);
+    }
     public String connectHost() { return "127.0.0.1"; }
     public int connectPort() { return port; }
     public int controlPort() { return port + 1000; }

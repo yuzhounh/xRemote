@@ -79,7 +79,7 @@ namespace _1RM.Service
                 }
             }
 
-            // SSH_PRIVATE_KEY_PATH 改名为 1RM_PRIVATE_KEY_PATH 2023年10月12日，TODO 一年后删除此代码
+            // SSH_PRIVATE_KEY_PATH renamed to 1RM_PRIVATE_KEY_PATH 20231012, TODO Remove this code a year later
             var kys = new Dictionary<string, string>()
             {
                 { "%SSH_PRIVATE_KEY_PATH%", "%1RM_PRIVATE_KEY_PATH%" },
@@ -169,7 +169,7 @@ namespace _1RM.Service
                     }
                     c.SelectedRunnerName = jObject["SelectedRunnerName"]!.ToString();
 
-                    // 读取 Runners 数组
+                    // Read Runners array
                     var runners = (JArray)jObject["Runners"];
                     foreach (var runnerJObj in runners)
                     {
@@ -263,7 +263,7 @@ namespace _1RM.Service
                 c.Runners.Insert(0, defaultRunner);
             }
 
-            // 最后赋值，确保无论是从配置加载的还是上面初始化的 InternalDefaultRunner 名称正确
+            // assign last, ensuring that whether loaded from config or initialized above, the InternalDefaultRunner correct name
             c.Runners.First(x => x is InternalDefaultRunner).Name = defaultRunnerName;
             return c;
         }

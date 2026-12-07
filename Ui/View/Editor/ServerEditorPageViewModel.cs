@@ -1,4 +1,4 @@
-using _1RM.Model;
+﻿using _1RM.Model;
 using _1RM.Model.Protocol;
 using _1RM.Model.Protocol.Base;
 using _1RM.Service;
@@ -174,7 +174,7 @@ namespace _1RM.View.Editor
                     if (type != type_new && type_new != null)
                     {
                         type = type_new;
-                        // 将 Server 转换成这个公共的类型，以便批量编辑时 AlternativeCredentialEditViewModel 能够正确用户名、密码等字段的显示
+                        // Convert Server  into this common type so that bulk editing AlternativeCredentialEditViewModel correctly display fields such as username and password
                         Server = (ProtocolBase)serverBases[i].Clone();
                     }
                 }
@@ -465,7 +465,7 @@ namespace _1RM.View.Editor
 
                                         foreach (var credential in protocol.AlternateCredentials.ToArray())
                                         {
-                                            if (_sharedCredentialsInBuckEdit.Any(x => x.IsValueEqualTo(credential))) // 编辑之前共有，编辑后不再共有，删除
+                                            if (_sharedCredentialsInBuckEdit.Any(x => x.IsValueEqualTo(credential))) // shared before editing, no longer shared after, delete
                                             {
                                                 if (newServer.AlternateCredentials.All(x => x.IsValueEqualTo(credential) == false))
                                                 {

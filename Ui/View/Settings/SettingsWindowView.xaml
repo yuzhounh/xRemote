@@ -3,15 +3,27 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:branding="clr-namespace:_1RM.Controls"
         Width="1040" Height="760" MinWidth="900" MinHeight="560"
-        WindowStartupLocation="CenterOwner" WindowStyle="SingleBorderWindow"
+        WindowStartupLocation="CenterOwner" WindowStyle="SingleBorderWindow" BorderThickness="0"
         Background="{DynamicResource PrimaryMidBrush}" Title="{DynamicResource Settings.WindowTitle}">
     <Window.Template><ControlTemplate TargetType="Window"><AdornerDecorator><ContentPresenter /></AdornerDecorator></ControlTemplate></Window.Template>
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/1Remote;component/Resources/Theme/NativeCaption.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
     <Grid Background="{DynamicResource PrimaryMidBrush}">
-        <Grid.RowDefinitions><RowDefinition x:Name="CaptionRow" Height="48" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition x:Name="CaptionRow" Height="40" /><RowDefinition Height="*" /></Grid.RowDefinitions>
         <Grid x:Name="CaptionArea" Background="{DynamicResource PrimaryMidBrush}">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <branding:WindowCaptionTitle Text="{DynamicResource Settings.WindowTitle}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                <branding:ChromiumCaptionButton x:Name="CaptionMinimize" Glyph="Minimize" ToolTip="{DynamicResource Shell.Minimize}" />
+                <branding:ChromiumCaptionButton x:Name="CaptionMaximize" Glyph="Maximize" />
+                <branding:ChromiumCaptionButton x:Name="CaptionClose" Glyph="Close" ToolTip="{DynamicResource Close}" />
+            </StackPanel>
         </Grid>
-        <Border x:Name="CaptionReserve" Width="0" HorizontalAlignment="Right" />
         <ScrollViewer x:Name="SettingsViewport" Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
             <ContentControl x:Name="SettingsBody" Width="880" Background="{DynamicResource BackgroundBrush}" />
         </ScrollViewer>

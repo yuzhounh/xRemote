@@ -21,7 +21,7 @@ public final class VncClient {
     private final ExecutorService input=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"xremote-vnc-input");t.setDaemon(true);return t;});
     private long pointer;
     private String username,password;
-    private volatile boolean connected,stopping;
+    private volatile boolean connected,stopping,credentialsRequested;
 
     public VncClient(String username,String password,Observer observer) {
         this.username=username;this.password=password;this.observer=observer;
@@ -33,6 +33,7 @@ public final class VncClient {
         state.readLock().lock();
         try {
             if(stopping)return;
+            credentialsRequested=false;
             nativeConfigure(pointer,2,false,7,false); // Mac advertises standard VNC password authentication.
             if(!nativeInit(pointer,host,port))throw new IOException("VNC Authentication or connection failed; check the screen-sharing password");
             connected=true;
@@ -44,6 +45,7 @@ public final class VncClient {
         finally { state.readLock().unlock(); }
     }
     public boolean isStopping(){return stopping;}
+    public boolean credentialsWereRequested(){return credentialsRequested;}
     public void stop(){stopping=true;connected=false;input.shutdownNow();}
     // Never invoked on the UI thread, and only after the receive loop has returned.
     public void cleanup() {
@@ -66,8 +68,8 @@ public final class VncClient {
         try {if(stopping||!connected||pointer==0)return false;nativeUploadFrameTexture(pointer);return true;}
         finally {state.readLock().unlock();}
     }
-    private String cbGetPassword(){return password==null?"":password;}
-    private UserCredential cbGetCredential(){return new UserCredential(username==null?"":username,password==null?"":password);}
+    private String cbGetPassword(){credentialsRequested=true;return password==null?"":password;}
+    private UserCredential cbGetCredential(){credentialsRequested=true;return new UserCredential(username==null?"":username,password==null?"":password);}
     private boolean cbVerifyServerCertificate(byte[] der){return false;}
     private void cbGotXCutText(byte[] bytes,boolean utf8){} // Clipboard is not synchronized automatically.
     private void cbFinishedFrameBufferUpdate(){if(!stopping)observer.frame();}

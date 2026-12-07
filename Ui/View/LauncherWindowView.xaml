@@ -60,7 +60,7 @@
             </StackPanel>
         </Border>
 
-        <!--Note 显示备注-->
+        <!--Note Show notes-->
         <Border Name="NoteField" Grid.Column="1" Padding="10 40" 
                 Visibility="{Binding  ServerSelectionsViewModel.GridNoteVisibility}">
             <Border.Style>

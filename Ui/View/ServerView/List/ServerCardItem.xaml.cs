@@ -34,38 +34,24 @@ namespace _1RM.Controls
         public ServerCardItem()
         {
             InitializeComponent();
-            Loaded += OnLoaded;
-            Unloaded += OnUnloaded;
         }
 
-        private void OnLoaded(object sender, RoutedEventArgs e)
-        {
-            PopupCardSettingMenu.Closed += PopupCardSettingMenuOnClosed;
-        }
+        private void DeviceMenu_OnClosed(object sender, RoutedEventArgs e) => PopupCardSettingMenu.Items.Clear();
 
-        private void OnUnloaded(object sender, RoutedEventArgs e)
+        private void DeviceMenu_OnOpening(object sender, ContextMenuEventArgs e)
         {
-            PopupCardSettingMenu.Closed -= PopupCardSettingMenuOnClosed;
-        }
-
-        private void PopupCardSettingMenuOnClosed(object? sender, EventArgs e)
-        {
-            ProtocolBaseViewModel?.ClearActions();
+            DeviceActionsMenu.Populate(PopupCardSettingMenu, ProtocolBaseViewModel);
+            PopupCardSettingMenu.PlacementTarget = this;
+            PopupCardSettingMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
         }
 
         private void BtnSettingMenu_OnClick(object sender, RoutedEventArgs e)
         {
-            ProtocolBaseViewModel?.BuildActions();
+            DeviceActionsMenu.Populate(PopupCardSettingMenu, ProtocolBaseViewModel);
+            PopupCardSettingMenu.PlacementTarget = BtnSettingMenu;
+            PopupCardSettingMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
             PopupCardSettingMenu.IsOpen = true;
-        }
-
-        private void ServerMenuButton_OnClick(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button { CommandParameter: ProtocolAction afs })
-            {
-                afs.Run();
-            }
-            PopupCardSettingMenu.IsOpen = false;
+            e.Handled = true;
         }
 
         private void ItemsCheckBox_OnClick(object sender, RoutedEventArgs e)

@@ -16,7 +16,7 @@ Back;返回
 Delete;删除
 Cancel;取消
 Select;选择
-Explore to...;定位到...
+Explore to...;打开文件所在文件夹
 Previous;上一页
 Next;下一页
 Done;完成
@@ -34,7 +34,7 @@ Close all;全部关闭
 Rename;重命名
 Connect;连接
 Connect (New window);连接 (新窗口)
-Note;Note
+Note;备注
 Share;分享
 Copy;复制
 Enabled;启用
@@ -72,7 +72,7 @@ Upload;上传
 filter_mainwindow;输入关键词或 '#' + 标签名或Tab键
 Search (Ctrl+F);搜索 (Ctrl + F)
 hotkey_already_registered;快捷键已被占用
-hotkey_registered_fail;快捷键注册失败
+hotkey_registered_fail;无法使用此快捷键，请更换按键组合后重试。
 string_permission_denied;无操作权限
 file_transmit_host_list_header_last_update;修改时间
 Type;类型
@@ -92,13 +92,13 @@ file_transmit_host_warning_same_names_title;替换或跳过
 file_transmit_host_warning_same_names;目标包含{0}个同名文件，需要替换吗？
 host_reconecting_info;正尝试重新连接...
 system_options_general_title;常规
-Run automatically at OS startup;开机自启动(最小化)
-Confirm before closing;关闭远程会话前弹窗确认
-Show current session icon instead of the app icon when connected;远程桌面开启后显示当前会话的图标
+Run automatically at OS startup;开机自启动
+Confirm before closing;关闭远程会话前先确认
+Show current session icon instead of the app icon when connected;会话窗口使用当前连接的图标
 system_options_general_log_file_path;日志文件
 system_options_quick_match_providers;关键词匹配器
 Launcher;启动器
-system_options_quick_launcher_enable;启用
+system_options_quick_launcher_enable;启用快捷启动器
 system_options_quick_launcher_hotkey;快捷键
 system_options_data_security_database;数据库
 Caution: Your data will be saved unencrypted!;导出数据将以明文显示，请妥善保管！
@@ -125,16 +125,16 @@ Connection Info;连接参数
 Connection Settings;连接
 server_editor_group_title_display;显示
 server_editor_group_title_advantage;高级
-server_editor_group_title_gateway;RD 网关服务器
+server_editor_group_title_gateway;远程桌面网关
 server_editor_tags_tag;可以输入多个，用 ',' 分隔
 Script before connect;会话连接前运行脚本
-Hide script window;隐藏脚本运行窗口（长耗时脚本不推荐勾选）
+Hide script window;隐藏脚本窗口
 Script after disconnected;会话关闭后运行脚本
-Run bat before connect;连接前运行脚本（如:运行'C:\OpenSshTunneling.bat'）
-Run bat after disconnected;关闭会话后运行脚本（如:运行'C:\CloseSshTunneling.bat'）
+Run bat before connect;连接前运行的脚本文件，例如 C:\Scripts\before-connect.bat。
+Run bat after disconnected;会话关闭后运行的脚本文件，例如 C:\Scripts\after-disconnect.bat。
 Use private key;使用私钥连接
 Private key;私钥
-Open SFTP when connected;同时打开 SFTP
+Open SFTP when connected;连接后同时打开文件传输
 Open SFTP;打开 SFTP
 server_editor_display_full_screen_flag;全屏模式
 server_editor_display_full_screen_flag_window;禁用
@@ -142,9 +142,11 @@ server_editor_display_full_screen_flag_full_screen;允许（单显示器）
 server_editor_display_full_screen_flag_all_screens;允许（所有显示器）
 Display the connection bar when use the full screen;全屏时显示连接栏
 Pin the connection bar by default;默认固定连接栏
-New session always use full screen;启动会话时永远进入全屏模式
-New session use full screen if the last session is full screen;启动会话时根据上次会话决定是否进入全屏模式
+New session always use full screen;连接后自动进入全屏
+New session use full screen if the last session is full screen;恢复上次会话的全屏状态
 Resolution;分辨率
+Editor.ResolutionPresets;预设
+Editor.ResolutionPresetsHint;使用指定的远程分辨率，画面适应窗口。较低分辨率可减少画面传输量，重新连接后生效。
 Fit to window;适应窗口大小(服务器要求Windows Server 2012 R2及以上)
 Custom resolution (stretch);自定义分辨率 (拉伸)
 Custom resolution (fixed);自定义分辨率 (固定)
@@ -156,12 +158,13 @@ server_editor_display_rdp_performance_auto;自动（根据网速）
 server_editor_display_rdp_performance_high;高（32位色彩与所有特性）
 server_editor_display_rdp_performance_middle;中（16位色彩与字体平滑、桌面合成）
 server_editor_display_rdp_performance_low;低（8位色彩无任何显示增强）
-server_editor_advantage_admin;连接到会话以管理服务器
+Editor.AdminSession;管理会话
+server_editor_advantage_admin;使用服务器管理会话
 server_editor_advantage_resources;共享到远程桌面
 server_editor_advantage_clipboard;剪贴板
-server_editor_advantage_key_combinations;组合键
+server_editor_advantage_key_combinations;键盘组合键
 server_editor_advantage_disk_drives;本地磁盘
-Drives plug in later;稍后插入的U盘
+Drives plug in later;连接后接入的磁盘
 server_editor_advantage_sounds;声音
 server_editor_advantage_sounds_disabled;禁用
 server_editor_advantage_sounds_on_local;在本地播放
@@ -170,42 +173,42 @@ server_editor_advantage_sound_quality;音频质量
 server_editor_advantage_sound_quality_dynamic;动态
 server_editor_advantage_sound_quality_medium;中
 server_editor_advantage_sound_quality_high;高
-server_editor_advantage_audio_capture;录音
-server_editor_advantage_ports;端口
+server_editor_advantage_audio_capture;本机麦克风
+server_editor_advantage_ports;串行端口
 server_editor_advantage_printers;打印机
 server_editor_advantage_smart_cards;智能卡
-server_editor_advantage_ssh_version;SSH Version
+server_editor_advantage_ssh_version;SSH 版本
 server_editor_advantage_ssh_startup_auto_command;自动命令
-server_editor_advantage_ssh_startup_auto_kitty_session_tip;输入 KiTTY Portable.exe 的 Session 配置路径可支持更多额外配置
+server_editor_advantage_ssh_startup_auto_kitty_session_tip;选择客户端导出的会话配置文件，以使用更多连接选项。
 server_editor_advantage_sftp_startup_path;启动位置
 server_editor_gateway_mode;连接设置
-server_editor_gateway_mode_automatically_detect;自动检测RD网关服务器设置
-server_editor_gateway_mode_use_these;使用下列RD网关服务器设置
-server_editor_gateway_mode_do_not_use;不使用RD网关服务器
+server_editor_gateway_mode_automatically_detect;自动检测网关设置
+server_editor_gateway_mode_use_these;使用下方网关设置
+server_editor_gateway_mode_do_not_use;不使用网关
 server_editor_gateway_server_host_name;服务器地址
 server_editor_gateway_logon_method;登录方法
 server_editor_gateway_logon_method_psw;账号密码
 server_editor_gateway_logon_method_smart_card;智能卡
 server_editor_gateway_bypass_gateway_for_local_address;不对本地地址使用RD网关
 How to select the specified monitors;如何选择指定的显示器
-mstsc.exe mode;mstsc.exe 模式
-In this mode RDP will start the session in the way mstsc.exe xxxx.rdp in CMD, it can offer more custom parameters.;在模式下 RDP 将以 CMD 执行 mstsc.exe xxxx.rdp 的方式启动会话，可提供更多的定制参数
+mstsc.exe mode;系统远程桌面模式
+In this mode RDP will start the session in the way mstsc.exe xxxx.rdp in CMD, it can offer more custom parameters.;在此模式下 RDP 将以 CMD 执行 mstsc.exe xxxx.rdp 的方式启动会话，可提供更多的定制参数
 Note: This mode will be automatically enabled if there are 2+ monitors with different display scaling on your PC and you selected the full screen mode.;注意：在全屏模式且当前有多个缩放率不同的显示器时，该模式将被自动启用
 Additional settings;额外指令
-Preview rdp file;预览RDP文件
+Preview rdp file;预览连接文件
 Check monitor number;查看显示器编号
 server_editor_remote_app_name;程序名称
-server_editor_remote_app_name_tag;程序名称的名称（如 hello.exe）
+server_editor_remote_app_name_tag;输入远程应用的名称，例如 hello.exe。
 server_editor_remote_app_fullname;服务端路径
-server_editor_remote_app_fullname_tag;被远程程序在服务器上的路径（如 ' C:\\Apps\\hello.exe'）
+server_editor_remote_app_fullname_tag;输入远程服务器上的程序路径，例如 C:\Apps\hello.exe。
 about_page_how_to_use;帮助
 about_page_feedback;提意见/需求
 guidance_introduce;1Remote 为您管理远程会话，帮您通过启动器快速打开远程桌面
-guidance_feature_launcher_key;快速呼出启动器
+guidance_feature_launcher_key;呼出启动器
 guidance_feature_launcher_select;选择项目
 guidance_feature_launcher_connect;启动会话
 guidance_feature_launcher_menu;弹出菜单
-guidance_feature_tab_demo;可分离可合并的 RDP, SSH, VNC, sFTP 远程窗体
+guidance_feature_tab_demo;可分离窗体
 guidance_feature_start_setting1;开始使用前请确认一些配置
 guidance_feature_start_setting2;这些配置稍后同样可以在设置界面中修改
 Portable mode;便携模式
@@ -218,52 +221,58 @@ error_report_to_clipboard;保存到剪贴板
 error_report_please_help_us_improve;请通过反馈这个错误来帮助我们改进 1Remote。
 error_report_how_help_us_improve;只需要复制错误信息，下列任意方式都可进行错误反馈！（QQ群也行:168542318）
 error_report_send_by_email;通过邮件
-error_report_send_by_github;通过GitHub
+error_report_send_by_github;通过 GitHub
 logo_selector_open_file_dialog_title;选择图片
 Default;默认
-Exe path;Exe 路径
+Exe path;程序路径
 Cmd parameter;命令行参数
-New runner name;新增 runner 名
+New runner name;新增连接程序名称
 Can not be empty!;不能为空！
 Hosting;集成
-Hosting this exe in 1Remote tab view?;将该 exe 集成到 1Remote 的 tab 视图中?
-Caution: some exe can not be hosted in 1Remote.;警告: 某些应用程序无法被集成到 1Remote 中，请自行测试。
+Hosting this exe in 1Remote tab view?;在 xRemote 的标签页内打开此程序，而不是单独打开程序窗口。
+Caution: some exe can not be hosted in 1Remote.;警告：部分程序不支持嵌入 xRemote，请自行测试。
 Show environment variables;显示环境变量
 Add environment variables;添加环境变量
-write permissions alert;"我们没有路径 `{0}` 的写入权限！
-请尝试用以下方法修复问题：
-1. 使用管理员权限运行程序
-2. 修改路径的权限设置 
-3. 将 1Remote 移动到其他目录"
-Follow system;跟随系统(服务器要求Windows Server 2012 R2及以上)
+write permissions alert;我们没有路径 `{0}` 的写入权限！\n请尝试用以下方法修复问题：\n1. 使用管理员权限运行程序\n2. 修改路径的权限设置 \n3. 将 1Remote 移动到其他目录
+Follow system;缩放比例跟随本机设置
 tag_tooltips;鼠标左键: 筛选出该标签{0}Ctrl + 鼠标左键 : 将该标签添加到筛选列表 {0}Alt + 鼠标左键 : 将该标签添加到排除列表
 Are you sure you want to close the connection?;确定要关闭连接么？
 Hi there,;你好呀！
-I hope that you find this app useful. If you would like to support my work, you can buy me a coffee or give a nice review. Thanks!;希望你觉得这个 APP 还有点用处。如果你想支持我的工作，可以给我买杯咖啡或给我一个好评，如果有任何改进建议欢迎通过 Github 反馈（QQ群也行:168542318）。谢啦！
+I hope that you find this app useful. If you would like to support my work, you can buy me a coffee or give a nice review. Thanks!;希望你觉得这个 APP 还有点用处。如果你想支持我的工作，可以给我买杯咖啡或给我一个好评，如果有任何改进建议欢迎通过 GitHub 反馈（QQ群也行:168542318）。谢啦！
 Give suggestions;提点意见
 Buy a coffee;买杯咖啡
 Give nice review;给个好评
 Do not show this again in current version;当前版本不再显示
 User profile;用户配置
-Selected runner;指定Runner
+Selected runner;指定连接程序
 Login with password;通过密码登录
 Login with ssh private key;通过私钥登录
-Supports the Putty-key only;仅支持 putty key
+Supports the Putty-key only;仅支持 PuTTY 格式私钥
 Supports the OpenSSH format key only with the internal SFTP client.;内置客户端仅支持 OpenSSH 格式私钥
-Supports the OpenSSH format key and Putty-key with WinSCP.;WinSCP 可支持 Putty 和 OpenSSH 两种格式私钥
+Supports the OpenSSH format key and Putty-key with WinSCP.;WinSCP 支持 PuTTY 和 OpenSSH 两种格式的私钥
 Environment variables;环境变量
-Before runner start the environment variables will be set;环境变量将在启动前写入Runner
+Before runner start the environment variables will be set;启动前设置这些环境变量
 Data Source name;数据源名称
 Please select a Data Source;请选择一个数据源
 Test connection;测试连接
 Show XXX button;显示 `{0}` 按钮
 Show recently used here;在此显示最近使用的会话
 Hide recently used;隐藏最近使用的会话
-Leave blank to inherit the default value;留空以继承默认值
+Leave blank to inherit the default value;留空时沿用连接中的对应信息
 Alternative;备选
 with alternative;使用备选凭证
 Automatic address switching;自动切换地址
 Availability detection;地址可用性检测
+ConnectionCheck.Title;连接检测
+ConnectionCheck.Checking;正在检测连接端口…
+ConnectionCheck.Remaining;剩余 {0} 秒
+ConnectionCheck.Timeout;连接超时
+ConnectionCheck.Failed;连接失败
+ConnectionCheck.Success;连接成功 · {0} 毫秒
+ConnectionCheck.Canceled;已取消检测
+ConnectionCheck.Unavailable;当前无法访问此地址的连接端口。
+ConnectionCheck.Retry;重新检测
+ConnectionCheck.CopyHint;选中地址后即可复制。
 Check if address is available before connect;连接前检测地址是否可用
 When the default host or port is unavailable the alternate addresses will be tried in sequence;当默认的地址不可用时，将自动依次尝试备选地址
 support multi-address multi-account;支持多地址、多账号
@@ -289,7 +298,7 @@ Next auto reconnect;下次自动重连
 Pin;固定
 Unpin;取消固定
 This is your list of tags. Right click for a context menu to pin them on header.;这是您的标签列表。右键单击上下文菜单将其固定在标题上。
-Create desktop shortcut;创建桌面快捷方式
+Create desktop shortcut;创建快捷方式
 Success;成功
 Failed;失败
 Please complete the windows credentials verification;请完成Windows凭据验证
@@ -297,11 +306,11 @@ Enter your credentials;输入凭据
 Before proceeding with sensitive operations, we need to make sure it is you.;在进行敏感操作之前，我们需要确认是您本人。
 Verification failed. Please try again.;验证失败，请重试。
 Security;安全设置
-Windows credentials verification is required to view passwords;查看密码前要求验证Windows凭据
+Windows credentials verification is required to view passwords;查看密码前验证 Windows 身份
 Not existed;不存在
 Not a number;不是数值
-Optional;可选的
-Nullable;可为空
+Optional;可选
+Nullable;允许留空
 Selections;备选项
 Const value;固定值
 Description;描述
@@ -314,20 +323,20 @@ Use vertical lines to separate descriptions;用竖线隔开值和描述(值|描�
 Automatically focus on the content when selecting a tab;选择 tab 后自动聚焦内容
 Copy the port along with the address when copying;复制地址时同时复制端口
 Place the close button on the left side to prevent accidental touches;将关闭按钮放在左侧以防止误触
-Ask for password when open connect;打开连接时输入密码
+Ask for password when open connect;连接时询问密码
 Remember the information above;记住上述信息
 Quick Connect;快速连接
-Allow Quick Connect to save entered address information;允许`快速连接`保存输入的地址信息
+Allow Quick Connect to save entered address information;允许快速连接记住输入的地址
 Yes;是
 No;否
 Click on the icon above to change it to your own image;点击图标可选择本地图片
 Always open in new window;总在新窗口打开
-Set focus to local desktop when the mouse is moved out of RDP desktop;当鼠标移出RDP桌面时将焦点设定到本地桌面
+Set focus to local desktop when the mouse is moved out of RDP desktop;鼠标移出远程桌面时，将操作焦点切回本机
 Close button behavior;关闭按钮行为
 Minimize to system tray;最小化系统托盘
 Credentials;凭据
 Credentials Vault;凭据库
-Select credentials within the same database;只能在同一个数据库中选择凭据
+Select credentials within the same database;请选择当前数据源中保存的凭据
 Reset main window location;重置主窗口位置
 New server;新建服务器
 Delete folder XXXX and move its contents to parent folder;删除文件夹 `{0}` 并将其内容移动到父文件夹？
@@ -335,4 +344,515 @@ ListViewMode;视图
 ListViewMode_List;列表
 ListViewMode_Card;卡片
 ListViewMode_Tree;树形
-Do not check for new version;
+Do not check for new version;不检查新版本
+Settings.RecordId;记录编号
+Settings.LogLevel;日志级别
+Settings.Log.Debug;调试
+Settings.Log.Info;信息
+Settings.Log.Warning;警告
+Settings.Tabs;标签页
+Settings.Misc;其他选项
+Settings.CheckNewVersion;自动下载更新，退出后安装
+Update.Downloading;正在后台下载更新
+Update.Verifying;正在准备更新
+Update.Ready;更新已就绪，下次启动自动生效
+Update.Retry;更新暂未完成，稍后自动重试
+Update.Latest;已是最新版本
+Update.Restart;重启并更新
+Update.ReleaseNotes;查看版本说明
+Settings.WindowTitle;设置
+Settings.Appearance;外观
+Settings.DataAndCredentials;数据与凭据
+Settings.DataSources;数据源
+Settings.DefaultRunner;默认连接程序
+Editor.Create;创建
+Editor.Apply;应用
+Editor.EditConnection;编辑连接
+Editor.CreateConnection;新建连接
+Editor.BulkEdit;批量编辑连接
+Editor.AutoSaveEnabled;修改会自动保存
+Editor.Pending;编辑中，离开输入框后自动保存
+Editor.Saving;正在保存…
+Editor.Saved;已保存
+Editor.InvalidFields;未保存：请补全必填项或修正提示的内容
+Editor.SaveFailed;保存失败，请重试
+Editor.UnsavedTitle;尚未保存的修改
+Settings.ReadOnly;（只读）
+Settings.Local;本地
+Settings.CharacterSet;字符编码
+Settings.FontFamily;字体名称
+Settings.Runner;连接程序
+Settings.BuiltIn;内置
+Settings.NoExtraOptions;此连接程序无需额外设置。
+Settings.SpecialCharacters;特殊字符
+Settings.EnvironmentKeyHint;启动前设置的变量名，例如 USER
+Settings.EnvironmentValueHint;变量内容，可引用连接信息，例如 %1RM_USERNAME%
+ThemePreset.Light;浅色
+ThemePreset.Dark;深色
+ThemePreset.PRemoteM;经典蓝
+ThemePreset.SecretKey;紫色
+ThemePreset.Greystone;岩灰
+ThemePreset.Asphalt;沥青
+ThemePreset.Wine;酒红
+ThemePreset.Forest;森林
+ThemePreset.Soil;大地
+Editor.Domain;域
+Editor.LoadBalanceInfo;负载均衡信息
+Editor.Width;宽
+Editor.Height;高
+Editor.ConfigHelp;查看配置说明
+Editor.PuttySession;PuTTY 会话文件
+Editor.MoreDetails;了解详情
+Editor.SerialPort;串口
+Editor.BitRate;波特率（bps）
+Editor.DataBits;数据位
+Editor.StopBits;停止位
+Editor.Parity;校验方式
+Editor.FlowControl;流控制
+Editor.KittySession;KiTTY 会话文件
+Editor.Value;值
+Serial.NONE;不校验
+Serial.ODD;奇校验
+Serial.EVEN;偶校验
+Serial.MARK;校验位恒为 1
+Serial.SPACE;校验位恒为 0
+Editor.DiscardPrompt;修改未能保存。是否放弃未保存的修改并关闭？此前保存的设置会保留。
+Editor.SwitchDiscardPrompt;是否放弃当前未保存的草稿，并切换到要编辑的内容？
+Editor.DraftClosePrompt;当前草稿有未保存的修改。是否先保存再关闭？
+Editor.DiscardDraft;放弃修改
+Editor.KeepEditing;继续编辑
+Settings.PositiveFontSize;请输入有效的正整数字号。
+Editor.RemoteAppHelp;通过远程桌面运行远程计算机上的应用程序。
+Editor.AppHelp;使用指定参数启动本地应用程序或命令。
+Launcher.SearchHint;搜索连接名称、地址或标签
+Launcher.QuickConnectHint;输入地址，例如 192.168.0.100:3389
+Settings.SpecialCharacterHint;部分特殊字符（例如用户名中的 @）需要转换为 %XX 格式，参见下方示例。
+Editor.AdditionalPriority;支持的额外指令会覆盖对应界面选项；受管连接的规则仍然生效。
+Editor.AdditionalHint;可在此填写界面未列出的选项，每行一条。例如：禁用自动重连 EnableAutoReconnect:i:0；禁用组合键 HotKeyAltTab:i:0；固定连接栏 PinConnectionBar:i:1。
+Editor.RemoteAppNotice;请先在服务器上配置并授权 RemoteApp，否则连接时可能提示“该程序不在已授权程序列表中”。
+Editor.SshThemeHint;可在“设置 → 协议 → SSH → 内置 PuTTY”中修改终端配色。
+Editor.VncNotice;如需使用 RFB 3.8 之外的专有扩展，请选择兼容的外部 VNC 连接程序。
+Editor.PasswordHint;留空则在连接时输入密码。
+Editor.Example;示例：
+Editor.NoteTitle;支持 Markdown 格式
+Editor.NotePlaceholder;在此填写备注
+Settings.FontSize.S;小（10）
+Settings.FontSize.M;中（12）
+Settings.FontSize.L;大（14）
+Settings.FontSize.XL;较大（16）
+Settings.FontSize.XXL;很大（18）
+Settings.FontSize.XXXL;特大（20）
+Settings.Font;字体
+Settings.FontSize;字号
+Settings.Database;数据库
+Connection;连接
+Editor.RdpFileExample;每行填写一项连接文件设置。示例： selectedmonitors:s:0,2
+Editor.RdpControlExample;每行填写一项远程桌面控件设置。示例： EnableAutoReconnect:i:0
+Editor.RemoteAppExample;每行填写一项远程应用连接设置。示例： usbdevicestoredirect:s:-USB\VID_XXXX\XXXX
+Editor.CommandExample;可选：连接后执行的命令
+Editor.SerialExample;串口名称，例如 COM1
+Editor.BitRateExample;波特率，例如 9600
+Editor.HostExample;输入服务器地址，例如 192.168.0.101
+Editor.NoteHint;"
+# 支持 Markdown 格式
+
+- 在此填写备注"
+Editor.DirectoryExample;远程文件夹路径，例如 /home/user
+Editor.ProgramExample;程序文件路径，例如 C:\Tools\app.exe
+Editor.FollowGlobal;使用全局设置
+Shell.Search;搜索
+Shell.Descending;降序排列
+Shell.CloseSearch;关闭搜索（Esc）
+Shell.SearchHint;搜索名称、目标或账户
+Shell.ColumnResizeHint;拖动调整列宽，松开后自动保存
+Shell.PortStatus;目标端口连通状态
+Shell.Status;状态
+Shell.ToggleNote;按 ← 显示或隐藏备注
+Shell.RecentHint;当前标签页与最近使用的连接
+Shell.FullScreen;进入全屏
+Shell.CurrentTabs;当前标签页
+Shell.Recent;最近使用
+Shell.NoRecent;暂无最近连接
+Shell.OpenApp;打开 {0}
+Shell.AboutTagline;你的远程连接管理工具
+Shell.Version;版本
+Shell.Update;新版本
+Shell.Support;帮助与支持
+Shell.Components;包含的组件
+Shell.PortableLocation;当前文件夹（绿色版）
+Shell.AppDataLocation;Windows AppData 文件夹
+Shell.BreakingTitle;不兼容变更提醒
+Shell.TrayMenu;托盘菜单
+Shell.HideRecent;隐藏最近使用的会话
+Shell.ConnectVia;使用 {0} 连接
+Shell.TimeFormat;日期与时间格式
+Shell.Checking;检测中
+Shell.CheckingHint;正在检测目标端口是否可达
+Shell.Offline;离线
+Shell.Online;在线
+Shell.Unreachable;不可达
+Shell.Unknown;使用状态未知
+Shell.Remote;远程使用中
+Shell.Local;本地使用中
+Shell.Idle;空闲
+Shell.MissingEndpoint;目标地址或端口未配置
+Shell.LocalOther;本地或其他会话
+Shell.SessionSummary;"使用情况：{0}
+检测时间：{1}"
+Remote.Title;远程会话
+Remote.Header;远程连接状态
+Remote.Refresh;刷新
+Remote.ImportPairing;导入设备配对文件
+Remote.PairingFilter;xRemote 配对文件
+Remote.Querying;正在查询目标电脑…
+Remote.Empty;当前没有已登录的用户会话
+Remote.Disconnected;已断开，工作保留
+Remote.LocalSession;本地会话
+Remote.OtherSession;其他会话
+Remote.Origin;来源：{0} · 会话 {1}
+Remote.LocalUnknown;本机 / 未报告
+Remote.Disconnect;断开连接
+Remote.DisplayLocked;Windows 已锁屏
+Remote.DisplayUnavailable;息屏不可用，保留 Windows 锁屏
+Remote.DisplayBlanked;已请求息屏；本机按键可唤醒 Windows 登录界面
+Shell.DataReadOnlyAdd;数据源“{0}”为只读，无法添加连接。
+Shell.EditReadOnly;数据源为只读，无法编辑连接。
+Shell.DeleteReadOnly;数据源为只读，无法删除连接。
+Shell.ConnectFailed;连接失败：{0}
+Shell.MstscFailed;无法运行 mstsc.exe：{0}
+Shell.ScriptExit;脚本退出代码为 {0}，已中止连接。
+Shell.MoveFailed;无法移动项目：{0}
+Shell.DatabasePermission;无法访问数据库，请检查文件和文件夹权限。
+Shell.PairingLarge;配对文件过大。
+Shell.PairingInvalid;配对文件无效。
+Shell.PairingMismatch;配对文件与当前设备不匹配。
+Shell.Unpaired;尚未配对管理服务。
+Shell.NoSessionStatus;管理服务未返回会话状态。
+Shell.DisconnectUnconfirmed;尚未确认连接断开。
+Shell.BreakingMessage;新版本包含不兼容的变更，请先备份数据再更新。
+Shell.HideRecentHint;勾选后，托盘菜单不显示电脑和服务器的快捷连接列表。
+Shell.PasswordProfile;密码已保存在本机，但连接设置未能更新，下次可能仍需输入。请检查数据源写入权限。
+Shell.PasswordLocal;无法在本机记住密码；本次仍会继续连接。请检查本机配置目录权限。
+Remote.InvalidCredentials;用户名或密码不正确，请重新输入
+Remote.CredentialsBlocked;登录受到限制，或密码已过期、需要更改。请在远程计算机处理后重新连接。
+Shell.UnknownDetail;远程使用情况未知，不影响连接；点击查看会话或配对管理服务。
+Shell.ReachableHint;"{0}:{1}
+目标端口可达 · {2} ms
+检测时间：{3} · 每 30 秒刷新"
+Shell.UnreachableHint;"{0}:{1}
+目标端口暂时不可达，请检查网络、服务或设备状态。
+检测时间：{3} · 每 30 秒刷新"
+Remote.PairingFailed;配对未完成，请确认文件来自这台设备，且 Windows 本地密钥可用。
+Remote.Summary;"{0} · {1}
+{2}
+断开连接会保留 Windows 会话和程序；原控制端需手动重新连接。"
+Remote.ConfirmDisconnect;"是否断开 {0} 对 {1} 的远程连接？
+工作和程序会保留。"
+Remote.DisconnectFailed;断开未完成，请刷新后检查连接状态、权限及配对。
+Remote.Unknown;使用状态未知。请确认目标电脑已安装管理服务，并导入匹配的配对文件；端口在线不代表会话空闲。
+Shell.ReorderGroups;拖动调整分组顺序
+Shell.SearchCount;{0} 项
+Shell.ConnectionLost;连接已断开
+Shell.FileMissing;文件夹不存在：{0}
+Shell.FolderError;无法打开文件夹：{0}
+Shell.FileDelete;删除 {0}
+Shell.FolderCreate;创建文件夹 {0}
+Shell.FileMove;移动 {0} → {1}
+You runner({0}) is copied to clipboard, do you want to share to Github?;连接程序“{0}”的配置已复制到剪贴板。是否在 GitHub 上分享？
+Editor.CredentialSource;凭据来源
+Editor.ThisConnection;此连接
+Editor.AddArgument;添加参数
+Editor.AddAlternative;添加备用连接
+Editor.EmptyArguments;尚未添加参数，点击“添加参数”开始配置。
+Editor.EnterField;请输入{0}
+Editor.Examples;示例与说明
+Editor.ConnectionAdvanced;更多连接选项
+Editor.BeforeScript;连接前脚本
+Editor.AfterScript;关闭后脚本
+Editor.Field;内容
+Editor.OnePerLine;每行一条指令。
+Settings.StartupDisplay;打开时显示
+Settings.ShowMainInterface;显示主界面
+Settings.StartInTray;仅驻留托盘
+Settings.SessionRestore;会话恢复
+Settings.RestorePreviousSessions;恢复并连接上次的会话标签
+Settings.RestoreSessionsHint;关闭会话窗口或退出后，再次打开时恢复标签。手动逐个关闭的标签不会恢复；从托盘再次打开也适用。
+Workspace.Pending;此连接需要处理，请点击“重连”后重试。
+Settings.Basic;基础设置
+Settings.Maintenance;维护
+Settings.CustomColors;自定义配色
+Editor.SshVersion1;第一版
+Editor.SshVersion2;第二版
+SerialFlow.NONE;不使用流控
+SerialFlow.XON/XOFF;软件流控
+SerialFlow.RTS/CTS;硬件流控（请求／允许发送）
+SerialFlow.DSR/DTR;硬件流控（设备／终端就绪）
+Encoding.UTF-8;通用多语言编码
+Encoding.ISO-8859-1;西欧语言（国际标准）
+Encoding.ISO-8859-2;中东欧语言（国际标准）
+Encoding.ISO-8859-3;南欧语言（国际标准）
+Encoding.ISO-8859-4;北欧语言（早期国际标准）
+Encoding.ISO-8859-5;西里尔字母（国际标准）
+Encoding.ISO-8859-6;阿拉伯语（国际标准）
+Encoding.ISO-8859-7;希腊语（国际标准）
+Encoding.ISO-8859-8;希伯来语（国际标准）
+Encoding.ISO-8859-9;土耳其语（国际标准）
+Encoding.ISO-8859-10;北欧语言（扩展国际标准）
+Encoding.ISO-8859-11;泰语（国际标准）
+Encoding.ISO-8859-13;波罗的海语言（国际标准）
+Encoding.ISO-8859-14;凯尔特语言（国际标准）
+Encoding.ISO-8859-15;西欧语言（含欧元符号）
+Encoding.ISO-8859-16;巴尔干语言（国际标准）
+Encoding.KOI8-U;乌克兰语（传统网络编码）
+Encoding.KOI8-R;俄语（传统网络编码）
+Encoding.HP-ROMAN8;西欧语言（惠普终端）
+Encoding.VSCII;越南语（传统终端编码）
+Encoding.DEC-MCS;西欧语言（旧式终端）
+Encoding.Win1250;中欧语言（Windows）
+Encoding.Win1251;西里尔字母（Windows）
+Encoding.Win1252;西欧语言（Windows）
+Encoding.Win1253;希腊语（Windows）
+Encoding.Win1254;土耳其语（Windows）
+Encoding.Win1255;希伯来语（Windows）
+Encoding.Win1256;阿拉伯语（Windows）
+Encoding.Win1257;波罗的海语言（Windows）
+Encoding.Win1258;越南语（Windows）
+Encoding.CP437;英语（传统电脑编码）
+Encoding.CP620;波兰语（传统电脑编码）
+Encoding.CP819;西欧语言（传统电脑编码）
+Encoding.CP852;中欧语言（传统电脑编码）
+Encoding.CP878;俄语（传统电脑编码）
+Encoding.Font;使用当前字体的编码
+Ui.OriginalParameterHint;原始参数：{0}
+Ui.OptionParameterHint;"{0}
+原始参数：{1}"
+Editor.AdminSessionHint;"使用用于管理服务器的远程桌面会话。
+原参数：/admin"
+Editor.SystemDesktopHint;"使用 Windows 自带的远程桌面程序。
+程序：mstsc.exe"
+Editor.GatewayHint;"通过网关服务器访问远程桌面。
+原名称：RD Gateway"
+Editor.GatewayAutoHint;"自动检测远程桌面网关设置。
+原参数：AutomaticallyDetectGatewayServerSettings"
+Editor.GatewayManualHint;"使用下方填写的网关地址和登录方式连接。
+原参数：UseTheseGatewayServerSettings"
+Editor.GatewayNoneHint;"直接连接，不使用远程桌面网关。
+原参数：DoNotUseGateway"
+Editor.HostVariableHint;此连接地址对应的变量：%1RM_HOSTNAME%
+Editor.PortVariableHint;此连接端口对应的变量：%1RM_PORT%
+Editor.UserVariableHint;此用户名对应的变量：%1RM_USERNAME%
+Editor.PasswordVariableHint;此密码对应的变量名：%1RM_PASSWORD%
+Editor.KeyVariableHint;此私钥文件路径对应的变量：%1RM_PRIVATE_KEY_PATH%
+Editor.SshVersion1Hint;"使用第一版 SSH 协议。
+原值：V1"
+Editor.SshVersion2Hint;"使用第二版 SSH 协议。
+原值：V2"
+Editor.MonitorIdsHint;"列出本机显示器及编号，供多显示器设置使用。
+命令：mstsc.exe /l"
+Editor.ScaleHint;让远程桌面的缩放比例与本机保持一致；远程服务器需为 Windows Server 2012 R2 或更高版本。
+Editor.ScriptPathPlaceholder;脚本文件路径（可选）
+Editor.SelectScriptHint;选择要运行的脚本文件。
+Editor.RunScript;运行脚本
+Editor.RunScriptHint;立即执行所选脚本，检查运行结果。
+Editor.TryProgram;试运行程序
+Editor.TryProgramHint;使用当前程序路径和参数立即启动程序，检查配置是否正确。
+Editor.HideScriptWindowHint;在后台运行脚本，不显示脚本窗口。长时间运行的脚本建议保留窗口，以便查看进度。
+Editor.PreviewConnectionHint;查看将用于连接的远程桌面配置文件（RDP 文件）。
+Editor.FileTransferHint;"建立 SSH 连接后，同时打开安全文件传输页面。
+协议：SFTP"
+Editor.ChangeIconHint;更换连接图标。
+Editor.AddTagHint;添加左侧输入的标签。
+Editor.ArgumentUpHint;将此参数向上移动。
+Editor.ArgumentDownHint;将此参数向下移动。
+Editor.ArgumentEditHint;编辑此参数的设置。
+Editor.ArgumentDeleteHint;删除此参数。
+Editor.AddCredentialHint;向凭据库添加一组登录信息。
+Editor.ParameterVariablesHint;查看可引用的连接变量及其含义。
+Settings.SpecialSourceHint;要替换的原字符，例如 @
+Settings.SpecialSourcePlaceholder;原字符
+Settings.SpecialReplacementHint;替换后的内容，例如将 @ 转换为 %40。
+Settings.SpecialReplacementPlaceholder;替换后的内容
+Settings.AddSpecialHint;添加一条字符替换规则。
+Settings.DeleteSpecialHint;删除这条字符替换规则。
+Settings.SourceConnectionCount;已连接，共 {0} 条连接。
+Settings.DatabaseDetails;数据库返回的详细信息：{0}
+Settings.DatabaseStatusDetails;"{0}
+技术详情：{1}"
+Settings.DatabaseAccessDenied;数据库没有写入权限，或正被其他程序占用。
+Settings.DatabaseNotConnected;尚未连接数据库。
+Settings.DatabaseDisconnected;数据库连接已断开。
+Settings.DatabaseEncryptionUnsupported;数据库使用了当前程序不支持的加密格式，无法读取。
+Settings.DatabaseOtherError;数据库发生错误，请查看详细信息。
+Editor.PasswordVisibilityHint;显示或隐藏输入的密码。
+Editor.DeleteTagHint;从此连接移除该标签。
+Settings.AddRunnerHint;添加一个连接程序。
+Editor.LoadBalancePlaceholder;可选：服务器提供的负载均衡信息
+Editor.LoadBalanceHint;"由服务器管理员提供，用于选择远程桌面会话目标。
+示例：tsv://MS Terminal Services Plugin.1.Wortell_sLab_Ses"
+Editor.ProtocolPreview;当前使用 {0}；正在查看 {1}，修改尚未应用。
+Editor.ChangeProtocolTo;变更为 {0}
+Editor.ReturnToCurrentProtocol;返回 {0}
+Editor.ProtocolChangeTitle;确认变更协议
+Editor.ProtocolChangePrompt;是否将“{0}”的协议从 {1} 变更为 {2}？确认后将保存当前 {2} 设置，并替换原协议配置。
+Editor.ProtocolPreviewStatus;正在查看其他协议；此页修改暂未应用，当前连接协议保持不变。
+Editor.ProtocolConfirmationRequired;协议变更需要明确确认。
+Validation.ConnectionNameRequired;请输入连接名称。
+Validation.NameRequired;请输入名称。
+Validation.ArgumentNameRequired;请输入参数名称。
+Validation.AddressRequired;请输入连接地址。
+Validation.PortRequired;请输入端口。
+Validation.PortInteger;端口应填写整数，请检查输入内容。
+Validation.PortRange;请输入 0 到 65535 之间的端口整数。
+Validation.SerialPortRequired;请选择或输入串口名称，例如 COM1。
+Validation.BitRateRequired;请输入波特率，例如 9600。
+Validation.BitRateInteger;波特率应填写整数，例如 9600。
+Validation.ProgramRequired;请选择程序文件，或输入程序路径。
+Validation.RemoteAppNameRequired;请输入远程应用名称。
+Validation.RemoteAppPathRequired;请输入远程服务器上的程序路径。
+Validation.UserRequired;请输入用户名。
+Validation.PasswordRequired;请输入密码。
+Validation.PrivateKeyRequired;请选择私钥文件。
+Validation.NameExists;名称“{0}”已被使用，请换一个名称。
+Validation.NameTooLong;名称最多可填写 {0} 个字符，请缩短名称。
+Validation.SourceNameRequired;请输入数据源名称。
+Validation.SourceNameExists;数据源名称“{0}”已存在，请换一个名称。
+Validation.DatabaseFileRequired;请选择数据库文件。
+Validation.DatabaseHostRequired;请输入数据库服务器地址。
+Validation.DatabaseNameRequired;请输入数据库名称。
+Validation.ValueRequired;请填写此参数的内容。
+Validation.FileMissing;找不到文件，请检查路径或重新选择文件。
+Validation.Number;请输入数字，例如 1.5。
+Validation.Integer;请输入整数，例如 10。
+Validation.InvalidValue;内容无效，请检查后重试。
+Validation.SelectionsRequired;请至少填写一个备选项。
+Validation.ArgumentKeyRequired;请填写此开关参数使用的前缀。
+Validation.InstructionFormat;此行格式不正确：{0}。请参考输入示例，每行填写一项设置。
+Validation.InstructionDuplicate;设置项“{0}”重复，请只保留一条。
+Validation.InstructionInteger;设置项“{0}”需要整数，请修改数值。
+Validation.InstructionType;设置项“{0}”不支持类型“{1}”，请参考输入示例。
+Validation.SessionFileInvalid;无法读取此会话配置文件，请选择客户端导出的有效文件。
+Editor.SessionFileFilter;会话配置文件|*.*
+Editor.SessionPathPlaceholder;可选：会话配置文件路径
+Editor.CommandEntryHint;填写连接建立后在远程终端执行的命令。例如：cd /home/user
+Editor.SelectionListPlaceholder;"每行输入一个选项。
+格式为“值|显示名称”，例如：
+1|是
+0|否"
+Editor.SuggestedValuesPlaceholder;"每行输入一个备选值，例如：
+100
+200"
+Settings.EnvironmentNamePlaceholder;变量名，例如 USER
+Settings.EnvironmentValuePlaceholder;变量内容或连接变量
+Settings.EmptyCredentials;尚未保存登录凭据，可点击上方“添加”开始创建。
+Editor.CredentialChoiceHint;选择当前数据源中的登录信息。列表为空时，请先在“设置 → 数据与凭据”中添加。
+Shell.ResetColumns;恢复默认列
+Device.Details;设备详情
+Device.OpenDetails;详情
+Device.Connection;连接目标
+Device.RemoteUsage;远程使用
+Device.UsageUnknown;使用状态未知
+Device.UsageUnknownHint;尚未配对、管理服务不可达或状态已过期，无法确定远程使用情况。
+Device.RemoteCount;远程使用中（{0}）
+Device.NoRemote;无活动远程连接
+Device.ObservedAt;采集时间：{0}
+Device.Preview;桌面预览
+Device.PreviewHint;本地保存的参考图片，不代表实时桌面。
+Device.SetPreview;设置预览图
+Device.PreviewFailed;无法保存预览图，请选择有效图片。
+Device.ManageSessions;管理连接
+Device.Hardware;设备信息
+Device.RefreshHardware;刷新硬件
+Device.Storage;存储
+Device.RefreshStorage;刷新存储
+Device.PairingNeeded;请先导入此设备的管理服务配对文件。
+Device.Loading;正在读取…
+Device.ReadFailed;读取失败，请检查设备的管理服务连接。
+Device.ServiceUpdateNeeded;请更新设备管理服务，以读取硬件和存储信息。
+Device.KeepingCache;当前显示上次缓存
+Device.Stale;状态已过期，仅供参考
+Device.Source;连接来源
+Device.NotRecorded;未记录
+Device.SessionId;会话编号
+Device.Account;完整账户
+Device.LockState;锁定状态
+Device.Locked;已锁定
+Device.Unlocked;未锁定
+Device.Logon;登录时间
+Device.More;更多会话信息
+Device.Machine;计算机名
+Device.Model;型号
+Device.System;系统
+Device.SessionsRdpOnly;远程会话仅针对 RDP 连接显示 Windows 会话。
+Device.LastBoot;上次开机
+Device.CpuLayout;处理器配置
+Device.CpuLayoutValue;{0} 插槽 · {1} 核 · {2} 线程
+Device.Memory;内存容量
+Device.Partial;部分信息不可用。
+Device.Disk;物理磁盘 {0}
+Device.Total;容量
+Device.Free;可用
+Device.Used;已用
+Device.SpannedVolume;跨磁盘分区
+Device.UnmappedVolume;未映射到物理磁盘的分区
+Device.NoStorage;暂无存储信息。
+Device.Unavailable;未知
+Remote.GuardUnknown;其他远控状态未知，已保留连接，无法确认独占访问。
+Remote.GuardUnknownSoftware;{0}：控制状态未知，已保留连接，无法确认独占访问。
+Remote.GuardStopped;{0} 正在控制这台电脑。xRemote 已停止本次连接及其磁盘重定向；对方结束控制后，请手动重新连接。
+Remote.GuardStopUnconfirmed;已检测到其他远控，但尚未确认本连接断开。请手动关闭本标签，磁盘访问可能仍然有效。
+Remote.EndedBeforeLogon;远程计算机在登录完成前结束了连接（{0}）。它可能暂时不接受新会话，例如处于锁屏、息屏、休眠状态，或正被其他会话占用。请检查远程计算机后重新连接。
+Remote.NetworkAdvice;当前连接持续报告较低网络质量。降低分辨率可能改善流畅度。
+Remote.NetworkLower;本次降至 {0}×{1}
+Remote.NetworkKeep;保持当前
+Remote.NetworkLowerFailed;无法在线调整分辨率。可在连接编辑中选择较低分辨率，下次重新连接后生效。
+MacTransfer.CopyText;发送本机剪贴板文字到 Mac
+MacTransfer.SendFiles;发送文件到 Mac
+MacTransfer.Title;发送到 Mac
+MacTransfer.Copying;正在发送剪贴板文字…
+MacTransfer.Preparing;正在准备文件传送…
+MacTransfer.Empty;本机剪贴板中没有文字。
+MacTransfer.ClipboardDone;已发送到 Mac 剪贴板，请在 Mac 的目标位置按 ⌘V 粘贴。
+MacTransfer.FileProgress;正在发送 {0} / {1}：{2}
+MacTransfer.FilesDone;"已发送 {0} 个文件。
+Mac 接收目录：{1}"
+MacTransfer.Cancelling;正在取消本次传送…
+MacTransfer.Cancelled;已取消。
+MacTransfer.FilesCancelled;已取消。本次接收目录中可能保留未完成的文件。
+MacTransfer.Failed;"未能发送。
+{0}"
+DeviceMenu.More;更多操作
+DeviceMenu.Edit;编辑连接
+DeviceMenu.Duplicate;创建连接副本
+DeviceMenu.ConnectionMethods;连接方式
+DeviceMenu.NewWindow;在新窗口中连接
+DeviceMenu.ExportRdp;导出 RDP 文件…
+DeviceMenu.Delete;删除连接…
+DeviceMenu.DeletePrompt;确定删除连接“{0}”吗？
+Shell.TabSearchHint;搜索连接名或地址
+Shell.ClearTabSearch;清除搜索
+Shell.TabSearchEmpty;无匹配项
+Shell.Menu;菜单
+Shell.Minimize;最小化
+Shell.Maximize;最大化
+Shell.Restore;还原窗口
+Shell.RateUpstream;在 Microsoft Store 为上游 1Remote 评分
+ArgumentType.Normal;文本
+ArgumentType.Int;整数
+ArgumentType.Float;小数
+ArgumentType.File;文件路径
+ArgumentType.Secret;私密内容
+ArgumentType.Flag;开关
+ArgumentType.Selection;选项
+ArgumentType.Const;固定值
+TerminalTheme.Default;默认
+Settings.ProgramMissing;找不到程序，请选择已安装的可执行文件。
+Settings.Matcher.Direct.Title;原文匹配
+Settings.Matcher.Direct.Detail;示例：输入“Hello Wor”可匹配“Hello World”。
+Settings.Matcher.Initials.Title;英文首字母匹配
+Settings.Matcher.Initials.Detail;示例：输入“HW”可匹配“Hello World”。
+Settings.Matcher.Discrete.Title;离散字符匹配
+Settings.Matcher.Discrete.Detail;示例：输入“HLWD”可匹配“Hello World”。
+Settings.Matcher.PinyinInitials.Title;中文拼音首字母匹配
+Settings.Matcher.PinyinInitials.Detail;示例：输入“NHSJ”可匹配“你好世界”。
+Settings.Matcher.Pinyin.Title;中文拼音全拼匹配
+Settings.Matcher.Pinyin.Detail;示例：输入“nihaoshij”可匹配“你好世界”。

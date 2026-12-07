@@ -81,7 +81,7 @@ namespace _1RM.Controls
                     {
                         CanvasImage.Width += wl;
                         CanvasImage.Height += hl;
-                        // 缩放后保持图像中心不变
+                        // Keep the image center unchanged after zooming
                         CanvasImage.SetValue(Canvas.LeftProperty, Canvas.GetLeft(CanvasImage) - wl / 2.0);
                         CanvasImage.SetValue(Canvas.TopProperty, Canvas.GetTop(CanvasImage) - hl / 2.0);
                         ReplaceChild(ref CanvasImage, ref CanvasWhiteBoard);
@@ -214,19 +214,19 @@ namespace _1RM.Controls
             }
         }
 
-        #region 拖动选区
+        #region Drag selection
 
-        //鼠标相对于被拖动的Canvas控件CanvasImage的坐标
+        //The mouse relative to the draggedCanvascontrolCanvasImage's coordinates
         private System.Windows.Point mouseStartPosition = new System.Windows.Point();
 
-        //鼠标相对于作为容器的Canvas控件CanvasWhiteBoard的坐标
+        //The mouse relative to the containerCanvascontrolCanvasWhiteBoard's coordinates
         private System.Windows.Point mouseNowPosition = new System.Windows.Point();
 
         private bool _dragStarted = false;
         private DateTime _dragStartTime = DateTime.MinValue;
 
         /// <summary>
-        /// 记录移动起点
+        /// Record the move start point
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
@@ -243,7 +243,7 @@ namespace _1RM.Controls
         }
 
         /// <summary>
-        /// 计算移动终点
+        /// Calculate the move endpoint
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
@@ -256,7 +256,7 @@ namespace _1RM.Controls
         }
 
         /// <summary>
-        /// 实现拖动图片
+        /// Drag the image
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
@@ -264,7 +264,7 @@ namespace _1RM.Controls
         {
             if (e.LeftButton == MouseButtonState.Pressed)
             {
-                // 消抖
+                // Debounce
                 if (_dragStarted && (DateTime.Now - _dragStartTime).Milliseconds > 50)
                 {
                     Canvas c = CanvasImage;
@@ -286,15 +286,15 @@ namespace _1RM.Controls
             e.Handled = true;
         }
 
-        #endregion 拖动选区
+        #endregion Drag selection
 
         /// <summary>
-        /// 上一次使用滚轮放大时间
+        /// Time of the last wheel zoom
         /// </summary>
         private int _lastMouseWheelTimestamp = 0;
 
         /// <summary>
-        /// 滚轮加速度
+        /// Wheel acceleration
         /// </summary>
         private double _k = 1;
 
@@ -305,7 +305,7 @@ namespace _1RM.Controls
 
             //if (Mouse.RightButton == MouseButtonState.Pressed)
             {
-                // 连续滚轮加速度
+                // Continuous wheel acceleration
                 if (e.Timestamp - _lastMouseWheelTimestamp < 200)
                 {
                     _k += 1.5;
@@ -445,7 +445,7 @@ namespace _1RM.Controls
             {
                 if (_chessboardBrushes.ContainsKey(blockPixSize))
                     return _chessboardBrushes[blockPixSize];
-                // 绘制透明背景
+                // Draw a transparent background
                 var wpen = System.Drawing.Brushes.White;
                 var gpen = System.Drawing.Brushes.LightGray;
                 int span = blockPixSize;

@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
+using System.Windows;
 using _1RM.View.Host;
 using _1RM.View.Host.ProtocolHosts;
 using Shawn.Utils;
@@ -12,6 +13,8 @@ namespace _1RM.Service
 {
     public partial class SessionControlService
     {
+        private Window? _lastWorkspaceWindow;
+
         public void AddTab(TabWindowView tab)
         {
             lock (_dictLock)
@@ -21,7 +24,10 @@ namespace _1RM.Service
                 Debug.Assert(!string.IsNullOrEmpty(token));
                 _token2TabWindows.TryAdd(token, tab);
                 tab.Activated += (sender, args) =>
+                {
                     _lastTabToken = tab.Token;
+                    _lastWorkspaceWindow = tab;
+                };
             }
         }
 
@@ -46,6 +52,7 @@ namespace _1RM.Service
         {
             // first time to full
             var full = FullScreenWindowView.Create(fromTab?.Token ?? "", host, fromTab);
+            full.Activated += (_, _) => _lastWorkspaceWindow = full;
             full.ShowOrHide(host);
             _connectionId2FullScreenWindows.TryAdd(host.ConnectionId, full);
             return full;
@@ -63,7 +70,7 @@ namespace _1RM.Service
             var tab = GetTabByConnectionId(connectionId);
             if (tab != null)
             {
-                // if tab is not loaded, do not allow move to full-screen, 防止 loaded 事件中的逻辑覆盖
+                // if tab is not loaded, do not allow move to full-screen, prevent loaded logic override in the event
                 if (tab.IsLoaded == false)
                     return;
 
@@ -97,7 +104,7 @@ namespace _1RM.Service
                 {
                     if (full.IsLoaded == false)
                     {
-                        // if FullScreenWindowView is not loaded, do not allow move to tab, 防止 loaded 事件中的逻辑覆盖
+                        // if FullScreenWindowView is not loaded, do not allow move to tab, prevent loaded logic override in the event
                         return;
                     }
 

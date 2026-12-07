@@ -5,7 +5,7 @@ namespace _1RM.View.Settings;
 
 public class StringIsEmpty2BoolConverter : IValueConverter
 {
-    #region IValueConverter 成员
+    #region IValueConverter members
 
     public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
     {
@@ -18,5 +18,5 @@ public class StringIsEmpty2BoolConverter : IValueConverter
         throw new NotImplementedException();
     }
 
-    #endregion IValueConverter 成员
+    #endregion IValueConverter members
 }

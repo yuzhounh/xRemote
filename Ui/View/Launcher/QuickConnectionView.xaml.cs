@@ -21,7 +21,7 @@ using Stylet;
 namespace _1RM.View.Launcher
 {
     /// <summary>
-    /// QuickConnectionView.xaml 的交互逻辑
+    /// QuickConnectionView.xaml interaction logic
     /// </summary>
     public partial class QuickConnectionView : UserControl
     {
