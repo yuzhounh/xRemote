@@ -42,7 +42,6 @@
     <string name="ui_connecting_to_the_private_network" formatted="false">"Connecting to the private network…"</string>
     <string name="ui_connection_address" formatted="false">"Connection address"</string>
     <string name="ui_connection_closed" formatted="false">"Connection closed"</string>
-    <string name="ui_connection_closed_2" formatted="false">" · Connection closed"</string>
     <string name="ui_reconnect">Reconnect</string>
     <string name="ui_connection_error" formatted="false">"Connection error"</string>
     <string name="ui_connection_failed_check_mac_screen_sharing_and_password" formatted="false">"Connection failed; check Mac screen sharing and password."</string>
@@ -141,6 +140,7 @@
     <string name="ui_applying_network_configuration">Applying the new network configuration…</string>
     <string name="ui_network_configuration_applied">New network configuration is active.</string>
     <string name="ui_network_configuration_restored">The new configuration failed. The previous configuration is active.</string>
+    <string name="ui_network_configuration_devices_unreachable">No devices replied on the new network. Previous configuration restored.</string>
     <string name="ui_network_configuration_retained">The new configuration failed. The previous configuration is saved. Refresh to reconnect.</string>
     <string name="ui_network_configuration_failed">Could not apply the network configuration. Check the peers and import it again.</string>
     <string name="ui_nexisting_storage_data_is_unchanged_and_still_refreshed" formatted="false">"\nExisting storage data is unchanged and still refreshed separately in device details."</string>

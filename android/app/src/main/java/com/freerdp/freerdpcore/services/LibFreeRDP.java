@@ -49,7 +49,21 @@ public class LibFreeRDP {
 
     private static void OnPreConnect(long i) { }
     private static void OnConnectionSuccess(long i) { Listener l=listeners.get(i); if(l!=null)l.connected(); }
-    private static void OnConnectionFailure(long i) { Listener l=listeners.get(i); if(l!=null)l.failed(freerdp_get_last_error_string(i)); }
+    private static void OnConnectionFailure(long i) {
+        Listener listener = listeners.get(i);
+        if (listener == null) return;
+        String reason = freerdp_get_last_error_string(i);
+        if (isOrderlyDisconnect(reason)) listener.disconnected();
+        else listener.failed(reason);
+    }
+
+    // The pinned JNI exposes the English error description for server-initiated disconnects and logoffs.
+    static boolean isOrderlyDisconnect(String reason) {
+        return reason != null && reason.startsWith("The disconnection was ")
+            && (reason.contains("initiated by an administrative tool")
+                || reason.contains("the user logging off their session"));
+    }
+
     private static void OnDisconnecting(long i) { Listener l=listeners.get(i); if(l!=null)l.disconnecting(); }
     private static void OnDisconnected(long i) { Listener l=listeners.get(i); if(l!=null)l.disconnected(); }
     private static void OnSettingsChanged(long i,int w,int h,int bpp) { Listener l=listeners.get(i); if(l!=null)l.size(w,h); }

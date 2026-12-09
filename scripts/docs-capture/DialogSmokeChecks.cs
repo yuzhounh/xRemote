@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Windows;
@@ -15,7 +15,7 @@ internal static class DialogSmokeChecks
             IDictionary<MessageBoxResult,string>? labels = null)
         {
             var model = new MessageBoxPageViewModel();
-            model.Setup("说明", "提示", buttons, icon, buttonLabels: labels);
+            model.Setup("Description", "Prompt", buttons, icon, buttonLabels: labels);
             return model;
         }
         var info = Model(MessageBoxButton.OK, MessageBoxImage.Information);
@@ -26,14 +26,14 @@ internal static class DialogSmokeChecks
         var choices = Model(MessageBoxButton.YesNoCancel, MessageBoxImage.None);
         Check(choices.ShowButtons && choices.ButtonList?.Count == 3 && choices.CancelButton?.Value == MessageBoxResult.Cancel,
             "three-way confirmation keeps actions and cancel result");
-        Check(Model(MessageBoxButton.OK, MessageBoxImage.None, new Dictionary<MessageBoxResult,string>{{MessageBoxResult.OK,"自定义操作"}}).ShowButtons,
+        Check(Model(MessageBoxButton.OK, MessageBoxImage.None, new Dictionary<MessageBoxResult,string>{{MessageBoxResult.OK,"Custom action"}}).ShowButtons,
             "custom action is preserved");
-        var text = new TextBlock { Text = "短提示", TextWrapping = TextWrapping.Wrap };
+        var text = new TextBlock { Text = "Short hint", TextWrapping = TextWrapping.Wrap };
         var body = new Border { Padding = new Thickness(24), Child = text };
         var window = new Window { Width = 560, MinWidth = 360, MaxWidth = 800, Content = body };
         CompactDialogSizing.Fit(window, body);
         Check(window.Width == 360, "short prompt shrinks to minimum width");
-        text.Text = new string('测', 200);
+        text.Text = new string('A', 200);
         CompactDialogSizing.Fit(window, body);
         Check(window.Width == 640, $"long prompt respects maximum width (actual={window.Width}, desired={body.DesiredSize.Width}, workarea={SystemParameters.WorkArea.Width})");
         body.Measure(new Size(640, double.PositiveInfinity));

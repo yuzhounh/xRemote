@@ -7,18 +7,23 @@ import android.util.Log;
 import com.easytier.jni.EasyTierJNI;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 
 final class TunnelController {
@@ -150,9 +155,10 @@ final class TunnelController {
                 replaced = true;
                 replaceNativeInstance(cfg);
             }
-            // The first configuration can start offline. Before replacing a saved configuration,
-            // require an EasyTier peer, independently of whether any desktop is powered on.
+            // First-time setup can start offline. Keep the saved configuration until a desktop
+            // answers through the candidate's forwarding ports.
             awaitNetwork(previous != null);
+            if (previous != null) awaitReachableDevice();
             synchronized (this) {
                 if (stopped) return;
                 store.move(PENDING_CONFIG, ACTIVE_CONFIG);
@@ -161,7 +167,9 @@ final class TunnelController {
         } catch (Throwable error) {
             if (stopped) return;
             // Native errors may include the TOML and its credentials.
-            Log.w("XRemoteTunnel", "Configuration switch failed: " + error.getClass().getSimpleName());
+            boolean devicesUnreachable = error instanceof TimeoutException;
+            Log.w("XRemoteTunnel", "Configuration switch failed: "
+                + (devicesUnreachable ? "no configured desktop replied" : error.getClass().getSimpleName()));
             boolean restored = replaced && restoreConfiguration(previous);
             synchronized (this) {
                 if (stopped) return;
@@ -169,6 +177,7 @@ final class TunnelController {
                 boolean available = replaced ? restored : running;
                 int result = available ? R.string.ui_network_configuration_restored
                     : previous != null ? R.string.ui_network_configuration_retained : R.string.ui_network_configuration_failed;
+                if (available && devicesUnreachable) result = R.string.ui_network_configuration_devices_unreachable;
                 finishSwitch(available, result);
             }
         }
@@ -211,6 +220,31 @@ final class TunnelController {
             if (remaining <= 0) throw new java.net.SocketTimeoutException();
             Thread.sleep(Math.min(1000, remaining));
         }
+    }
+
+    private static void awaitReachableDevice() throws InterruptedException, TimeoutException {
+        var checks = new ArrayList<Callable<Void>>(Device.ALL.length);
+        for (Device device : Device.ALL) {
+            checks.add(() -> {
+                if (!probe(device)) throw new IOException();
+                return null;
+            });
+        }
+        var workers = Executors.newFixedThreadPool(4);
+        long until = SystemClock.elapsedRealtime() + CONFIGURATION_TIMEOUT_MS;
+        try {
+            while (true) {
+                long remaining = until - SystemClock.elapsedRealtime();
+                if (remaining <= 0) throw new TimeoutException();
+                try {
+                    workers.invokeAny(checks, remaining, TimeUnit.MILLISECONDS);
+                    return;
+                } catch (ExecutionException ignored) {
+                    // EasyTier can report a connected peer before the desktop routes have converged.
+                    Thread.sleep(Math.min(1000, remaining));
+                }
+            }
+        } finally { workers.shutdownNow(); }
     }
 
     private static void validateNativeConfiguration(String cfg) {

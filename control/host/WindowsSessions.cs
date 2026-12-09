@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Runtime.InteropServices;
 using XRemote.Control;
 
@@ -42,7 +42,7 @@ public sealed class WindowsSessions : ISessionBackend
                 var info = Query(row.Id, 25, p => Marshal.PtrToStructure<InfoEx>(p));
                 // Fail closed when identity timestamps cannot be read: no actionable partial snapshot.
                 if (info.Level != 1 || info.Data.Id != row.Id || (info.Data.Logon <= 0 && protocol != 0))
-                    throw new InvalidOperationException("无法完整读取 Windows 会话身份");
+                    throw new InvalidOperationException("Unable to fully read Windows session identity");
                 bool? locked = info.Data.Flags == 0 ? true : info.Data.Flags == 1 ? false : null;
                 result.Add(new(row.Id, string.IsNullOrEmpty(user) ? "" : domain + "\\" + user, client, protocol, row.State, locked, info.Data.Logon, info.Data.Connect));
             }

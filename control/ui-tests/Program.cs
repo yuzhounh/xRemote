@@ -39,19 +39,19 @@ internal static class Program
         object Snapshot(string sessions) => JsonSerializer.Deserialize("{\"machine\":\"fixture\",\"observedAt\":\"2026-10-15T12:00:00Z\",\"consoleId\":1,\"privacyMode\":\"lock\",\"displayStatus\":\"fixture\",\"sessions\":" + sessions + "}", statusType, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         void Set(object? snapshot) { setRemote.Invoke(vm, new[] { snapshot }); setNetwork.Invoke(vm, new object?[] { true, "fixture", Array.Empty<object>() }); }
         Set(null);
-        Check((string)vmType.GetProperty("ConnectionStatusText")!.GetValue(vm)! == "在线"
-            && (string)vmType.GetProperty("CardConnectionStatusText")!.GetValue(vm)! == "在线"
+        Check((string)vmType.GetProperty("ConnectionStatusText")!.GetValue(vm)! == (string)app.FindResource("Shell.Online")
+            && (string)vmType.GetProperty("CardConnectionStatusText")!.GetValue(vm)! == (string)app.FindResource("Shell.Online")
             && (string)vmType.GetProperty("ConnectionStatusColor")!.GetValue(vm)! == "#34D399", "reachable device stays green and online when remote-use information is unknown");
-        Check(((string)vmType.GetProperty("ConnectionStatusHint")!.GetValue(vm)!).Contains("远程使用情况未知"), "unavailable remote-use information is explained separately");
+        Check(((string)vmType.GetProperty("ConnectionStatusHint")!.GetValue(vm)!).Contains((string)app.FindResource("Shell.UnknownDetail")), "unavailable remote-use information is explained separately");
         setNetwork.Invoke(vm, new object?[] { null, "fixture", Array.Empty<object>() });
-        Check((string)vmType.GetProperty("ConnectionStatusText")!.GetValue(vm)! == "检测中"
+        Check((string)vmType.GetProperty("ConnectionStatusText")!.GetValue(vm)! == (string)app.FindResource("Shell.Checking")
             && (string)vmType.GetProperty("ConnectionStatusColor")!.GetValue(vm)! == "#FBBF24", "unknown reachability is yellow while checking");
         Set(Snapshot("[]"));
-        Check((string)vmType.GetProperty("ConnectionStatusText")!.GetValue(vm)! == "在线", "verified device without active remote use remains online");
+        Check((string)vmType.GetProperty("ConnectionStatusText")!.GetValue(vm)! == (string)app.FindResource("Shell.Online"), "verified device without active remote use remains online");
         Set(Snapshot("[{\"session\":{\"id\":2,\"user\":\"fixture\",\"client\":\"office\",\"protocol\":2,\"state\":0,\"locked\":false,\"logonTime\":100,\"connectTime\":200},\"ticket\":\"fixture\"}]"));
         Check((string)vmType.GetProperty("ConnectionStatusText")!.GetValue(vm)! == (string)app.FindResource("Shell.Remote"), "active remote snapshot changes device status");
         setNetwork.Invoke(vm, new object?[] { false, "fixture", Array.Empty<object>() });
-        Check((string)vmType.GetProperty("ConnectionStatusText")!.GetValue(vm)! == "不可达"
+        Check((string)vmType.GetProperty("ConnectionStatusText")!.GetValue(vm)! == (string)app.FindResource("Shell.Unreachable")
             && (string)vmType.GetProperty("CardConnectionStatusColor")!.GetValue(vm)! == "#F87171", "unreachable RDP is not disguised by known remote-use information");
         Set(null);
 

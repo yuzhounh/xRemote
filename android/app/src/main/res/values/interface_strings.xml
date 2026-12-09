@@ -42,7 +42,6 @@
     <string name="ui_connecting_to_the_private_network" formatted="false">"正在连接私网…"</string>
     <string name="ui_connection_address" formatted="false">"连接地址"</string>
     <string name="ui_connection_closed" formatted="false">"连接已断开"</string>
-    <string name="ui_connection_closed_2" formatted="false">" · 连接已断开"</string>
     <string name="ui_reconnect">重新连接</string>
     <string name="ui_connection_error" formatted="false">"连接异常"</string>
     <string name="ui_connection_failed_check_mac_screen_sharing_and_password" formatted="false">"连接失败，请检查 Mac 屏幕共享及密码。"</string>
@@ -141,6 +140,7 @@
     <string name="ui_applying_network_configuration">正在应用新组网配置…</string>
     <string name="ui_network_configuration_applied">已启用新组网配置</string>
     <string name="ui_network_configuration_restored">新组网配置未生效，已恢复原配置</string>
+    <string name="ui_network_configuration_devices_unreachable">新组网未能连到设备，已恢复原配置</string>
     <string name="ui_network_configuration_retained">新组网配置未生效，原配置已保留。刷新可重连</string>
     <string name="ui_network_configuration_failed">新组网配置未生效，请核对节点后重新导入</string>
     <string name="ui_nexisting_storage_data_is_unchanged_and_still_refreshed" formatted="false">"\n存储数据会保留，可在设备详情单独刷新。"</string>

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Reflection;
@@ -60,7 +60,7 @@ class Program
         var themeType=assembly.GetType("_1RM.Service.ThemeService")!;
         var theme=Activator.CreateInstance(themeType,new[]{app.Resources,Activator.CreateInstance(assembly.GetType("_1RM.Service.ThemeConfig")!)!})!;
         var presets=(System.Collections.IDictionary)themeType.GetProperty("Themes")!.GetValue(theme)!;
-        var editor=new Expander{Header="更多连接选项",Style=(Style)app.FindResource("EditorExpanderStyle"),Content=new TextBlock{Text="settings"}};
+        var editor=new Expander{Header="More connection options",Style=(Style)app.FindResource("EditorExpanderStyle"),Content=new TextBlock{Text="settings"}};
         var colors=new Expander{Style=(Style)app.FindResource("SettingsColorExpanderStyle"),Content=new TextBlock{Text="colors"}};
         var root=new StackPanel();root.Children.Add(view);root.Children.Add(editor);root.Children.Add(colors);
         var window=new Window{Content=root}; // Logical resource updates only; never shown.
@@ -78,19 +78,19 @@ class Program
             Check(ColorOf("ProtocolNavSelectedBrush")== (preset=="Dark"?Color.FromRgb(42,42,42):Color.FromRgb(240,240,240))
                 &&ColorOf("PrimaryMidBrush")== (preset=="Dark"?Color.FromRgb(50,50,51):Color.FromRgb(245,245,245)),preset+" protocol feedback is independent of the unchanged first sidebar");
             root.Children.Remove(card);
-            var action=new Button{Style=(Style)app.FindResource("FormActionButtonStyle"),Content="选择"};
-            var input=new TextBox{Tag="占位提示",Width=300};
+            var action=new Button{Style=(Style)app.FindResource("FormActionButtonStyle"),Content="Select"};
+            var input=new TextBox{Tag="Placeholder hint",Width=300};
             var inlineAdd=new Button{Style=(Style)app.FindResource("FormInlineAddButtonStyle")};
-            var editorTitle=new TextBlock{Style=(Style)app.FindResource("EditorGroupTextBlockTitle"),Text="连接"};
-            var settingsTitle=new TextBlock{Style=(Style)app.FindResource("SettingsFormHeadingStyle"),Text="连接"};
+            var editorTitle=new TextBlock{Style=(Style)app.FindResource("EditorGroupTextBlockTitle"),Text="Connect"};
+            var settingsTitle=new TextBlock{Style=(Style)app.FindResource("SettingsFormHeadingStyle"),Text="Connect"};
             foreach(var element in new FrameworkElement[]{action,input,inlineAdd,editorTitle,settingsTitle})root.Children.Add(element);Layout(root);
             Check(action.ActualHeight==input.ActualHeight&&action.Padding==new Thickness(10,4,10,4),preset+" action button height matches a normal input");
             Check(inlineAdd.ActualWidth==40&&inlineAdd.ActualHeight==40&&Desc(inlineAdd).OfType<System.Windows.Shapes.Path>().Single().StrokeThickness==1.5,preset+" inline add buttons share the vector and 40 DIP target");
             Check(editorTitle.FontSize==settingsTitle.FontSize&&editorTitle.FontWeight==FontWeights.SemiBold&&settingsTitle.FontWeight==FontWeights.SemiBold&&editorTitle.Margin.Top==settingsTitle.Margin.Top&&editorTitle.Margin.Bottom==settingsTitle.Margin.Bottom,preset+" editor and settings group headings share typography and vertical spacing");
-            var hint=Desc(input).OfType<TextBlock>().Single(t=>t.Text=="占位提示");
+            var hint=Desc(input).OfType<TextBlock>().Single(t=>t.Text=="Placeholder hint");
             Check(hint.Opacity==1&&Contrast(((SolidColorBrush)hint.Foreground).Color,ColorOf("BackgroundBrush"))>=4.5,preset+" input placeholder is opaque and readable");
             Check(Contrast(ColorOf("SecondaryTextBrush"),ColorOf("BackgroundBrush"))>=4.5,preset+" secondary text remains readable without disabled opacity");
-            input.Text="已有内容";Layout(root);
+            input.Text="Existing content";Layout(root);
             Check(hint.Visibility!=Visibility.Visible||hint.Foreground is SolidColorBrush hidden&&hidden.Color.A==0,preset+" placeholder disappears when typing");
             var addRunner=Desc(view).OfType<Button>().Single(b=>System.Windows.Data.BindingOperations.GetBinding(b,Button.CommandProperty)?.Path?.Path=="CmdAddRunner");
             Check(addRunner.ActualHeight==40&&((FrameworkElement)view.FindName("DefaultRunnerRow")).ActualHeight>=40,preset+" program add button fits the pinned settings row");

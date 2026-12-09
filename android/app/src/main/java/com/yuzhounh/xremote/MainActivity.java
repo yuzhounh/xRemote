@@ -95,7 +95,9 @@ public final class MainActivity extends Activity implements TunnelController.Lis
         }
     };
     @Override public void onCreate(Bundle state){
-        super.onCreate(state);app=(XRemoteApp)getApplication();loadAliases();
+        super.onCreate(state);
+        setRecentsScreenshotEnabled(false);
+        app=(XRemoteApp)getApplication();loadAliases();
         control=new ControlClient(app.store);if(state!=null){pendingControlDevice=state.getString("pendingControlDevice");view=state.getInt("view");
             pendingReconnect=DesktopCredentials.Retry.fromResult(state.getParcelable("pendingReconnect",Intent.class));}
         buildOverview();

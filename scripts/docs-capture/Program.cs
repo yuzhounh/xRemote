@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Reflection;
 using System.Windows;
@@ -73,9 +73,9 @@ internal static class Program
                 if (data.VmItemList.Count == 0)
                 {
                     ProtocolBase[] samples = {
-                        new RDP { DisplayName = "示例 Windows", Address = "192.0.2.10", Port = "3389", UserName = "demo", Tags = new() { "示例" }, Note = "Windows 演示设备" },
-                        new SSH { DisplayName = "示例 Linux", Address = "192.0.2.20", Port = "22", UserName = "demo", Tags = new() { "示例" }, Note = "Linux 演示设备" },
-                        new SFTP { DisplayName = "示例文件传输", Address = "192.0.2.20", Port = "22", UserName = "demo", Tags = new() { "示例" }, Note = "文件传输演示" }
+                        new RDP { DisplayName = "Example Windows", Address = "192.0.2.10", Port = "3389", UserName = "demo", Tags = new() { "Example" }, Note = "Windows Demo device" },
+                        new SSH { DisplayName = "Example Linux", Address = "192.0.2.20", Port = "22", UserName = "demo", Tags = new() { "Example" }, Note = "Linux Demo device" },
+                        new SFTP { DisplayName = "Example file transfer", Address = "192.0.2.20", Port = "22", UserName = "demo", Tags = new() { "Example" }, Note = "File transfer demo" }
                     };
                     foreach (var sample in samples) data.AddServer(sample, config.LocalDataSource);
                 }

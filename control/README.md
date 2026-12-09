@@ -30,6 +30,14 @@ Windows 的配对配置使用当前用户 DPAPI；Android 使用既有 Keystore 
 
 安装后从受保护的配置目录将 `pairing.json` 导入自己的客户端。若要移除，管理员运行 `scripts/Uninstall-ControlHost.ps1`：停止并删除本服务、移除本服务防火墙规则，保留程序和私有配置，不禁用 RDP 或 EasyTier。
 
+## macOS 只读管理服务
+
+`control/mac-host/` 是 macOS 版的只读 ControlHost，只提供 `v1/hardware` 和 `v1/storage`，返回与 Windows 版相同的 JSON（系统信息放在 `os`，另有 `model`），会话、远程软件探测和断开在 macOS 上均返回 404。它只依赖系统自带的 Python 3.7+（Command Line Tools）、openssl、sysctl、diskutil 和 system_profiler，沿用 HTTPS、固定证书和独立随机管理密钥，只监听本机 EasyTier 地址的 TCP 24443，并在 TLS 握手前拒绝 `10.126.126.0/24` 以外的来源。
+
+在 Mac 上从自己的账户运行 `sudo bash install-mac-control-host.sh <本机 EasyTier 地址>`：程序位于 `/usr/local/xremote-control/code`（root 所有），配置与配对文件位于仅该账户可读的 `data`，以 LaunchDaemon `com.xremote.controlhost` 按该账户身份开机运行。已有安装或配置目录时停止，不覆盖现有配对。`uninstall-mac-control-host.sh` 只停止并删除服务，保留程序和私有配置。`control_host.py --inspect` 可在不联网的情况下打印采集结果。
+
+Windows 客户端对非 RDP 连接（如 Mac 的 VNC）不轮询会话，设备详情的“远程会话”卡片只说明适用范围；导入配对文件的入口不变。Android 的设备列表目前不含 Mac。
+
 ## 本地验证
 
 构建 `control/host/ControlHost.csproj` 为 win-x64 自包含发布包。`control/tests/ControlTests.csproj` 使用模拟会话检查指定断开、会话身份变化、重放拒绝、本机认证来源和保留其他账户；同时运行真实本机 WTS 只读枚举、隔离的 HTTPS 服务和真实 Windows HTTP/DPAPI 客户端检查。隔离服务的 `--read-only` 禁止 API 修改、显示动作和本机解锁接管。

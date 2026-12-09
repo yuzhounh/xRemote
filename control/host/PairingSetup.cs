@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.AccessControl;
@@ -13,9 +13,9 @@ public static class PairingSetup
     public static void Create(string address, string directory, int port, string privacy)
     {
         if (!IPAddress.TryParse(address, out var ip) || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any)
-            || privacy is not ("black" or "lock") || port is < 1024 or > 65535) throw new ArgumentException("初始化参数无效");
+            || privacy is not ("black" or "lock") || port is < 1024 or > 65535) throw new ArgumentException("Invalid initialization parameters");
         directory = Path.GetFullPath(directory); Directory.CreateDirectory(directory);
-        if (Directory.EnumerateFileSystemEntries(directory).Any()) throw new InvalidOperationException("配置目录必须为空，现有配对不覆盖");
+        if (Directory.EnumerateFileSystemEntries(directory).Any()) throw new InvalidOperationException("The configuration directory must be empty; existing pairings are not overwritten");
         var acl = new DirectorySecurity(); acl.SetAccessRuleProtection(true, false);
         var identities = new List<SecurityIdentifier> { new("S-1-5-18"), new("S-1-5-32-544") };
         var current = WindowsIdentity.GetCurrent();

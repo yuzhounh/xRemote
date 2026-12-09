@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.NetworkInformation;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -13,7 +13,7 @@ if (args.Length == 3 && args[0] == "--display")
 if (args.Length == 5 && args[0] == "--init")
 {
     PairingSetup.Create(args[1], args[2], int.Parse(args[3]), args[4]);
-    Console.WriteLine("配置已创建；配对文件含管理密钥，仅导入到自己的客户端。");
+    Console.WriteLine("Configuration created; the pairing file contains the management key, import it only into your own client.");
     return 0;
 }
 if (args.Length == 1 && args[0] == "--inspect")
@@ -25,10 +25,10 @@ var at = Array.IndexOf(args, "--config");
 var configPath = at >= 0 && at + 1 < args.Length ? Path.GetFullPath(args[at + 1])
     : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "xRemote", "Control", "server.json");
 var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-var config = JsonSerializer.Deserialize<HostConfig>(File.ReadAllText(configPath), json) ?? throw new InvalidOperationException("缺少服务配置");
+var config = JsonSerializer.Deserialize<HostConfig>(File.ReadAllText(configPath), json) ?? throw new InvalidOperationException("Missing service configuration");
 if (config.Token.Length != 64 || !config.Token.All(Uri.IsHexDigit) || config.PrivacyMode is not ("black" or "lock")
     || !IPAddress.TryParse(config.BindAddress, out var bind) || IPAddress.Any.Equals(bind) || IPAddress.IPv6Any.Equals(bind)
-    || config.Port is < 1024 or > 65535) throw new InvalidOperationException("服务配置无效");
+    || config.Port is < 1024 or > 65535) throw new InvalidOperationException("Invalid service configuration");
 var certificate = X509CertificateLoader.LoadPkcs12FromFile(Path.Combine(Path.GetDirectoryName(configPath)!, config.CertificatePath), null);
 bool readOnly = args.Contains("--read-only");
 var coordinator = new SessionCoordinator(new WindowsSessions(), readOnly ? new NoDisplay() : new DisplayPower(), config.PrivacyMode);
@@ -51,7 +51,7 @@ app.Use(async (context, next) =>
     { context.Response.StatusCode = 401; return; }
     try { await next(context); }
     catch (InvalidOperationException ex) { context.Response.StatusCode = 409; await context.Response.WriteAsJsonAsync(new { message = ex.Message }); }
-    catch (System.ComponentModel.Win32Exception) { context.Response.StatusCode = 503; await context.Response.WriteAsJsonAsync(new { message = "Windows 会话操作未完成，请刷新后检查权限或设备状态" }); }
+    catch (System.ComponentModel.Win32Exception) { context.Response.StatusCode = 503; await context.Response.WriteAsJsonAsync(new { message = "Windows session operation did not complete; refresh and check permissions or device state" }); }
 });
 app.MapGet("/v1/status", () => coordinator.Status());
 var remoteSoftware = new RemoteSoftwareProbe();
@@ -69,7 +69,7 @@ app.MapGet("/v1/storage", async (bool? refresh, CancellationToken token) =>
     catch (System.TimeoutException ex) { return Results.Json(new { message = ex.Message }, statusCode: 503); }
 });
 app.MapPost("/v1/disconnect", (DisconnectRequest request) => readOnly
-    ? Results.Json(new { message = "本机只读验证模式，未断开连接" }, statusCode: 423)
+    ? Results.Json(new { message = "Local read-only verification mode; not disconnected" }, statusCode: 423)
     : Results.Ok(coordinator.Disconnect(request)));
 coordinator.Audit = message =>
 {
@@ -107,7 +107,7 @@ internal sealed class ControlService : ServiceBase
         RequestAdditionalTime(125000);
         for (int attempt = 0; !NetworkInterface.GetAllNetworkInterfaces().SelectMany(n => n.GetIPProperties().UnicastAddresses).Any(a => a.Address.Equals(bind)); attempt++)
         {
-            if (attempt >= 120) throw new InvalidOperationException("私网地址尚未就绪，等待服务恢复重试");
+            if (attempt >= 120) throw new InvalidOperationException("Private network address not ready; waiting for the service to recover and retry");
             Thread.Sleep(1000);
         }
         app.StartAsync().GetAwaiter().GetResult();

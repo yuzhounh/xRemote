@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
@@ -37,12 +37,12 @@ public sealed class DisplayPower : IDisplayPower
     }
     public void Request(bool blank)
     {
-        if (!WindowsIdentity.GetCurrent().IsSystem) throw new InvalidOperationException("息屏需要已安装的本机服务；当前保留 Windows 锁屏");
+        if (!WindowsIdentity.GetCurrent().IsSystem) throw new InvalidOperationException("Display-off requires the installed local service; currently keeping Windows lock screen");
         int console = new WindowsSessions().ConsoleId;
-        if (console < 0) throw new InvalidOperationException("实体控制台正在切换，保留系统锁屏");
+        if (console < 0) throw new InvalidOperationException("The physical console is switching; keeping the system lock screen");
         var exe = Environment.ProcessPath!;
         if (!Path.GetFileNameWithoutExtension(exe).Equals("xRemote.ControlHost", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("息屏仅支持独立服务程序");
+            throw new InvalidOperationException("Display-off is only supported by the standalone service program");
         if (!OpenProcessToken(Process.GetCurrentProcess().Handle, 0x2b, out var token)) throw new Win32Exception();
         IntPtr primary = IntPtr.Zero;
         try
@@ -65,10 +65,10 @@ public sealed class DisplayPower : IDisplayPower
                 {
                     TerminateProcess(info.Process, 4); // Only this just-created, owned display helper.
                     WaitForSingleObject(info.Process, 1000);
-                    throw new InvalidOperationException("显示请求超时，已停止本次助手");
+                    throw new InvalidOperationException("Display request timed out; this helper has stopped");
                 }
                 if (!GetExitCodeProcess(info.Process, out uint code) || code != 0)
-                    throw new InvalidOperationException("显示唤醒/息屏请求未完成，需检查实体显示器");
+                    throw new InvalidOperationException("display wake/off/The display wake/off request did not complete; check the physical monitor");
             }
             finally { CloseHandle(info.Process); CloseHandle(info.Thread); }
         }

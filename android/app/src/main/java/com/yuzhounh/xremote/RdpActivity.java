@@ -35,6 +35,7 @@ public final class RdpActivity extends Activity implements LibFreeRDP.Listener {
     private RdpView display;
     private TextView status;
     private Button reconnect;
+    private LinearLayout sessionBar;
     private boolean connectionStarted;
     private boolean previewOnly,previewSaved,connected,finishingPreview;
     private String previewFailure=L10n.text(R.string.ui_timed_out_waiting_for_the_desktop_image_please_connect);
@@ -63,20 +64,23 @@ public final class RdpActivity extends Activity implements LibFreeRDP.Listener {
         LinearLayout connectionStatus=new LinearLayout(this);
         connectionStatus.setOrientation(LinearLayout.VERTICAL);
         connectionStatus.setGravity(Gravity.CENTER);
-        connectionStatus.addView(status);
+        status.setSingleLine(false);
+        connectionStatus.addView(status,new LinearLayout.LayoutParams(-1,-2));
         reconnect=Ui.primary(this,L10n.text(R.string.ui_reconnect));
         reconnect.setVisibility(View.GONE);
         reconnect.setOnClickListener(v->requestReconnect());
         LinearLayout.LayoutParams reconnectLayout=new LinearLayout.LayoutParams(-2,-2);
         reconnectLayout.topMargin=Ui.dp(this,16);
         connectionStatus.addView(reconnect,reconnectLayout);
-        root.addView(connectionStatus,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
-        LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER);bar.setPadding(Ui.dp(this,4),0,Ui.dp(this,4),0);
-        bar.setBackground(Ui.background(Color.argb(235,242,245,249),Ui.dp(this,18)));bar.setElevation(Ui.dp(this,4));
-        sessionButton(bar,R.drawable.remote_zoom,L10n.text(R.string.ui_zoom_restore),()->display.toggleZoom());
-        sessionButton(bar,R.drawable.remote_session,L10n.text(R.string.ui_session_menu),this::sessionMenu);
-        sessionButton(bar,R.drawable.remote_keyboard,L10n.text(R.string.ui_show_hide_keyboard),this::toggleKeyboard);
-        FrameLayout.LayoutParams barLayout=new FrameLayout.LayoutParams(-2,Ui.dp(this,48),Gravity.TOP|Gravity.CENTER_HORIZONTAL);barLayout.topMargin=Ui.dp(this,6);root.addView(bar,barLayout);
+        FrameLayout.LayoutParams statusLayout=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);
+        statusLayout.leftMargin=statusLayout.rightMargin=Ui.dp(this,24);
+        root.addView(connectionStatus,statusLayout);
+        sessionBar=new LinearLayout(this);sessionBar.setGravity(Gravity.CENTER);sessionBar.setPadding(Ui.dp(this,4),0,Ui.dp(this,4),0);
+        sessionBar.setBackground(Ui.background(Color.argb(235,242,245,249),Ui.dp(this,18)));sessionBar.setElevation(Ui.dp(this,4));
+        sessionButton(sessionBar,R.drawable.remote_zoom,L10n.text(R.string.ui_zoom_restore),()->display.toggleZoom());
+        sessionButton(sessionBar,R.drawable.remote_session,L10n.text(R.string.ui_session_menu),this::sessionMenu);
+        sessionButton(sessionBar,R.drawable.remote_keyboard,L10n.text(R.string.ui_show_hide_keyboard),this::toggleKeyboard);
+        FrameLayout.LayoutParams barLayout=new FrameLayout.LayoutParams(-2,Ui.dp(this,48),Gravity.TOP|Gravity.CENTER_HORIZONTAL);barLayout.topMargin=Ui.dp(this,6);root.addView(sessionBar,barLayout);
         root.setOnApplyWindowInsetsListener((v,insets)->{
             android.graphics.Insets safe=insets.getInsets(WindowInsets.Type.displayCutout());
             int bottom=Math.max(safe.bottom,insets.getInsets(WindowInsets.Type.ime()).bottom);
@@ -222,7 +226,7 @@ public final class RdpActivity extends Activity implements LibFreeRDP.Listener {
         runOnUiThread(() -> {
             if (closing || isFinishing() || failureShown) return;
             if (previewOnly) { finishPreview(RESULT_FIRST_USER); return; }
-            showDisconnected(device.name() + L10n.text(R.string.ui_connection_closed_2));
+            showDisconnected(L10n.text(R.string.ui_connection_closed));
         });
     }
     @Override public void failed(String error) {
@@ -255,7 +259,11 @@ public final class RdpActivity extends Activity implements LibFreeRDP.Listener {
     private void showDisconnected(String message) {
         connected = false;
         display.removeCallbacks(capturePreview);
-        status.setText(message);
+        display.setVisibility(View.GONE);
+        sessionBar.setVisibility(View.GONE);
+        WindowInsetsController insets = getWindow().getInsetsController();
+        if (insets != null) insets.hide(WindowInsets.Type.ime());
+        status.setText(device.name() + "\n" + message);
         status.setVisibility(View.VISIBLE);
         reconnect.setVisibility(View.VISIBLE);
     }

@@ -123,7 +123,7 @@
                 <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="FontSize" Value="13" />
-                <Setter Property="FontFamily" Value="Segoe UI" />
+                <Setter Property="FontFamily" Value="Microsoft YaHei" />
                 <Setter Property="MinWidth" Value="0" />
                 <Setter Property="MaxWidth" Value="280" />
                 <Setter Property="Width"><Setter.Value>

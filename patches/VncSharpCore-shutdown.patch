@@ -1,5 +1,5 @@
 diff --git a/VncSharpCore/RemoteDesktop.cs b/VncSharpCore/RemoteDesktop.cs
-index 33525074504bbfb40f74d65e0209a74178575d39..a41d5d3f38cfb3e283b797c4b4b9b106674f9278 100644
+index 3352507..ccfdfd1 100644
 --- a/VncSharpCore/RemoteDesktop.cs
 +++ b/VncSharpCore/RemoteDesktop.cs
 @@ -25,6 +25,8 @@ using System.Drawing;
@@ -19,6 +19,20 @@ index 33525074504bbfb40f74d65e0209a74178575d39..a41d5d3f38cfb3e283b797c4b4b9b106
          private int port = 5900; // The port to connect to on remote host (5900 is default)
          private bool passwordPending; // After Connect() is called, a password might be required.
          private VncDesktopTransformPolicy desktopPolicy;
+@@ -270,11 +273,11 @@ namespace VncSharpCore
+         // The VncClient object handles thread marshalling onto the UI thread.
+         private void VncUpdate(object sender, VncEventArgs e)
+         {
++            if (state != RuntimeState.Connected || !ReferenceEquals(sender, vnc)) return;
++
+             e.DesktopUpdater.Draw(desktop);
+             Invalidate(desktopPolicy.AdjustUpdateRectangle(e.DesktopUpdater.UpdateRectangle));
+ 
+-            if (state != RuntimeState.Connected) return;
+-
+             // Make sure the next screen update is incremental
+             vnc.FullScreenRefresh = false;
+         }
 @@ -360,8 +363,6 @@ namespace VncSharpCore
          /// <exception cref="System.InvalidOperationException">Thrown if the RemoteDesktop control is already Connected.  See <see cref="IsConnected" />.</exception>
          public void Connect(string host, int display, bool viewOnly, bool scaled)
@@ -131,7 +145,7 @@ index 33525074504bbfb40f74d65e0209a74178575d39..a41d5d3f38cfb3e283b797c4b4b9b106
  
              KeyboardHook.RequestKeyNotification(Handle, NativeMethods.VK_LWIN, true);
              KeyboardHook.RequestKeyNotification(Handle, NativeMethods.VK_RWIN, true);
-@@ -583,15 +651,22 @@ namespace VncSharpCore
+@@ -583,15 +651,24 @@ namespace VncSharpCore
          /// <summary>
          /// Stops the remote host from sending further updates and disconnects.
          /// </summary>
@@ -155,13 +169,15 @@ index 33525074504bbfb40f74d65e0209a74178575d39..a41d5d3f38cfb3e283b797c4b4b9b106
 +            SetState(RuntimeState.Disconnecting);
 +            client.ConnectionLost -= VncClientConnectionLost;
 +            client.ServerCutText -= VncServerCutText;
-+            try { client.Disconnect(); }
++            client.VncUpdate -= VncUpdate;
++            // The update thread may be waiting for a draw on this control's UI thread.
++            try { client.Disconnect(waitForUpdates: false); }
 +            finally { SetState(RuntimeState.Disconnected); }
 +            if (notify) OnConnectionLost();
              Invalidate();
          }
  
-@@ -618,8 +693,7 @@ namespace VncSharpCore
+@@ -618,8 +695,7 @@ namespace VncSharpCore
              if (disposing)
              {
                  // Make sure the connection is closed--should never happen :)
@@ -171,7 +187,7 @@ index 33525074504bbfb40f74d65e0209a74178575d39..a41d5d3f38cfb3e283b797c4b4b9b106
  
                  // See if either of the bitmaps used need clean-up.  
                  // CodeAnalysis doesn't like null propagation...
-@@ -716,8 +790,7 @@ namespace VncSharpCore
+@@ -716,15 +792,15 @@ namespace VncSharpCore
              // keyboard/mouse/update notifications, this may get called 
              // many times, and from main or worker thread.
              // Guard against this and invoke Disconnect once.
@@ -181,8 +197,17 @@ index 33525074504bbfb40f74d65e0209a74178575d39..a41d5d3f38cfb3e283b797c4b4b9b106
              Disconnect();
          }
  
+         // Handle the VncClient ServerCutText event and bubble it up as ClipboardChanged.
+         private void VncServerCutText(object sender, EventArgs e)
+         {
+-            OnClipboardChanged();
++            if (state == RuntimeState.Connected && ReferenceEquals(sender, vnc))
++                OnClipboardChanged();
+         }
+ 
+         private void OnClipboardChanged()
 diff --git a/VncSharpCore/RfbProtocol.cs b/VncSharpCore/RfbProtocol.cs
-index b573fdf8282827a707b07ffeafd3a004f7bdb31b..d3fc99a6140f6e9b073fa7e988d4e9bd40f3773c 100644
+index b573fdf..d3fc99a 100644
 --- a/VncSharpCore/RfbProtocol.cs
 +++ b/VncSharpCore/RfbProtocol.cs
 @@ -151,18 +151,23 @@ namespace VncSharpCore
@@ -233,7 +258,7 @@ index b573fdf8282827a707b07ffeafd3a004f7bdb31b..d3fc99a6140f6e9b073fa7e988d4e9bd
  		}
  		
 diff --git a/VncSharpCore/VncClient.cs b/VncSharpCore/VncClient.cs
-index 28575f09fa6968d4e74a2f28703e0385f02b953b..675dc820d92bb253a7360c02cef9ed2bf6ce36d0 100644
+index 28575f0..aa2e8a2 100644
 --- a/VncSharpCore/VncClient.cs
 +++ b/VncSharpCore/VncClient.cs
 @@ -43,6 +43,7 @@ namespace VncSharpCore
@@ -274,7 +299,7 @@ index 28575f09fa6968d4e74a2f28703e0385f02b953b..675dc820d92bb253a7360c02cef9ed2b
  				rfb.ReadProtocolVersion();
  
  				// Handle possible repeater connection
-@@ -330,28 +334,21 @@ namespace VncSharpCore
+@@ -330,28 +334,23 @@ namespace VncSharpCore
  			worker.Start();
  		}
  
@@ -283,8 +308,8 @@ index 28575f09fa6968d4e74a2f28703e0385f02b953b..675dc820d92bb253a7360c02cef9ed2b
  		/// <summary>
  		/// Stops sending requests for updates and disconnects from the remote host.  You must call Connect() again if you wish to re-establish a connection.
  		/// </summary>
- 		public void Disconnect()
- 		{
+-		public void Disconnect()
+-		{
 -			// Stop the worker thread.
 -			if (done != null)
 -				done.Set();
@@ -299,21 +324,50 @@ index 28575f09fa6968d4e74a2f28703e0385f02b953b..675dc820d92bb253a7360c02cef9ed2b
 -			}
 -			if (worker != null)
 -				worker.Join(3000);	// this number is arbitrary, just so that it doesn't block forever....
--
++		public void Disconnect() => Disconnect(waitForUpdates: true);
+ 
 -			rfb.Close();	
 -			rfb = null;
++		internal void Disconnect(bool waitForUpdates)
++		{
 +			var connection = Interlocked.Exchange(ref rfb, null);
 +			if (connection == null) return;
 +			var updates = worker;
 +			done?.Set();
 +			// Closing the socket unblocks a pending read even when the server stops responding.
 +			connection.Close();
-+			if (updates != null && updates != Thread.CurrentThread)
++			if (waitForUpdates && updates != null && updates != Thread.CurrentThread)
 +				updates.Join(3000);
  		}
  
  		/// <summary>
-@@ -433,8 +430,12 @@ namespace VncSharpCore
+@@ -397,18 +396,15 @@ namespace VncSharpCore
+ 
+                                 // Let the UI know that an updated rectangle is available, but check
+                                 // to see if the user closed things down first.
+-                                if (CheckIfThreadDone() || VncUpdate == null) continue;
++                                var update = VncUpdate;
++                                if (CheckIfThreadDone() || update == null) continue;
+                                 var e = new VncEventArgs(er);
+ 
+-                                // In order to play nicely with WinForms controls, we do a check here to 
+-                                // see if it is necessary to synchronize this event with the UI thread.
+-                                var control = VncUpdate.Target as Control;
+-                                if (control != null) {
+-                                    control.Invoke(VncUpdate, this, e);
+-                                } else {
+-                                    // Target is not a WinForms control, so do it on this thread...
+-                                    VncUpdate(this, new VncEventArgs(er));
+-                                }
++                                // Wait for each draw so updates are applied in order and cannot pile up.
++                                if (update.Target is Control control)
++                                    control.Invoke(update, this, e);
++                                else
++                                    update(this, e);
+                             }
+                             break;
+                         case RfbProtocol.BELL:
+@@ -433,8 +429,12 @@ namespace VncSharpCore
                  } catch
                  {   // On the first time of no data being received we force a complete update
                      // This is for times when the server has no update, and caused the timeout.
@@ -326,7 +380,7 @@ index 28575f09fa6968d4e74a2f28703e0385f02b953b..675dc820d92bb253a7360c02cef9ed2b
                      else
                          RequestScreenUpdate(true);
                  }
-@@ -444,15 +445,24 @@ namespace VncSharpCore
+@@ -444,28 +444,33 @@ namespace VncSharpCore
  
  	    private void OnConnectionLost()
  		{
@@ -360,3 +414,19 @@ index 28575f09fa6968d4e74a2f28703e0385f02b953b..675dc820d92bb253a7360c02cef9ed2b
  		}
  
  	    private void OnServerCutText()
+         {
+             // In order to play nicely with WinForms controls, we do a check here to 
+             // see if it is necessary to synchronize this event with the UI thread.
+-            if (!(ServerCutText?.Target is Control)) return;
+-            var target = (Control) ServerCutText.Target;
+-
+-            if (target != null)
+-                target.Invoke(ServerCutText, this, EventArgs.Empty);
+-            else
+-                ServerCutText(this, EventArgs.Empty);
++            var handler = ServerCutText;
++            if (handler?.Target is Control target)
++                target.Invoke(handler, this, EventArgs.Empty);
+         }
+ 
+ // There is no managed way to get a system beep (until Framework v.2.0). So depending on the platform, something external has to be called.

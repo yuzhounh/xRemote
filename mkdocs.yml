@@ -1,5 +1,5 @@
-site_name: xRemote 使用手册
-site_description: xRemote 中文图文教程：安装升级、连接管理、启动器、协议设置与数据备份。
+site_name: xRemote 使用手册 / xRemote Handbook
+site_description: xRemote 中英文图文教程：安装升级、连接管理、启动器、协议设置与数据备份。 · Bilingual guide for installation, connections, launcher, protocol settings and data backup.
 site_url: https://yuzhounh.github.io/xRemote/
 repo_url: https://github.com/yuzhounh/xRemote
 repo_name: yuzhounh/xRemote
@@ -26,16 +26,39 @@ theme:
       accent: custom
       toggle:
         icon: material/weather-night
-        name: 切换至深色模式
+        name: 切换至深色模式 / Switch to dark mode
     - scheme: slate
       primary: custom
       accent: custom
       toggle:
         icon: material/weather-sunny
-        name: 切换至浅色模式
+        name: 切换至浅色模式 / Switch to light mode
 plugins:
   - search:
-      lang: en
+      lang:
+        - zh
+        - en
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: zh
+          default: true
+          name: 简体中文
+          build: true
+        - locale: en
+          name: English
+          build: true
+          nav_translations:
+            手册首页: Handbook Home
+            安装与升级: Installation & Upgrade
+            快速开始: Quick Start
+            连接编辑: Connection Editing
+            启动器与会话: Launcher & Sessions
+            外部运行器与参数宏: External Runners & Macros
+            数据与凭据: Data & Credentials
 nav:
   - 手册首页: README.md
   - 安装与升级: installation.md
@@ -52,4 +75,4 @@ markdown_extensions:
   - pymdownx.superfences
 extra_css:
   - stylesheets/extra.css
-copyright: xRemote · 基于 1Remote 开发
+copyright: xRemote · 基于 1Remote 开发 / Built on 1Remote

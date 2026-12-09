@@ -99,3 +99,9 @@ Release 发布同时包含 `xRemote-update-win-x64.json` 签名清单与完整 Z
 ## 开源协议与致谢
 
 本项目基于 [1Remote](https://github.com/1Remote/1Remote) 开发，采用 [GNU GPL v3](LICENSE) 许可。感谢原作者与贡献者提供的远程会话管理基础。
+
+<!-- server-map 2026-10-24 -->
+## 服务器目录
+
+- 三台服务器的 `D:\WangJing\xRemote`（与 `20261014 SSH` 共用）。
+- 总对照表：`D:\Archives\20261022 Disks\docs\server_project_map.md`；目录规则见全局规则中的“目录与文件管理”。

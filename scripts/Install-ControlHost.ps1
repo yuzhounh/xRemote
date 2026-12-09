@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)][string]$PackageDirectory,
-    [Parameter(Mandatory=$true)][ValidateSet('10.126.126.2','10.126.126.14','10.126.126.12','10.126.126.11','10.126.126.13')][string]$Address,
+    [Parameter(Mandatory=$true)][ValidateSet('10.126.126.2','10.126.126.14','10.126.126.15','10.126.126.12','10.126.126.11','10.126.126.13','10.126.126.16','10.126.126.17')][string]$Address,
     [ValidateSet('black','lock')][string]$PrivacyMode='black',
     [string]$InstallRoot
 )

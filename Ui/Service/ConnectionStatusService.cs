@@ -20,9 +20,8 @@ public sealed class ConnectionStatusService : IDisposable
     private readonly CancellationTokenSource _stop = new();
     private Timer? _timer;
     private Timer? _informationTimer;
-    private readonly object _refreshGate = new();
-    private bool _refreshRunning;
-    private bool _refreshRequested;
+    private readonly RefreshQueue _reachabilityRefresh = new();
+    private readonly RefreshQueue _managementRefresh = new();
     private int _refreshingInformation;
     // Set when a periodic tick was skipped because the main window was hidden or minimized.
     private volatile bool _stale;
@@ -165,95 +164,117 @@ public sealed class ConnectionStatusService : IDisposable
         && _data.VmItemList.Contains(entry.Row) && ReferenceEquals(entry.Row.Server, entry.Endpoint)
         && entry.Endpoint.Address == entry.Address && entry.Endpoint.Port == entry.PortText;
 
-    private async Task RefreshAsync()
+    private sealed class RefreshQueue
     {
-        lock (_refreshGate)
+        public bool Running;
+        public bool Pending;
+    }
+
+    private Task RefreshAsync() => Task.WhenAll(
+        RunRefreshAsync(_reachabilityRefresh, RefreshReachabilityAsync),
+        RunRefreshAsync(_managementRefresh, RefreshManagementAsync));
+
+    private async Task RunRefreshAsync(RefreshQueue queue, Func<Task> refresh)
+    {
+        lock (queue)
         {
             if (_stop.IsCancellationRequested) return;
-            if (_refreshRunning)
+            if (queue.Running)
             {
-                _refreshRequested = true;
+                queue.Pending = true;
                 return;
             }
-            _refreshRunning = true;
+            queue.Running = true;
         }
 
         while (true)
         {
-            await RefreshOnceAsync().ConfigureAwait(false);
-            lock (_refreshGate)
+            try { await refresh().ConfigureAwait(false); }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { if (!_stop.IsCancellationRequested) SimpleLogHelper.Error(ex); }
+
+            lock (queue)
             {
-                if (!_refreshRequested || _stop.IsCancellationRequested)
+                if (!queue.Pending || _stop.IsCancellationRequested)
                 {
-                    _refreshRunning = false;
-                    _refreshRequested = false;
+                    queue.Running = false;
+                    queue.Pending = false;
                     return;
                 }
-                _refreshRequested = false;
+                queue.Pending = false;
             }
         }
     }
 
-    private async Task RefreshOnceAsync()
+    private async Task<EndpointRow[]> SnapshotEndpointsAsync()
     {
-        try
+        var rows = Array.Empty<EndpointRow>();
+        await Execute.OnUIThreadAsync(() => rows = _data.VmItemList.Select(row =>
+            row.Server is ProtocolBaseWithAddressPort endpoint
+                ? new EndpointRow(row, endpoint, endpoint.Address, endpoint.Port) : null).OfType<EndpointRow>().ToArray());
+        return rows;
+    }
+
+    private async Task RefreshReachabilityAsync()
+    {
+        var token = _stop.Token;
+        var rows = await SnapshotEndpointsAsync().ConfigureAwait(false);
+        using var slots = new SemaphoreSlim(4);
+        var probes = new EndpointProbeBatch(ProbeAsync, token);
+
+        async Task UpdateEndpointAsync(EndpointRow entry)
         {
-            var token = _stop.Token;
-            var rows = Array.Empty<EndpointRow>();
-            await Execute.OnUIThreadAsync(() => rows = _data.VmItemList.Select(row =>
-                row.Server is ProtocolBaseWithAddressPort endpoint
-                    ? new EndpointRow(row, endpoint, endpoint.Address, endpoint.Port) : null).OfType<EndpointRow>().ToArray());
-            using var probeSlots = new SemaphoreSlim(4);
-            using var managementSlots = new SemaphoreSlim(4);
-            var probes = new EndpointProbeBatch(ProbeAsync, token);
-
-            async Task RefreshReachabilityAsync(EndpointRow entry)
+            if (!entry.IsValid)
             {
-                if (!entry.IsValid)
+                await Execute.OnUIThreadAsync(() =>
                 {
-                    await Execute.OnUIThreadAsync(() =>
-                    {
-                        if (!IsCurrent(entry)) return;
-                        entry.Row.SetConnectionStatus(false, "Shell.MissingEndpoint");
-                        entry.Row.SetRemoteSessionStatus(null);
-                    });
-                    return;
-                }
-                await probeSlots.WaitAsync(token).ConfigureAwait(false);
-                try
-                {
-                    var (online, latency, observedAt) = await probes.GetAsync(entry.Address, entry.Port).ConfigureAwait(false);
-                    var hintKey = online ? "Shell.ReachableHint" : "Shell.UnreachableHint";
-                    await Execute.OnUIThreadAsync(() =>
-                    {
-                        if (IsCurrent(entry))
-                            entry.Row.SetConnectionStatus(online, hintKey, entry.Address, entry.Port, latency, observedAt);
-                    });
-                }
-                finally { probeSlots.Release(); }
+                    if (!IsCurrent(entry)) return;
+                    entry.Row.SetConnectionStatus(false, "Shell.MissingEndpoint");
+                    entry.Row.SetRemoteSessionStatus(null);
+                });
+                return;
             }
-
-            async Task RefreshManagementAsync(IGrouping<string, EndpointRow> device)
+            await slots.WaitAsync(token).ConfigureAwait(false);
+            try
             {
-                await managementSlots.WaitAsync(token).ConfigureAwait(false);
-                try
+                var (online, latency, observedAt) = await probes.GetAsync(entry.Address, entry.Port).ConfigureAwait(false);
+                var hintKey = online ? "Shell.ReachableHint" : "Shell.UnreachableHint";
+                await Execute.OnUIThreadAsync(() =>
                 {
-                    var status = await ReadRemoteStatusAsync(device.Key).ConfigureAwait(false);
-                    await Execute.OnUIThreadAsync(() =>
-                    {
-                        foreach (var entry in device)
-                            if (IsCurrent(entry)) entry.Row.SetRemoteSessionStatus(status);
-                    });
-                }
-                finally { managementSlots.Release(); }
+                    if (IsCurrent(entry))
+                        entry.Row.SetConnectionStatus(online, hintKey, entry.Address, entry.Port, latency, observedAt);
+                });
             }
-
-            var managed = rows.Where(entry => entry.IsValid && entry.Endpoint is _1RM.Model.Protocol.RDP)
-                .GroupBy(entry => entry.Address, StringComparer.OrdinalIgnoreCase);
-            await Task.WhenAll(rows.Select(RefreshReachabilityAsync).Concat(managed.Select(RefreshManagementAsync)));
+            finally { slots.Release(); }
         }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { if (!_stop.IsCancellationRequested) SimpleLogHelper.Error(ex); }
+
+        await Task.WhenAll(rows.Select(UpdateEndpointAsync)).ConfigureAwait(false);
+    }
+
+    private async Task RefreshManagementAsync()
+    {
+        var token = _stop.Token;
+        var rows = await SnapshotEndpointsAsync().ConfigureAwait(false);
+        using var slots = new SemaphoreSlim(4);
+
+        async Task UpdateDeviceAsync(IGrouping<string, EndpointRow> device)
+        {
+            await slots.WaitAsync(token).ConfigureAwait(false);
+            try
+            {
+                var status = await ReadRemoteStatusAsync(device.Key).ConfigureAwait(false);
+                await Execute.OnUIThreadAsync(() =>
+                {
+                    foreach (var entry in device)
+                        if (IsCurrent(entry)) entry.Row.SetRemoteSessionStatus(status);
+                });
+            }
+            finally { slots.Release(); }
+        }
+
+        var managed = rows.Where(entry => entry.IsValid && entry.Endpoint is _1RM.Model.Protocol.RDP)
+            .GroupBy(entry => entry.Address, StringComparer.OrdinalIgnoreCase);
+        await Task.WhenAll(managed.Select(UpdateDeviceAsync)).ConfigureAwait(false);
     }
 
     public void Dispose()
