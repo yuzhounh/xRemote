@@ -13,10 +13,10 @@ if ($taskRuntimeOptions.framework -or $taskRuntimeOptions.frameworks -or -not $t
 if ($taskMetadata.ProductName -ne 'xRemote' -or $taskMetadata.FileVersion -notmatch '^\d+\.\d+\.\d+\.\d+$') {
     throw 'Input is not a published xRemote Windows build'
 }
-$taskParts = $taskMetadata.FileVersion.Split('.')
-$taskRevision = [int]$taskParts[3]
-if ($taskRevision -lt 1 -or $taskRevision -gt 99) { throw 'Release revision must be 1-99; reset it to 1 when integrating a new upstream baseline.' }
-$taskVersion = ($taskParts[0..2] -join '.') + '-r' + $taskRevision.ToString('D2')
+$taskFileVersion = [version]$taskMetadata.FileVersion
+$taskVersion = $taskFileVersion.ToString(3)
+if ($taskFileVersion.Revision -gt 99) { throw 'Invalid legacy release revision' }
+if ($taskFileVersion.Revision -gt 0) { $taskVersion += '-r' + $taskFileVersion.Revision.ToString('D2') }
 $taskForbidden = @(Get-ChildItem -LiteralPath $taskSource -Recurse -Force | Where-Object {
     $_.Name -match '^1Remote\.(json|db|dataSources\.json)(-wal|-shm)?$|^\.locality$|^\.icons$|^\.logs$|^\.rdp-passwords\.json$'
 })

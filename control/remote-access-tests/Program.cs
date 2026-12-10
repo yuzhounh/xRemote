@@ -5,7 +5,7 @@ using _1RM.Service;
 int passed = 0;
 void Check(bool ok, string name) { if (!ok) throw new Exception(name); passed++; Console.WriteLine("PASS " + name); }
 RemoteAccessStatus State(string state, string evidence = "live") => new(1, DateTimeOffset.UtcNow,
-    [new("uu", "UU", state, evidence)]);
+    [new("uu", "UU", state, evidence)], true);
 RemoteAccessDecision Decide(RemoteAccessStatus? state) => RemoteAccessPolicy.Evaluate(state, DateTimeOffset.UtcNow);
 Check(Decide(State("active")).Block, "confirmed incoming control blocks the desktop connection");
 Check(!Decide(State("unknown")).Block && Decide(State("unknown")).Unknown.Length == 1,
@@ -20,14 +20,14 @@ Check(!Decide(State("active") with { Software = [null!] }).Block, "malformed pro
 
 var names = new HashSet<string>(["GameViewerService", "ToDesk", "AweSun", "rustdesk", "TeamViewer_Service"], StringComparer.OrdinalIgnoreCase);
 var inventory = RemoteSoftwareProbe.Snapshot(names, true, [], DateTimeOffset.UtcNow);
-Check(inventory.Software.Count == 5 && inventory.Software.All(p => p.State == "unknown"),
+Check(inventory.Software.Count == 5 && inventory.Software.All(p => p.State == "unknown") && !inventory.Monitoring,
     "all five background applications remain unknown without live activity adapters");
 Check(RemoteSoftwareProbe.Snapshot(new HashSet<string>(), false, [], DateTimeOffset.UtcNow).Software.All(p => p.State == "unknown"),
     "an incomplete process inventory never asserts absence");
 Check(RemoteSoftwareProbe.Snapshot(new HashSet<string>(), true, [], DateTimeOffset.UtcNow).Software.All(p => p.State == "not-running"),
     "complete inventory can identify absent known processes");
 var verified = RemoteSoftwareProbe.Snapshot(names, true, [new Proof()], DateTimeOffset.UtcNow);
-Check(Decide(verified).Block && Decide(verified).Active.SequenceEqual(["UU"]),
+Check(Decide(verified).Block && Decide(verified).Active.SequenceEqual(["UU"]) && verified.Monitoring,
     "live proof can block while other providers remain unknown");
 
 int connects = 0, stops = 0, warnings = 0;
@@ -57,6 +57,17 @@ var late = RemoteAccessMonitor.Run(_ => pending.Task, _ => { }, () => connects++
 canceled.Cancel(); pending.SetResult(State("active"));
 try { await late; } catch (OperationCanceledException) { }
 Check(connects == 0 && stops == 0, "closing the tab rejects a late status result without reviving the connection");
+connects = stops = 0;
+int polls = 0;
+await RemoteAccessMonitor.Run(_ => Task.FromResult<RemoteAccessStatus?>(State("active") with { Monitoring = false }),
+    _ => { }, () => connects++, _ => stops++, timeout.Token, _ => { polls++; return Task.CompletedTask; });
+Check(connects == 1 && stops == 0 && polls == 0, "a host without a live adapter connects immediately and does not poll");
+connects = stops = polls = 0;
+int unavailableReads = 0;
+await RemoteAccessMonitor.Run(_ => { unavailableReads++; return Task.FromResult<RemoteAccessStatus?>(null); },
+    _ => { }, () => connects++, _ => stops++, timeout.Token, _ => { polls++; return Task.CompletedTask; });
+Check(connects == 1 && stops == 0 && unavailableReads == 3 && polls == 2,
+    "a persistently unreachable host connects once and stops polling after three failures");
 Console.WriteLine($"{passed} checks passed. No live remote connections, display or services were changed.");
 
 sealed class Proof : IRemoteSoftwareActivitySource

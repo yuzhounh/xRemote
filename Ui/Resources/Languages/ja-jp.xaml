@@ -513,6 +513,16 @@
     <s:String x:Key="Remote.Summary">{0} · {1}&#10;{2}&#10;切断しても Windows セッションとプログラムは保持されます。元のクライアントは手動で再接続する必要があります。</s:String>
     <s:String x:Key="Remote.ConfirmDisconnect">{0} から {1} への接続を切断しますか？&#10;作業とプログラムは保持されます。</s:String>
     <s:String x:Key="Remote.DisconnectFailed">切断に失敗しました。更新して接続状態、権限、ペアリングを確認してください。</s:String>
+    <s:String x:Key="Remote.Unauthorized">The management key was rejected. Import this device's pairing file again.</s:String>
+    <s:String x:Key="Remote.SessionChanged">The session changed or the operation expired. Refresh and try again.</s:String>
+    <s:String x:Key="Remote.ReadOnly">The management service is in read-only verification mode and did not disconnect.</s:String>
+    <s:String x:Key="Remote.ServiceUnavailable">The management service could not complete the operation. Refresh and try again.</s:String>
+    <s:String x:Key="Remote.NotFound">This management service does not provide that operation. Update xRemote Control on that computer.</s:String>
+    <s:String x:Key="Remote.CertificateExpiring">The management certificate expires on {0:yyyy-MM-dd}. Renew it on that computer and import the pairing file again.</s:String>
+    <s:String x:Key="Remote.CertificateExpired">The management certificate expired on {0:yyyy-MM-dd}. Renew it on that computer and import the pairing file again.</s:String>
+    <s:String x:Key="Remote.CertificateExpiredShort">Cert expired</s:String>
+    <s:String x:Key="Remote.CertificateExpiringShort">Cert expiring</s:String>
+    <s:String x:Key="Remote.ServiceVersion">Management service {0}</s:String>
     <s:String x:Key="Remote.Unknown">使用状況不明です。接続先に管理サービスがインストールされ、対応するペアリングファイルが取り込まれているか確認してください。ポートがオンラインでもセッションが空いているとは限りません。</s:String>
     <s:String x:Key="Shell.ReorderGroups">ドラッグしてグループの順序を変更</s:String>
     <s:String x:Key="Shell.SearchCount">{0} 件</s:String>

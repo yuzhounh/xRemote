@@ -2,10 +2,10 @@ using System;
 using System.IO;
 using System.Net;
 using System.Net.Http;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Shawn.Utils;
+using XRemote.Updating;
 
 namespace _1RM.Service;
 
@@ -30,7 +30,7 @@ public static class XRemoteUpdateService
             // redirect belongs to the same repository and excludes draft/prerelease builds.
             using var latest = await Client.GetAsync(AppVersion.ReleasesUrl + "/latest", HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
             latest.EnsureSuccessStatusCode();
-            return ParseLatestReleaseLocation(latest.RequestMessage?.RequestUri, AppVersion.UpdateVersionData);
+            return ParseLatestReleaseLocation(latest.RequestMessage?.RequestUri, AppVersion.VersionData);
         }
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
@@ -38,7 +38,7 @@ public static class XRemoteUpdateService
             throw new HttpRequestException("xRemote release source is unavailable or has no published release.");
         }
         response.EnsureSuccessStatusCode();
-        return ParseRelease(await response.Content.ReadAsStringAsync().ConfigureAwait(false), AppVersion.UpdateVersionData);
+        return ParseRelease(await response.Content.ReadAsStringAsync().ConfigureAwait(false), AppVersion.VersionData);
     }
 
     public static VersionHelper.CheckUpdateResult ParseRelease(string json, VersionHelper.Version current)
@@ -62,16 +62,16 @@ public static class XRemoteUpdateService
 
     private static VersionHelper.CheckUpdateResult ParseTag(string tag, VersionHelper.Version current)
     {
-        var match = Regex.Match(tag, @"^v?(\d+)\.(\d+)\.(\d+)-r(\d+)$", RegexOptions.IgnoreCase);
-        if (!match.Success) throw new InvalidDataException("xRemote release has an invalid version tag.");
-        var parts = new uint[4];
-        for (int i = 0; i < parts.Length; i++)
-            if (!uint.TryParse(match.Groups[i + 1].Value, out parts[i]))
-                throw new InvalidDataException("xRemote release has an invalid version number.");
-        var candidate = new VersionHelper.Version(parts[0], parts[1], parts[2], parts[3]);
+        var normalized = tag.ToLowerInvariant();
+        if (!normalized.StartsWith('v')) normalized = "v" + normalized;
+        var version = UpdateCore.ParseReleaseTag(normalized)
+            ?? throw new InvalidDataException("xRemote release has an invalid version tag.");
+        var candidate = new VersionHelper.Version((uint)version.Major, (uint)version.Minor, (uint)version.Build, (uint)version.Revision);
         if (candidate <= current) return VersionHelper.CheckUpdateResult.False();
+        var display = version.ToString(3);
+        if (normalized.Contains("-r", StringComparison.Ordinal)) display += $" Rev.{version.Revision}";
         return new VersionHelper.CheckUpdateResult(true,
-            $"{parts[0]}.{parts[1]}.{parts[2]} Rev.{parts[3]}",
+            display,
             AppVersion.ReleasesUrl + "/tag/" + Uri.EscapeDataString(tag), false);
     }
 }

@@ -37,6 +37,7 @@ public sealed class UpdateManifest
     public string Sha256 { get; set; } = "";
     public long Size { get; set; }
     public List<PackageFile> Files { get; set; } = new List<PackageFile>();
+    public bool LocalRecovery { get; set; }
 }
 
 public sealed class SignedUpdate
@@ -77,6 +78,7 @@ public static class UpdateCore
     public static string StateDirectory(string target) => System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "xRemote", "Updates",
         Hash(Encoding.UTF8.GetBytes(Canonical(target).ToUpperInvariant())).Substring(0, 24));
+    public static string LocalStateDirectory(string target) => System.IO.Path.Combine(Canonical(target), ".xremote-local-update");
 
     public static string PublicKey()
     {
@@ -101,11 +103,18 @@ public static class UpdateCore
         return manifest;
     }
 
+    public static System.Version? ParseReleaseTag(string tag)
+    {
+        var match = Regex.Match(tag, @"\Av([0-9]+\.[0-9]+\.[0-9]+)(?:-r([0-9]+))?\z");
+        if (!match.Success) return null;
+        var revision = match.Groups[2].Success ? match.Groups[2].Value : "0";
+        return System.Version.TryParse(match.Groups[1].Value + "." + revision, out var version) ? version : null;
+    }
+
     public static void Validate(UpdateManifest m)
     {
-        var match = Regex.Match(m.Tag, @"^v(\d+)\.(\d+)\.(\d+)-r(\d+)$");
-        if (m.Schema != 1 || !match.Success || !System.Version.TryParse(m.Version, out var version) ||
-            !System.Version.TryParse(string.Join(".", match.Groups.Cast<Group>().Skip(1).Select(g => g.Value)), out var tagVersion) ||
+        var tagVersion = ParseReleaseTag(m.Tag);
+        if (m.Schema != 1 || tagVersion == null || !System.Version.TryParse(m.Version, out var version) ||
             version != tagVersion ||
             m.Package != "xRemote-" + m.Tag + "-x64.zip" || m.Size <= 0 || m.Size > MaxPackageBytes ||
             !Regex.IsMatch(m.Sha256, "^[a-f0-9]{64}$") || m.Files == null || m.Files.Count == 0 || m.Files.Count > 10000)
@@ -211,15 +220,20 @@ public static class UpdateCore
             ?? throw new InvalidDataException("Invalid update journal");
         if (!transaction.Committed)
         {
-            foreach (var f in transaction.Files)
+            // Local updates install the recovery-aware launcher first. Restore it last.
+            foreach (var f in Enumerable.Reverse(transaction.Files))
             {
                 var destination = SafePath(target, f.Path);
                 if (f.Existed) ReplaceFrom(SafePath(System.IO.Path.Combine(state, "rollback"), f.Path), destination);
                 else if (File.Exists(destination)) File.Delete(destination);
             }
+            File.Delete(journal);
+            CleanupStaging(state, consumedZip: null);
+            return;
         }
-        else if (File.Exists(System.IO.Path.Combine(state, "pending.json"))) File.Delete(System.IO.Path.Combine(state, "pending.json"));
+        if (File.Exists(System.IO.Path.Combine(state, "pending.json"))) File.Delete(System.IO.Path.Combine(state, "pending.json"));
         File.Delete(journal);
+        CleanupStaging(state, consumedZip: null, removeHelper: true);
     }
 
     public static void Apply(string target, string state, string? publicKey = null)
@@ -235,12 +249,46 @@ public static class UpdateCore
             File.Delete(pending);
             return;
         }
-        var stage = System.IO.Path.Combine(state, "stage-" + m.Tag);
-        ExtractVerified(System.IO.Path.Combine(state, m.Package), stage, m);
+        ApplyPackage(target, state, m, System.IO.Path.Combine(state, m.Package), pending);
+    }
+
+    internal static void ApplyLocal(string target, string manifestPath, string? publicKey = null,
+        Action<string>? fileReplaced = null, string? installerPath = null)
+    {
+        var state = LocalStateDirectory(target);
+        Recover(target, state);
+        var m = Verify(File.ReadAllText(manifestPath), publicKey);
+        var installed = FileVersionInfo.GetVersionInfo(System.IO.Path.Combine(target, "xRemote.exe"));
+        if (!m.LocalRecovery || !Version.TryParse(installed.FileVersion, out var current) || Version.Parse(m.Version) < current)
+            throw new InvalidDataException("Local update requires a recovery-aware package at the installed version or newer");
+        // The executable that entered local mode must be the same one the launcher will use for recovery.
+        if (installerPath != null && HashFile(installerPath) !=
+            m.Files.Single(f => f.Path.Equals("updater/xRemote.Updater.exe", StringComparison.OrdinalIgnoreCase)).Sha256)
+            throw new InvalidDataException("Run the recovery-aware updater included in this signed local package");
+        ApplyPackage(target, state, m, System.IO.Path.Combine(System.IO.Path.GetDirectoryName(manifestPath)!, m.Package),
+            pending: null, fileReplaced: fileReplaced);
+    }
+
+    private static void ApplyPackage(string target, string state, UpdateManifest manifest, string zip, string? pending, Action<string>? fileReplaced = null)
+    {
+        var stage = System.IO.Path.Combine(state, "stage-" + manifest.Tag);
+        ExtractVerified(zip, stage, manifest);
+        var files = pending != null ? manifest.Files : manifest.Files.OrderBy(f =>
+            !f.Path.Equals("xRemote.exe", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (pending == null)
+        {
+            // Stage the verified helper before the first replacement. The new launcher can
+            // recover even if the application host or its installed helper is still incomplete.
+            var helper = SafePath(stage, "updater/xRemote.Updater.exe");
+            var helperName = "helper-" + HashFile(helper) + ".exe";
+            var cachedHelper = SafePath(state, helperName);
+            File.Copy(helper, cachedHelper, true);
+            WriteAtomic(System.IO.Path.Combine(state, "helper-name.txt"), helperName);
+        }
         var rollback = System.IO.Path.Combine(state, "rollback");
         var transaction = new UpdateTransaction();
         // Copy the complete old set before beginning any replacements.
-        foreach (var f in m.Files)
+        foreach (var f in files)
         {
             var destination = SafePath(target, f.Path);
             var existed = File.Exists(destination);
@@ -256,22 +304,74 @@ public static class UpdateCore
         WriteAtomic(journal, JsonConvert.SerializeObject(transaction));
         try
         {
-            foreach (var f in m.Files)
+            foreach (var f in files)
             {
                 var destination = SafePath(target, f.Path);
                 ReplaceFrom(SafePath(stage, f.Path), destination);
                 if (HashFile(destination) != f.Sha256) throw new IOException("Installed component differs");
+                fileReplaced?.Invoke(f.Path);
             }
             transaction.Committed = true;
             WriteAtomic(journal, JsonConvert.SerializeObject(transaction));
-            File.Delete(pending);
+            if (pending != null) File.Delete(pending);
             File.Delete(journal);
-            WriteAtomic(System.IO.Path.Combine(state, "result.json"), JsonConvert.SerializeObject(new { state = "applied", version = m.Version, at = DateTime.UtcNow }));
+            WriteAtomic(System.IO.Path.Combine(state, "result.json"), JsonConvert.SerializeObject(new { state = "applied", version = manifest.Version, at = DateTime.UtcNow }));
+            CleanupStaging(state, consumedZip: pending != null ? zip : null, removeHelper: true);
         }
         catch
         {
             Recover(target, state);
             throw;
+        }
+    }
+
+    private static void CleanupStaging(string state, string? consumedZip, bool removeHelper = false)
+    {
+        if (!Directory.Exists(state)) return;
+        try
+        {
+            var rollback = System.IO.Path.Combine(state, "rollback");
+            if (Directory.Exists(rollback)) Directory.Delete(rollback, true);
+        }
+        catch { }
+        try
+        {
+            foreach (var dir in Directory.EnumerateDirectories(state, "stage-*"))
+            {
+                try { Directory.Delete(dir, true); } catch { }
+            }
+        }
+        catch { }
+        if (consumedZip != null)
+        {
+            try
+            {
+                foreach (var archive in Directory.EnumerateFiles(state, "xRemote-*.zip"))
+                {
+                    try { File.Delete(archive); } catch { }
+                }
+            }
+            catch { }
+        }
+        if (removeHelper)
+        {
+            var selfPath = Environment.ProcessPath;
+            var selfCanonical = string.IsNullOrEmpty(selfPath) ? null : Canonical(selfPath);
+            try
+            {
+                var helperNameFile = System.IO.Path.Combine(state, "helper-name.txt");
+                if (File.Exists(helperNameFile)) File.Delete(helperNameFile);
+            }
+            catch { }
+            try
+            {
+                foreach (var helper in Directory.EnumerateFiles(state, "helper-*.exe"))
+                {
+                    if (selfCanonical != null && Canonical(helper).Equals(selfCanonical, StringComparison.OrdinalIgnoreCase)) continue;
+                    try { File.Delete(helper); } catch { }
+                }
+            }
+            catch { }
         }
     }
 

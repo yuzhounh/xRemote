@@ -67,11 +67,13 @@ public final class MainActivity extends Activity implements TunnelController.Lis
     private DesktopCredentials.Retry pendingReconnect;
     private boolean deviceInfoRefreshing;
     private final int[] reachable=new int[Device.ALL.length];
-    private record DeviceUsage(int remoteConnections, boolean local) {
+    private record DeviceUsage(int remoteConnections, boolean local, String certWarningShort, String certWarningDetail) {
         boolean inUse() { return remoteConnections > 0 || local; }
         String text() {
-            if (remoteConnections > 0) return L10n.text(R.string.ui_in_remote_use) + remoteConnections + ")";
-            return L10n.text(local ? R.string.ui_in_local_use : R.string.ui_no_active_remote_connections);
+            String base = remoteConnections > 0
+                ? L10n.text(R.string.ui_in_remote_use) + remoteConnections + ")"
+                : L10n.text(local ? R.string.ui_in_local_use : R.string.ui_no_active_remote_connections);
+            return certWarningShort == null ? base : base + " · " + certWarningShort;
         }
     }
     private final DeviceUsage[] usage=new DeviceUsage[Device.ALL.length];
@@ -210,7 +212,17 @@ public final class MainActivity extends Activity implements TunnelController.Lis
     }
     private String shortAccount(Device d,String user){String prefix=d.hostName()+"\\";return user.regionMatches(true,0,prefix,0,prefix.length())?user.substring(prefix.length()):user;}
     private String displayAccount(Device d){return shortAccount(d,account(d));}
-    private void refreshDetails(){if(selectedDevice>=0){detailAccount.setText(displayAccount(Device.ALL[selectedDevice]));detailStatus.setText(status[selectedDevice].getText());detailStatus.setTextColor(status[selectedDevice].getCurrentTextColor());}}
+    private void refreshDetails(){
+        if(selectedDevice>=0){
+            detailAccount.setText(displayAccount(Device.ALL[selectedDevice]));
+            CharSequence statusText = status[selectedDevice].getText();
+            DeviceUsage currentUsage = usage[selectedDevice];
+            if (currentUsage != null && currentUsage.certWarningDetail() != null)
+                detailStatus.setText(statusText + "\n" + currentUsage.certWarningDetail());
+            else detailStatus.setText(statusText);
+            detailStatus.setTextColor(status[selectedDevice].getCurrentTextColor());
+        }
+    }
     private void connectIfReady(int index) {
         connectIfReady(index, null);
     }
@@ -231,7 +243,7 @@ public final class MainActivity extends Activity implements TunnelController.Lis
         pendingReconnect = null;
         for (int i = 0; i < Device.ALL.length; i++) {
             Device device = Device.ALL[i];
-            if (device.protocol() == Device.Protocol.RDP && device.id().equals(retry.deviceId())) {
+            if (device.id().equals(retry.deviceId())) {
                 connectIfReady(i, retry);
                 return;
             }
@@ -274,9 +286,9 @@ public final class MainActivity extends Activity implements TunnelController.Lis
         try{String value=cache.getString(device.id()+".data",null);if(value!=null){JSONObject data=new JSONObject(value);if(data.optInt("schema")!=1||!device.hostName().equalsIgnoreCase(data.optString("machine")))throw new IllegalArgumentException();renderHardware(data);saved=data;}}catch(Exception ignored){cache.edit().remove(device.id()+".data").remove(device.id()+".savedAt").apply();hardwareContent.removeAllViews();storageContent.removeAllViews();}
         final JSONObject previous=saved;
         if(previous!=null&&!refresh){hardwareRefresh.setEnabled(true);hardwareRefresh.setText(L10n.text(R.string.ui_refresh));return;}
-        hardwareRefresh.setEnabled(false);hardwareRefresh.setText(previous==null?"Reading…":"Updating…");
+        hardwareRefresh.setEnabled(false);hardwareRefresh.setText(L10n.text(previous==null?R.string.ui_reading_short:R.string.ui_updating_short));
         TextView hint=Ui.text(this,L10n.text(R.string.ui_updating_showing_the_previous_read_result),12,Ui.muted(this),false);
-        if(previous==null){infoRow(hardwareContent,L10n.text(R.string.ui_system_and_hardware),"Reading…");infoRow(storageContent,L10n.text(R.string.ui_disk_space),"Reading…");}else storageContent.addView(hint);
+        if(previous==null){infoRow(hardwareContent,L10n.text(R.string.ui_system_and_hardware),L10n.text(R.string.ui_reading_short));infoRow(storageContent,L10n.text(R.string.ui_disk_space),L10n.text(R.string.ui_reading_short));}else storageContent.addView(hint);
         control.hardware(Device.ALL[index],refresh,(data,error)->{
             boolean valid=data!=null&&data.optInt("schema")==1&&device.hostName().equalsIgnoreCase(data.optString("machine"));
             if(valid)cache.edit().putString(device.id()+".data",data.toString()).putLong(device.id()+".savedAt",System.currentTimeMillis()).apply();
@@ -303,7 +315,7 @@ public final class MainActivity extends Activity implements TunnelController.Lis
     }
     private void refreshStorage(){
         if(selectedDevice<0)return;int index=selectedDevice,generation=++hardwareGeneration;Device device=Device.ALL[index];var cache=getSharedPreferences("hardware-cache",MODE_PRIVATE);
-        hardwareRefresh.setEnabled(false);hardwareRefresh.setText("Updating…");TextView hint=Ui.text(this,L10n.text(R.string.ui_updating_storage_keeping_the_previous_result),12,Ui.muted(this),false);storageContent.addView(hint);
+        hardwareRefresh.setEnabled(false);hardwareRefresh.setText(L10n.text(R.string.ui_updating_short));TextView hint=Ui.text(this,L10n.text(R.string.ui_updating_storage_keeping_the_previous_result),12,Ui.muted(this),false);storageContent.addView(hint);
         control.storage(device,(data,error)->{
             boolean valid=data!=null&&data.optInt("schema")==1&&device.hostName().equalsIgnoreCase(data.optString("machine"))&&data.optJSONArray("disks")!=null&&data.optJSONArray("volumes")!=null;
             if(valid&&data.optJSONArray("disks").length()==0&&data.optJSONArray("volumes").length()==0&&data.optJSONArray("unavailable")!=null&&data.optJSONArray("unavailable").length()>0)valid=false;
@@ -451,7 +463,9 @@ public final class MainActivity extends Activity implements TunnelController.Lis
                             if (session.optInt("protocol") == 0 && session.optInt("state") == 0
                                 && !session.isNull("locked") && !session.getBoolean("locked")) local = true;
                         }
-                        usage[index] = new DeviceUsage(active, local);
+                        usage[index] = new DeviceUsage(active, local,
+                            ControlClient.certificateWarningShort(data),
+                            ControlClient.certificateWarning(data));
                     } catch (Exception ignored) {}
                 }
                 renderUsage(index);
@@ -474,7 +488,13 @@ public final class MainActivity extends Activity implements TunnelController.Lis
                 org.json.JSONArray rows=data.getJSONArray("sessions");int activeCount=0,visibleCount=0;
                 for(int j=0;j<rows.length();j++){JSONObject s=rows.getJSONObject(j).getJSONObject("session");boolean active=s.optBoolean("isRemoteActive");if(s.optString("user").trim().isEmpty()&&!active)continue;visibleCount++;if(active)activeCount++;}
                 list.addView(Ui.text(this,d.name(),13,Ui.muted(this),false));
-                TextView summary=Ui.text(this,activeCount>0?L10n.text(R.string.ui_there_are_currently)+activeCount+L10n.text(R.string.ui_active_remote_connections):L10n.text(R.string.ui_no_active_remote_connections_currently),16,Ui.ink(this),true);summary.setPadding(0,Ui.dp(this,8),0,Ui.dp(this,16));list.addView(summary);
+                TextView summary=Ui.text(this,activeCount>0?L10n.text(R.string.ui_there_are_currently)+activeCount+L10n.text(R.string.ui_active_remote_connections):L10n.text(R.string.ui_no_active_remote_connections_currently),16,Ui.ink(this),true);summary.setPadding(0,Ui.dp(this,8),0,Ui.dp(this,12));list.addView(summary);
+                String certWarning = ControlClient.certificateWarning(data);
+                if (certWarning != null) {
+                    TextView warn = Ui.text(this, certWarning, 13, Ui.danger(this), false);
+                    warn.setPadding(0, 0, 0, Ui.dp(this, 12));
+                    list.addView(warn);
+                }
                 for(int j=0;j<rows.length();j++){
                     JSONObject row=rows.getJSONObject(j),s=row.getJSONObject("session");boolean active=s.optBoolean("isRemoteActive");String fullUser=s.optString("user").trim();if(fullUser.isEmpty()&&!active)continue;
                     String user=fullUser.isEmpty()?L10n.text(R.string.ui_account_not_reported):shortAccount(d,fullUser),client=s.optString("client").trim();boolean disconnected=s.optInt("state")==4,local=s.optInt("protocol")==0;
@@ -488,7 +508,7 @@ public final class MainActivity extends Activity implements TunnelController.Lis
                     TextView sourceText=Ui.text(this,local&&!active&&!disconnected?L10n.text(R.string.ui_sign_in_method_this_device):L10n.text(R.string.ui_source_device)+source,13,Ui.muted(this),false);sourceText.setPadding(0,Ui.dp(this,6),0,0);card.addView(sourceText);
                     TextView extra=Ui.text(this,L10n.text(R.string.ui_windows_session_number)+s.optInt("id")+L10n.text(R.string.ui_nfull_account)+(fullUser.isEmpty()?L10n.text(R.string.ui_not_reported):fullUser)+L10n.text(R.string.ui_nsource_name)+(client.isEmpty()?L10n.text(R.string.ui_not_recorded):client),12,Ui.muted(this),false);extra.setPadding(0,Ui.dp(this,10),0,Ui.dp(this,4));extra.setVisibility(android.view.View.GONE);card.addView(extra);
                     LinearLayout actions=new LinearLayout(this);Button details=Ui.button(this,L10n.text(R.string.ui_details));details.setOnClickListener(v->{boolean expanded=extra.getVisibility()==android.view.View.VISIBLE;extra.setVisibility(expanded?android.view.View.GONE:android.view.View.VISIBLE);details.setText(expanded?L10n.text(R.string.ui_details):L10n.text(R.string.ui_collapse));});actions.addView(details,new LinearLayout.LayoutParams(0,Ui.dp(this,48),1));
-                    if(active&&!row.isNull("ticket")){Button stop=Ui.button(this,L10n.text(R.string.ui_disconnect));stop.setTextColor(Ui.danger(this));actions.addView(stop);stop.setOnClickListener(v->Ui.dialog(this).setTitle(L10n.text(R.string.ui_disconnect_remote_connection)).setMessage(L10n.text(R.string.ui_disconnect)+(L10n.text(R.string.ui_not_recorded).equals(sourceName)?L10n.text(R.string.ui_device_with_unrecorded_source):sourceName)+L10n.text(R.string.ui_for_account)+user+L10n.text(R.string.ui_s_connection_n_nthe_account_stays_signed_in_programs_an)).setNegativeButton(L10n.text(R.string.ui_cancel),null).setPositiveButton(L10n.text(R.string.ui_disconnect),(x,n)->{stop.setEnabled(false);control.disconnect(d,row,(result,failure)->{if(isFinishing()||isDestroyed())return;Toast.makeText(this,result!=null&&result.optBoolean("disconnected")?L10n.text(R.string.ui_connection_closed):failure==null?L10n.text(R.string.ui_disconnection_not_yet_confirmed_please_refresh):failure,Toast.LENGTH_LONG).show();refreshUsage();if(dialog.isShowing())loadSessions(d,dialog,list);});}).show());}
+                    if(active){Button stop=Ui.button(this,L10n.text(R.string.ui_disconnect));stop.setTextColor(Ui.danger(this));actions.addView(stop);stop.setOnClickListener(v->Ui.dialog(this).setTitle(L10n.text(R.string.ui_disconnect_remote_connection)).setMessage(L10n.text(R.string.ui_disconnect)+(L10n.text(R.string.ui_not_recorded).equals(sourceName)?L10n.text(R.string.ui_device_with_unrecorded_source):sourceName)+L10n.text(R.string.ui_for_account)+user+L10n.text(R.string.ui_s_connection_n_nthe_account_stays_signed_in_programs_an)).setNegativeButton(L10n.text(R.string.ui_cancel),null).setPositiveButton(L10n.text(R.string.ui_disconnect),(x,n)->{stop.setEnabled(false);control.disconnect(d,row,(result,failure)->{if(isFinishing()||isDestroyed())return;Toast.makeText(this,result!=null&&result.optBoolean("disconnected")?L10n.text(R.string.ui_connection_closed):failure==null?L10n.text(R.string.ui_disconnection_not_yet_confirmed_please_refresh):failure,Toast.LENGTH_LONG).show();refreshUsage();if(dialog.isShowing())loadSessions(d,dialog,list);});}).show());}
                     card.addView(actions);list.addView(card);
                 }
                 if(visibleCount==0){TextView empty=Ui.text(this,L10n.text(R.string.ui_no_signed_in_accounts_currently),14,Ui.muted(this),false);empty.setPadding(0,0,0,Ui.dp(this,16));list.addView(empty);}
@@ -608,10 +628,10 @@ public final class MainActivity extends Activity implements TunnelController.Lis
                 try{String saved=cache.getString(device.id()+".data",null);if(saved!=null){JSONObject value=new JSONObject(saved);if(value.optInt("schema")==1&&device.hostName().equalsIgnoreCase(value.optString("machine")))previous=value;}}catch(Exception ignored){}
                 JSONObject updated=previous==null?new JSONObject(data.toString()):new JSONObject(previous.toString());
                 java.util.HashSet<String> failed=new java.util.HashSet<>();org.json.JSONArray issues=data.optJSONArray("unavailable");if(issues!=null)for(int i=0;i<issues.length();i++)failed.add(issues.optString(i));
-                String[] keys={"windows","cpu","memoryBytes","gpus","os","model"},sections={"Windows","CPU","Memory","GPU",L10n.text(R.string.ui_system),L10n.text(R.string.ui_model)};
+                String[] keys={"windows","cpu","memoryBytes","gpus","os","model"},sections={"Windows","CPU","Memory","GPU","System","Model"};
                 for(int i=0;i<keys.length;i++)if(!failed.contains(sections[i])&&!(i==0&&failed.contains("WindowsVersion"))&&data.has(keys[i]))updated.put(keys[i],data.get(keys[i]));
                 org.json.JSONArray unavailable=new org.json.JSONArray();if(previous!=null){org.json.JSONArray old=previous.optJSONArray("unavailable");if(old!=null)for(int i=0;i<old.length();i++){String issue=old.optString(i);if(issue.equals("Disks")||issue.equals("Volumes")||issue.equals("DiskMapping"))unavailable.put(issue);}}
-                boolean partial=false;for(String issue:new String[]{"Windows","WindowsVersion","CPU","Memory","GPU",L10n.text(R.string.ui_system),L10n.text(R.string.ui_model)})if(failed.contains(issue)){unavailable.put(issue);partial=true;}
+                boolean partial=false;for(String issue:new String[]{"Windows","WindowsVersion","CPU","Memory","GPU","System","Model"})if(failed.contains(issue)){unavailable.put(issue);partial=true;}
                 updated.put("unavailable",unavailable);updated.put("deviceInfoObservedAt",data.optString("observedAt"));
                 var edit=cache.edit().putString(device.id()+".data",updated.toString()).putLong(device.id()+".deviceInfoSavedAt",System.currentTimeMillis());if(previous==null)edit.putLong(device.id()+".savedAt",System.currentTimeMillis());edit.apply();
                 if(selectedDevice>=0&&Device.ALL[selectedDevice].id().equals(device.id()))loadHardware(false);

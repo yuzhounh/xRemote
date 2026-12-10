@@ -7,10 +7,12 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -30,9 +32,12 @@ public final class VncActivity extends Activity implements VncClient.Observer {
     private final CountDownLatch released=new CountDownLatch(1);
     private VncView display;
     private TextView status;
+    private Button reconnect;
+    private LinearLayout sessionBar;
     private Device device;
-    private boolean previewOnly,previewSaved,previewFinishing,capturePending;
+    private boolean previewOnly,previewSaved,previewFinishing,capturePending,connected,failureShown;
     private DesktopCredentials credentials;
+    private DesktopCredentials.Retry retryCredentials;
     static void disconnectCurrent(){VncActivity activity=current.get();if(activity!=null)activity.disconnect();}
 
     @Override public void onCreate(Bundle saved){
@@ -40,15 +45,22 @@ public final class VncActivity extends Activity implements VncClient.Observer {
         setRecentsScreenshotEnabled(false);
         String id=getIntent().getStringExtra("device");credentials=DesktopCredentials.takeFrom(getIntent());
         if(id==null||credentials==null){finish();return;}device=Device.find(id);if(device.protocol()!=Device.Protocol.VNC){finish();return;}
+        retryCredentials=credentials.retry(device);
         previewOnly=getIntent().getBooleanExtra("previewOnly",false);current=new WeakReference<>(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);getWindow().setDecorFitsSystemWindows(false);
         getWindow().getAttributes().layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         FrameLayout root=new FrameLayout(this);root.setBackgroundColor(Color.BLACK);
         display=new VncView(this);root.addView(display,new FrameLayout.LayoutParams(-1,-1));
-        status=Ui.text(this,device.name()+L10n.text(R.string.ui_vnc_connecting),14,Color.WHITE,false);status.setGravity(Gravity.CENTER);root.addView(status,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
-        LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER);bar.setPadding(Ui.dp(this,4),0,Ui.dp(this,4),0);bar.setBackground(Ui.background(Color.argb(235,242,245,249),Ui.dp(this,18)));bar.setElevation(Ui.dp(this,4));
-        button(bar,R.drawable.remote_zoom,L10n.text(R.string.ui_zoom_restore),()->display.toggleZoom());button(bar,R.drawable.remote_session,L10n.text(R.string.ui_mac_session_menu),this::sessionMenu);button(bar,R.drawable.remote_keyboard,L10n.text(R.string.ui_show_hide_keyboard),this::toggleKeyboard);
-        FrameLayout.LayoutParams barLayout=new FrameLayout.LayoutParams(-2,Ui.dp(this,48),Gravity.TOP|Gravity.CENTER_HORIZONTAL);barLayout.topMargin=Ui.dp(this,6);root.addView(bar,barLayout);
+        status=Ui.text(this,device.name()+L10n.text(R.string.ui_vnc_connecting),14,Color.WHITE,false);status.setGravity(Gravity.CENTER);status.setSingleLine(false);
+        LinearLayout connectionStatus=new LinearLayout(this);connectionStatus.setOrientation(LinearLayout.VERTICAL);connectionStatus.setGravity(Gravity.CENTER);
+        connectionStatus.addView(status,new LinearLayout.LayoutParams(-1,-2));
+        reconnect=Ui.primary(this,L10n.text(R.string.ui_reconnect));reconnect.setVisibility(View.GONE);reconnect.setOnClickListener(v->requestReconnect());
+        LinearLayout.LayoutParams reconnectLayout=new LinearLayout.LayoutParams(-2,-2);reconnectLayout.topMargin=Ui.dp(this,16);connectionStatus.addView(reconnect,reconnectLayout);
+        FrameLayout.LayoutParams statusLayout=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);statusLayout.leftMargin=statusLayout.rightMargin=Ui.dp(this,24);
+        root.addView(connectionStatus,statusLayout);
+        sessionBar=new LinearLayout(this);sessionBar.setGravity(Gravity.CENTER);sessionBar.setPadding(Ui.dp(this,4),0,Ui.dp(this,4),0);sessionBar.setBackground(Ui.background(Color.argb(235,242,245,249),Ui.dp(this,18)));sessionBar.setElevation(Ui.dp(this,4));
+        button(sessionBar,R.drawable.remote_zoom,L10n.text(R.string.ui_zoom_restore),()->display.toggleZoom());button(sessionBar,R.drawable.remote_session,L10n.text(R.string.ui_mac_session_menu),this::sessionMenu);button(sessionBar,R.drawable.remote_keyboard,L10n.text(R.string.ui_show_hide_keyboard),this::toggleKeyboard);
+        FrameLayout.LayoutParams barLayout=new FrameLayout.LayoutParams(-2,Ui.dp(this,48),Gravity.TOP|Gravity.CENTER_HORIZONTAL);barLayout.topMargin=Ui.dp(this,6);root.addView(sessionBar,barLayout);
         root.setOnApplyWindowInsetsListener((view,insets)->{var safe=insets.getInsets(WindowInsets.Type.displayCutout());root.setPadding(safe.left,safe.top,safe.right,Math.max(safe.bottom,insets.getInsets(WindowInsets.Type.ime()).bottom));display.keyboardVisible(insets.isVisible(WindowInsets.Type.ime()));return insets;});
         setContentView(root);root.requestApplyInsets();hideBars();display.post(this::startConnection);
         display.postDelayed(()->{if(!closing&&frames==0)failed(L10n.text(R.string.ui_no_desktop_image_received_yet_please_ensure_mac_is_awak), null);},20000);
@@ -86,8 +98,15 @@ public final class VncActivity extends Activity implements VncClient.Observer {
                     return;
                 }
                 if (!closing && !owned.isStopping() && !previewOnly) attempt.saveAfterAuthentication(this, device);
-                runOnUiThread(()->{if(!closing){if(frames>0)status.setVisibility(android.view.View.GONE);else status.setText(L10n.text(R.string.ui_connected_receiving_mac_desktop));display.updated();}});
+                runOnUiThread(()->{if(!closing){connected=true;if(frames>0)status.setVisibility(View.GONE);else status.setText(L10n.text(R.string.ui_connected_receiving_mac_desktop));display.updated();}});
                 while(!closing&&!owned.isStopping())owned.receive();
+                if(!closing){
+                    runOnUiThread(()->{
+                        if(closing||isFinishing()||failureShown)return;
+                        if(previewOnly){finishPreview(RESULT_FIRST_USER);return;}
+                        showDisconnected(L10n.text(R.string.ui_connection_closed));
+                    });
+                }
             }catch(Throwable error){if(!closing)failed(error instanceof IOException?error.getMessage():L10n.text(R.string.ui_vnc_initialization_failed_please_go_back_and_retry), null);}
             finally{if(owned!=null)owned.cleanup();if(bridge!=null)bridge.close();client=null;released.countDown();}
         },"xremote-vnc-session").start();
@@ -104,12 +123,34 @@ public final class VncActivity extends Activity implements VncClient.Observer {
     }
     private void failed(String message, DesktopCredentials.Retry retry){
         runOnUiThread(() -> {
-            if (isFinishing() || closing) return;
-            disconnect();
+            if (isFinishing() || closing || failureShown) return;
             if (previewOnly) { finishPreview(RESULT_FIRST_USER); return; }
-            DesktopCredentials.showFailure(this, device.name()+" · VNC",
-                message == null ? L10n.text(R.string.ui_connection_failed_check_mac_screen_sharing_and_password) : message, retry);
+            String text = message == null ? L10n.text(R.string.ui_connection_failed_check_mac_screen_sharing_and_password) : message;
+            if (connected || reconnect.getVisibility() == View.VISIBLE) {
+                disconnect();
+                showDisconnected(text);
+                return;
+            }
+            failureShown = true;
+            disconnect();
+            DesktopCredentials.showFailure(this, device.name()+" · VNC", text, retry);
         });
+    }
+    private void showDisconnected(String message) {
+        connected = false;
+        display.releaseInput();
+        display.setVisibility(View.GONE);
+        sessionBar.setVisibility(View.GONE);
+        WindowInsetsController insets = getWindow().getInsetsController();
+        if (insets != null) insets.hide(WindowInsets.Type.ime());
+        status.setText(device.name() + "\n" + message);
+        status.setVisibility(View.VISIBLE);
+        reconnect.setVisibility(View.VISIBLE);
+    }
+    private void requestReconnect() {
+        if (isFinishing() || previewOnly || !reconnect.isShown() || retryCredentials == null) return;
+        setResult(DesktopCredentials.RECONNECT_RESULT, retryCredentials.toResult());
+        finish();
     }
     private void finishPreview(int result){
         if(previewFinishing||isFinishing())return;previewFinishing=true;disconnect();new Thread(()->{boolean done=false;try{done=released.await(5,TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();}int answer=done?result:RESULT_CANCELED;runOnUiThread(()->{setResult(answer,new Intent().putExtra("previewError",L10n.text(R.string.ui_vnc_preview_could_not_complete_connect_manually_and_ret)));finish();});},"xremote-vnc-preview-close").start();

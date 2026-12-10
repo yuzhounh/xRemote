@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using XRemote.Control;
 
@@ -35,16 +35,20 @@ public sealed class WindowsSessions : ISessionBackend
             var result = new List<RemoteSession>();
             for (int i = 0; i < count; i++)
             {
-                var row = Marshal.PtrToStructure<SessionInfo>(buffer + i * Marshal.SizeOf<SessionInfo>());
-                var user = Text(row.Id, 5); if (string.IsNullOrEmpty(user) && row.Id != ConsoleId) continue;
-                var domain = Text(row.Id, 7); var client = Text(row.Id, 10);
-                int protocol = Query(row.Id, 16, p => Marshal.ReadInt16(p));
-                var info = Query(row.Id, 25, p => Marshal.PtrToStructure<InfoEx>(p));
-                // Fail closed when identity timestamps cannot be read: no actionable partial snapshot.
-                if (info.Level != 1 || info.Data.Id != row.Id || (info.Data.Logon <= 0 && protocol != 0))
-                    throw new InvalidOperationException("Unable to fully read Windows session identity");
-                bool? locked = info.Data.Flags == 0 ? true : info.Data.Flags == 1 ? false : null;
-                result.Add(new(row.Id, string.IsNullOrEmpty(user) ? "" : domain + "\\" + user, client, protocol, row.State, locked, info.Data.Logon, info.Data.Connect));
+                try
+                {
+                    var row = Marshal.PtrToStructure<SessionInfo>(buffer + i * Marshal.SizeOf<SessionInfo>());
+                    var user = Text(row.Id, 5); if (string.IsNullOrEmpty(user) && row.Id != ConsoleId) continue;
+                    var domain = Text(row.Id, 7); var client = Text(row.Id, 10);
+                    int protocol = Query(row.Id, 16, p => Marshal.ReadInt16(p));
+                    var info = Query(row.Id, 25, p => Marshal.PtrToStructure<InfoEx>(p));
+                    // A half-open or departing session must not fail the whole machine snapshot.
+                    bool complete = info.Level == 1 && info.Data.Id == row.Id && (info.Data.Logon > 0 || protocol == 0);
+                    bool? locked = info.Data.Flags == 0 ? true : info.Data.Flags == 1 ? false : null;
+                    result.Add(new(row.Id, string.IsNullOrEmpty(user) ? "" : domain + "\\" + user, client, protocol, row.State, locked,
+                        complete ? info.Data.Logon : 0, complete ? info.Data.Connect : 0, complete));
+                }
+                catch (Win32Exception) { /* The session exited between enumeration and the per-session queries. */ }
             }
             return result;
         }

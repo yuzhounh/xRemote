@@ -109,13 +109,39 @@ namespace _1RM.View
             && age >= TimeSpan.FromSeconds(-30) && age <= TimeSpan.FromSeconds(90);
         public int? ActiveRemoteSessionCount => HasFreshRemoteStatus
             ? _remoteStatus!.Sessions.Count(s => s.Session.IsRemoteActive) : null;
-        public string RemoteUsageText => !HasFreshRemoteStatus ? UiText.Get("Device.UsageUnknown")
-            : ActiveRemoteSessionCount > 0 ? UiText.Get("Device.RemoteCount", ActiveRemoteSessionCount)
-            : _remoteState == "Shell.Local" ? UiText.Get("Shell.Local") : UiText.Get("Device.NoRemote");
+        private bool IsCertificateExpired => HasFreshRemoteStatus
+            && _remoteStatus!.CertificateNotAfter is DateTimeOffset expires && expires <= DateTimeOffset.UtcNow;
+        private bool IsCertificateExpiring => HasFreshRemoteStatus
+            && _remoteStatus!.CertificateNotAfter is DateTimeOffset expires
+            && expires > DateTimeOffset.UtcNow && expires < DateTimeOffset.UtcNow.AddDays(30);
+        public string RemoteUsageText
+        {
+            get
+            {
+                if (!HasFreshRemoteStatus) return UiText.Get("Device.UsageUnknown");
+                var text = ActiveRemoteSessionCount > 0 ? UiText.Get("Device.RemoteCount", ActiveRemoteSessionCount)
+                    : _remoteState == "Shell.Local" ? UiText.Get("Shell.Local") : UiText.Get("Device.NoRemote");
+                if (IsCertificateExpired) return text + " · " + UiText.Get("Remote.CertificateExpiredShort");
+                if (IsCertificateExpiring) return text + " · " + UiText.Get("Remote.CertificateExpiringShort");
+                return text;
+            }
+        }
         public string RemoteUsageColor => !HasFreshRemoteStatus ? "#9CA3AF"
-            : ActiveRemoteSessionCount > 0 ? "#FBBF24" : _remoteState == "Shell.Local" ? "#60A5FA" : "#34D399";
-        public string RemoteUsageHint => !HasFreshRemoteStatus ? UiText.Get("Device.UsageUnknownHint")
-            : UiText.Get("Device.ObservedAt", _remoteStatus!.ObservedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"));
+            : IsCertificateExpired ? "#F87171"
+            : ActiveRemoteSessionCount > 0 ? "#FBBF24"
+            : IsCertificateExpiring ? "#FBBF24"
+            : _remoteState == "Shell.Local" ? "#60A5FA" : "#34D399";
+        public string RemoteUsageHint
+        {
+            get
+            {
+                if (!HasFreshRemoteStatus) return UiText.Get("Device.UsageUnknownHint");
+                var text = UiText.Get("Device.ObservedAt", _remoteStatus!.ObservedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"));
+                if (DeviceControlClient.CertificateWarning(_remoteStatus.CertificateNotAfter) is { } warning)
+                    text += "\n" + warning;
+                return text;
+            }
+        }
         public System.Windows.Visibility RemoteUsageVisibility => Server is RDP
             ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         public string ConnectionStatusText => UiText.Get(_connectionStatusText);
@@ -128,26 +154,69 @@ namespace _1RM.View
         public string ConnectionStatusColor => _connectionStatusColor;
         public string CardConnectionStatusColor => _connectionOnline == false ? "#F87171" : _connectionStatusColor;
         public string CardConnectionStatusText => _connectionOnline == false ? UiText.Get("Shell.PrimaryEndpointUnreachable") : ConnectionStatusText;
-        public string ConnectionStatusHint => UiText.Get(_connectionStatusHint, _connectionHintArguments) + "\n" +
-            (_remoteStatus == null ? UiText.Get("Shell.UnknownDetail") :
-                UiText.Get("Shell.SessionSummary", UiText.Get(_remoteState), _remoteStatus.ObservedAt.ToLocalTime().ToString("HH:mm:ss")) + "\n" +
-                string.Join("\n", _remoteStatus.Sessions.Select(s => $"{s.Session.User} · {UiText.Get(s.Session.IsRemoteActive ? "Shell.Remote" : s.Session.State == 4 ? "Remote.Disconnected" : "Shell.LocalOther")} · {s.Session.Client}")));
+        public string ConnectionStatusHint
+        {
+            get
+            {
+                var endpoint = string.IsNullOrEmpty(_connectionStatusHint)
+                    ? ""
+                    : UiText.Get(_connectionStatusHint, _connectionHintArguments ?? Array.Empty<object>());
+                if (_remoteStatus is not { } status)
+                    return endpoint + "\n" + UiText.Get("Shell.UnknownDetail");
+                var observedAt = status.ObservedAt.ToLocalTime().ToString("HH:mm:ss");
+                var summary = HasFreshRemoteStatus
+                    ? UiText.Get("Shell.SessionSummary", UiText.Get(_remoteState), observedAt)
+                    : UiText.Get("Shell.PreviousSessionSummary", observedAt);
+                var sessions = string.Join("\n", status.Sessions.Select(s =>
+                    $"{s.Session.User} · {UiText.Get(s.Session.IsRemoteActive ? "Shell.Remote" : s.Session.State == 4 ? "Remote.Disconnected" : "Shell.LocalOther")} · {s.Session.Client}"));
+                var result = endpoint + "\n" + summary + "\n" + sessions;
+                if (DeviceControlClient.CertificateWarning(status.CertificateNotAfter) is { } warning)
+                    result += "\n" + warning;
+                return result;
+            }
+        }
         internal void SetRemoteSessionStatus(XRemote.Control.ControlStatus? status)
         {
+            var prevStatus = _remoteStatus;
+            var prevHasRemote = _hasRemoteStatus;
+            var prevFresh = HasFreshRemoteStatus;
+            var prevCount = ActiveRemoteSessionCount;
+            var prevUsageText = RemoteUsageText;
+            var prevUsageColor = RemoteUsageColor;
+            var prevUsageHint = RemoteUsageHint;
+            var prevConnHint = ConnectionStatusHint;
+
             var active = status?.Sessions.Where(s => s.Session.IsRemoteActive).ToArray();
             if (status != null) _remoteStatus = status;
             _hasRemoteStatus = status != null;
             _remoteState = Server is not RDP ? "Shell.Online" : status == null ? "Shell.Unknown" : active!.Length > 0 ? "Shell.Remote" :
                 status.Sessions.Any(s => s.Session.Protocol == 0 && s.Session.State == 0 && s.Session.Locked == false) ? "Shell.Local" : "Shell.Idle";
-            RaisePropertyChanged(nameof(ConnectionStatusHint));
-            NotifyRemoteUsage();
+
+            if (!ReferenceEquals(prevStatus, _remoteStatus) || prevHasRemote != _hasRemoteStatus)
+                RaisePropertyChanged(nameof(RemoteStatus));
+            if (prevFresh != HasFreshRemoteStatus)
+                RaisePropertyChanged(nameof(HasFreshRemoteStatus));
+            if (prevCount != ActiveRemoteSessionCount)
+                RaisePropertyChanged(nameof(ActiveRemoteSessionCount));
+            if (!string.Equals(prevUsageText, RemoteUsageText, StringComparison.Ordinal))
+                RaisePropertyChanged(nameof(RemoteUsageText));
+            if (!string.Equals(prevUsageColor, RemoteUsageColor, StringComparison.Ordinal))
+                RaisePropertyChanged(nameof(RemoteUsageColor));
+            if (!string.Equals(prevUsageHint, RemoteUsageHint, StringComparison.Ordinal))
+                RaisePropertyChanged(nameof(RemoteUsageHint));
+            if (!string.Equals(prevConnHint, ConnectionStatusHint, StringComparison.Ordinal))
+                RaisePropertyChanged(nameof(ConnectionStatusHint));
         }
         public System.Windows.Visibility ConnectionStatusVisibility => Server is ProtocolBaseWithAddressPort
             ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
 
         internal void SetConnectionStatus(bool? online, string hint, params object[] hintArguments)
         {
+            var prevText = _connectionStatusText;
+            var prevColor = _connectionStatusColor;
             var statusChanged = _connectionOnline != online;
+            var hintChanged = !string.Equals(_connectionStatusHint, hint, StringComparison.Ordinal)
+                || !HintArgumentsEqual(_connectionHintArguments, hintArguments);
             _connectionOnline = online;
             _connectionStatusText = online == true
                 ? "Shell.Online"
@@ -156,7 +225,26 @@ namespace _1RM.View
             _connectionStatusHint = hint;
             _connectionHintArguments = hintArguments;
             if (statusChanged) RaisePropertyChanged(nameof(ConnectionStatusOrder));
-            NotifyReachability();
+            if (statusChanged || !string.Equals(prevText, _connectionStatusText, StringComparison.Ordinal))
+            {
+                RaisePropertyChanged(nameof(ConnectionStatusText));
+                RaisePropertyChanged(nameof(CardConnectionStatusText));
+            }
+            if (statusChanged || !string.Equals(prevColor, _connectionStatusColor, StringComparison.Ordinal))
+            {
+                RaisePropertyChanged(nameof(ConnectionStatusColor));
+                RaisePropertyChanged(nameof(CardConnectionStatusColor));
+            }
+            if (hintChanged) RaisePropertyChanged(nameof(ConnectionStatusHint));
+        }
+
+        private static bool HintArgumentsEqual(object[]? left, object[]? right)
+        {
+            if (ReferenceEquals(left, right)) return true;
+            if (left == null || right == null || left.Length != right.Length) return false;
+            for (var i = 0; i < left.Length; i++)
+                if (!Equals(left[i], right[i])) return false;
+            return true;
         }
 
         internal void RefreshLanguage()

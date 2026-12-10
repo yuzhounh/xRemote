@@ -31,7 +31,9 @@ Copy-Item -LiteralPath (Join-Path $PublishDirectory 'xRemote.exe') -Destination 
 Copy-Item -LiteralPath $taskProbe -Destination (Join-Path $taskPayload 'xRemote.App.exe')
 Copy-Item -LiteralPath (Join-Path $PublishDirectory 'updater\xRemote.Updater.exe') -Destination (Join-Path $taskPayload 'updater')
 [IO.File]::WriteAllText((Join-Path $taskPayload '1Remote.dll'),'new complete component')
-$taskZip=Join-Path $taskWork 'xRemote-v1.3.0-r999-x64.zip'
+$currentVersion = [version][Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $taskTarget 'xRemote.exe')).FileVersion
+$nextVersion = [version]::new($currentVersion.Major, $currentVersion.Minor, ($currentVersion.Build + 1))
+$taskZip = Join-Path $taskWork ('xRemote-v' + $nextVersion + '-x64.zip')
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($taskPayload,$taskZip)
 & (Join-Path $PSScriptRoot 'New-UpdateManifest.ps1') -PackagePath $taskZip | Out-Null
@@ -52,5 +54,43 @@ $taskBefore=(Get-FileHash -LiteralPath (Join-Path $taskTarget '1Remote.json')).H
 Start-TaskProbe (Join-Path $taskWork 'recovered-launch.txt')
 if((Get-FileHash -LiteralPath (Join-Path $taskTarget '1Remote.json')).Hash -ne $taskBefore){throw 'Settings changed'}
 if((Get-Content (Join-Path $taskState 'result.json') -Raw | ConvertFrom-Json).state -ne 'applied'){throw 'Update not completed'}
-@{state='passed';nativeStartup=$true;startupRecoveryWithUnstartableApp=$true;argumentsPreserved=$true;settingsUnchanged=$true;target=$taskTarget;cache=$taskState} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $taskWork 'receipt.json') -Encoding utf8
-Write-Output ('PASS native launcher, complete signed startup update before loading a broken app, silent relaunch and argument/data preservation: '+(Join-Path $taskWork 'receipt.json'))
+
+# The local journal is next to the program. Startup must handle it even without a pending release manifest.
+$localState = Join-Path $taskTarget '.xremote-local-update'
+$localBackup = Join-Path $localState 'rollback'
+New-Item -ItemType Directory -Path $localBackup -Force | Out-Null
+Copy-Item -LiteralPath $taskHelperSource -Destination (Join-Path $localState $taskHelperName)
+[IO.File]::WriteAllText((Join-Path $localState 'helper-name.txt'),$taskHelperName,[Text.UTF8Encoding]::new($false))
+foreach($file in 'xRemote.App.exe','1Remote.dll') {
+    Copy-Item -LiteralPath (Join-Path $taskTarget $file) -Destination $localBackup
+    [IO.File]::WriteAllText((Join-Path $taskTarget $file),'interrupted local program replacement')
+}
+@{Committed=$false;Files=@(@{Path='xRemote.App.exe';Existed=$true},@{Path='1Remote.dll';Existed=$true})} |
+    ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $localState 'transaction.json') -Encoding utf8
+Start-TaskProbe (Join-Path $taskWork 'recovered-local-launch.txt')
+if((Test-Path -LiteralPath (Join-Path $localState 'transaction.json')) -or
+   [IO.File]::ReadAllText((Join-Path $taskTarget '1Remote.dll')) -ne 'new complete component') {
+    throw 'Local rollback did not complete before startup'
+}
+if((Get-FileHash -LiteralPath (Join-Path $taskTarget '1Remote.json')).Hash -ne $taskBefore){throw 'Local recovery changed settings'}
+
+$sameTarget = Join-Path $taskWork 'same revision app'
+$localPackage = Join-Path $taskWork 'local package'
+New-Item -ItemType Directory -Path $sameTarget,$localPackage -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $PublishDirectory 'xRemote.exe') -Destination $sameTarget
+Copy-Item -LiteralPath $taskProbe -Destination (Join-Path $sameTarget 'xRemote.App.exe')
+[IO.File]::WriteAllText((Join-Path $sameTarget '1Remote.dll'),'old local component')
+[IO.File]::WriteAllText((Join-Path $sameTarget '1Remote.json'),'local private settings')
+$sameVersion = [version][Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $sameTarget 'xRemote.exe')).FileVersion
+$sameTag = 'v' + $sameVersion.ToString(3)
+if ($sameVersion.Revision -gt 0) { $sameTag += '-r' + $sameVersion.Revision }
+$localZip = Join-Path $localPackage ('xRemote-' + $sameTag + '-x64.zip')
+[IO.Compression.ZipFile]::CreateFromDirectory($taskPayload,$localZip)
+$localManifest = & (Join-Path $PSScriptRoot 'New-UpdateManifest.ps1') -PackagePath $localZip -LocalRecovery
+& (Join-Path $PSScriptRoot 'Install-LocalWindowsUpdate.ps1') -ManifestPath $localManifest -UpdaterPath $taskHelperSource -TargetDirectory $sameTarget
+if ([IO.File]::ReadAllText((Join-Path $sameTarget '1Remote.dll')) -ne 'new complete component' -or
+    [IO.File]::ReadAllText((Join-Path $sameTarget '1Remote.json')) -ne 'local private settings') {
+    throw 'The signed same-version install did not finish cleanly'
+}
+@{state='passed';nativeStartup=$true;startupRecoveryWithUnstartableApp=$true;localRecoveryBeforeStartup=$true;sameVersionInstall=$true;argumentsPreserved=$true;settingsUnchanged=$true;target=$taskTarget;cache=$taskState} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $taskWork 'receipt.json') -Encoding utf8
+Write-Output ('PASS native launcher, signed same-version install and interrupted local rollback before loading the app: '+(Join-Path $taskWork 'receipt.json'))

@@ -14,6 +14,8 @@ public static class RemoteAccessMonitor
     {
         wait ??= token => Task.Delay(TimeSpan.FromSeconds(2), token);
         bool connected = false;
+        bool everMonitored = false;
+        int unavailableStreak = 0;
         while (true)
         {
             cancellation.ThrowIfCancellationRequested();
@@ -22,11 +24,27 @@ public static class RemoteAccessMonitor
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
             catch (Exception) { state = null; }
             cancellation.ThrowIfCancellationRequested();
+            // A host with no live adapter cannot block or release the session. Do not poll it.
+            if (state is { Monitoring: false })
+            {
+                if (!connected) connect();
+                return;
+            }
+            if (state is { Monitoring: true })
+            {
+                everMonitored = true;
+                unavailableStreak = 0;
+            }
+            else
+            {
+                unavailableStreak++;
+            }
             var decision = RemoteAccessPolicy.Evaluate(state, DateTimeOffset.UtcNow);
             report(decision);
             cancellation.ThrowIfCancellationRequested();
             if (decision.Block) { stop(decision); return; }
             if (!connected) { connect(); connected = true; }
+            if (!everMonitored && unavailableStreak >= 3) return;
             await wait(cancellation).ConfigureAwait(false);
         }
     }

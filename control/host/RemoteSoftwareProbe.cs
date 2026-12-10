@@ -25,12 +25,19 @@ public sealed class RemoteSoftwareProbe
     private RemoteAccessStatus? cached;
 
     public RemoteSoftwareProbe(params IRemoteSoftwareActivitySource[] sources) => this.sources = sources;
+    public bool Monitoring => sources.Count > 0;
 
     public RemoteAccessStatus Read()
     {
         lock (gate)
         {
             if (cached != null && DateTimeOffset.UtcNow - cached.ObservedAt < TimeSpan.FromSeconds(2)) return cached;
+            if (sources.Count == 0)
+            {
+                // No adapter can prove a live session. Skip the process scan and say so.
+                cached = Snapshot(new HashSet<string>(StringComparer.OrdinalIgnoreCase), false, sources, DateTimeOffset.UtcNow);
+                return cached;
+            }
             HashSet<string> processes = new(StringComparer.OrdinalIgnoreCase);
             bool complete = true;
             try
@@ -70,6 +77,6 @@ public sealed class RemoteSoftwareProbe
                 complete && !provider.Processes.Any(processes.Contains) ? "not-running" : "unknown",
                 "process-only"));
         }
-        return new(1, now, rows);
+        return new(1, now, rows, sources.Count > 0);
     }
 }

@@ -513,6 +513,16 @@
     <s:String x:Key="Remote.Summary">{0} · {1}&#10;{2}&#10;Desligar mantém as sessões do Windows e os programas. O cliente anterior tem de voltar a ligar manualmente.</s:String>
     <s:String x:Key="Remote.ConfirmDisconnect">Desligar {0} de {1}?&#10;O trabalho e os programas serão preservados.</s:String>
     <s:String x:Key="Remote.DisconnectFailed">Falha ao desligar. Atualize e verifique o estado, as permissões e o emparelhamento.</s:String>
+    <s:String x:Key="Remote.Unauthorized">The management key was rejected. Import this device's pairing file again.</s:String>
+    <s:String x:Key="Remote.SessionChanged">The session changed or the operation expired. Refresh and try again.</s:String>
+    <s:String x:Key="Remote.ReadOnly">The management service is in read-only verification mode and did not disconnect.</s:String>
+    <s:String x:Key="Remote.ServiceUnavailable">The management service could not complete the operation. Refresh and try again.</s:String>
+    <s:String x:Key="Remote.NotFound">This management service does not provide that operation. Update xRemote Control on that computer.</s:String>
+    <s:String x:Key="Remote.CertificateExpiring">The management certificate expires on {0:yyyy-MM-dd}. Renew it on that computer and import the pairing file again.</s:String>
+    <s:String x:Key="Remote.CertificateExpired">The management certificate expired on {0:yyyy-MM-dd}. Renew it on that computer and import the pairing file again.</s:String>
+    <s:String x:Key="Remote.CertificateExpiredShort">Cert expired</s:String>
+    <s:String x:Key="Remote.CertificateExpiringShort">Cert expiring</s:String>
+    <s:String x:Key="Remote.ServiceVersion">Management service {0}</s:String>
     <s:String x:Key="Remote.Unknown">Utilização desconhecida. Verifique a instalação do serviço de gestão e o ficheiro de emparelhamento correspondente. Uma porta online não significa que a sessão está livre.</s:String>
     <s:String x:Key="Shell.ReorderGroups">Arraste para reordenar os grupos</s:String>
     <s:String x:Key="Shell.SearchCount">{0} itens</s:String>

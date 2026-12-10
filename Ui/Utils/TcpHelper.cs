@@ -25,6 +25,26 @@ namespace _1RM.Utils
 
         // Proxy fake-IP DNS answers with addresses from the 198.18.0.0/15 benchmarking range.
         private static readonly IPAddress FakeIpNetwork = IPAddress.Parse("198.18.0.0");
+        private static readonly object OnLinkCacheLock = new();
+        private static (IPAddress Address, int PrefixLength)[] _cachedOnLinkAddresses = Array.Empty<(IPAddress, int)>();
+        private static long _onLinkCacheExpiresAt;
+
+        private static (IPAddress Address, int PrefixLength)[] GetOnLinkAddresses()
+        {
+            var now = Environment.TickCount64;
+            lock (OnLinkCacheLock)
+            {
+                if (now < _onLinkCacheExpiresAt) return _cachedOnLinkAddresses;
+                var addresses = NetworkInterface.GetAllNetworkInterfaces()
+                    .Where(n => n.OperationalStatus == OperationalStatus.Up)
+                    .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+                    .Select(u => (u.Address, u.PrefixLength))
+                    .ToArray();
+                _cachedOnLinkAddresses = addresses;
+                _onLinkCacheExpiresAt = now + 5000;
+                return addresses;
+            }
+        }
 
         // RDP X.224 Connection Request (SSL|HYBRID): it only negotiates security and never creates a session.
         private static readonly byte[] RdpConnectionRequest =
@@ -55,9 +75,7 @@ namespace _1RM.Utils
             var source = local.Address.IsIPv4MappedToIPv6 ? local.Address.MapToIPv4() : local.Address;
             if (IPAddress.IsLoopback(target)) return false;
             if (IsInPrefix(target, FakeIpNetwork, 15)) return true;
-            var onLinkSources = NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.OperationalStatus == OperationalStatus.Up)
-                .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+            var onLinkSources = GetOnLinkAddresses()
                 .Where(u => u.Address.AddressFamily == target.AddressFamily && IsInPrefix(target, u.Address, u.PrefixLength))
                 .Select(u => u.Address)
                 .ToList();
@@ -94,40 +112,32 @@ namespace _1RM.Utils
         {
             var (isIPv6, iPv6) = IsIPv6(address);
             using var client = isIPv6 ? new TcpClient(iPv6!.AddressFamily) : new TcpClient();
+            var effectiveTimeout = timeOutMillisecond > 0 ? timeOutMillisecond : 30 * 1000;
+            using var linked = cancellationToken.HasValue
+                ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken.Value)
+                : new CancellationTokenSource();
+            linked.CancelAfter(effectiveTimeout);
             try
             {
                 var watch = Stopwatch.StartNew();
-                var cts = new CancellationTokenSource();
-                cancellationToken ??= cts.Token;
 #if NETCOREAPP
-                var connectTask = client.ConnectAsync(address, port, (CancellationToken)cancellationToken).AsTask();
+                await client.ConnectAsync(address, port, linked.Token).ConfigureAwait(false);
 #else
                 var connectTask = isIPv6 ? client.ConnectAsync(iPv6, port) : client.ConnectAsync(address, port);
+                var timeoutTask = Task.Delay(effectiveTimeout, linked.Token);
+                var completedTask = await Task.WhenAny(connectTask, timeoutTask).ConfigureAwait(false);
+                if (completedTask != connectTask)
+                {
+                    linked.Cancel();
+                    return null;
+                }
+                await connectTask.ConfigureAwait(false);
 #endif
-                if (timeOutMillisecond <= 0)
-                    timeOutMillisecond = 30 * 1000;
-                var timeoutTask = Task.Delay(TimeSpan.FromMilliseconds(timeOutMillisecond), (CancellationToken)cancellationToken);
-                var completedTask = await Task.WhenAny(connectTask, timeoutTask);
-                if (completedTask == timeoutTask && completedTask.IsCanceled != true)
-                {
-                    SimpleLogHelper.Debug("TcpHelper: timeoutTask is completed, cancel connectTask.");
-                    cts.Cancel();
-                    return null;
-                }
-
-                if (completedTask.IsCanceled)
-                {
-                    SimpleLogHelper.Debug("TcpHelper: Connection cancelled.");
-                    cts.Cancel();
-                    return null;
-                }
-
-                await connectTask;
 
                 if (IsAcceptedByLocalProxy(client.Client))
                 {
-                    var budget = Math.Min(Math.Max(timeOutMillisecond - (int)watch.ElapsedMilliseconds, 100), 2000);
-                    var answered = await WaitForTargetReplyAsync(client.Client, budget, (CancellationToken)cancellationToken);
+                    var budget = Math.Min(Math.Max(effectiveTimeout - (int)watch.ElapsedMilliseconds, 100), 2000);
+                    var answered = await WaitForTargetReplyAsync(client.Client, budget, linked.Token).ConfigureAwait(false);
                     SimpleLogHelper.Debug($"TcpHelper: {address}:{port} was accepted by a local proxy, target answered = {answered}");
                     return answered;
                 }
@@ -137,7 +147,7 @@ namespace _1RM.Utils
             }
             catch (OperationCanceledException)
             {
-                SimpleLogHelper.Debug("TcpHelper: Connection cancelled.");
+                SimpleLogHelper.Debug("TcpHelper: Connection cancelled or timed out.");
                 return null;
             }
             catch (Exception ex)
@@ -152,11 +162,10 @@ namespace _1RM.Utils
         /// </summary>
         public static async Task<bool?> TestConnectionAsync(string address, string portStr, CancellationToken? cancellationToken = null, int timeOutMillisecond = 0)
         {
-            using var client = new TcpClient();
             try
             {
                 var port = int.Parse(portStr);
-                return await TestConnectionAsync(address, port, cancellationToken, timeOutMillisecond);
+                return await TestConnectionAsync(address, port, cancellationToken, timeOutMillisecond).ConfigureAwait(false);
             }
             catch (Exception ex)
             {

@@ -76,9 +76,14 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         std::wstring state = std::wstring(local) + L"\\xRemote\\Updates\\" + std::wstring(id.begin(), id.end());
         int argc = 0; LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc); if (!argv) return 2;
         std::wstring parameters; for (int i = 1; i < argc; ++i) parameters += L" " + Quote(argv[i]); LocalFree(argv);
+        std::wstring localState = target + L"\\.xremote-local-update";
+        bool localRecovery = Exists(localState + L"\\transaction.json");
+        if (localRecovery) state = localState;
         bool transaction = Exists(state + L"\\transaction.json");
-        bool pending = Exists(state + L"\\pending.json") && !Exists(state + L"\\disabled");
-        if ((transaction || pending) && !Running(target)) {
+        bool pending = !localRecovery && Exists(state + L"\\pending.json") && !Exists(state + L"\\disabled");
+        bool running = (transaction || pending) && Running(target);
+        if (transaction && running) return 3;
+        if ((transaction || pending) && !running) {
             auto name = Read(state + L"\\helper-name.txt", 100);
             if (name.size() != 75 || name.substr(0, 7) != "helper-" || name.substr(71) != ".exe") return 3;
             for (size_t i = 7; i < 71; ++i) if (!((name[i] >= '0' && name[i] <= '9') || (name[i] >= 'a' && name[i] <= 'f'))) return 3;
@@ -87,7 +92,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
             FILETIME created{}, exited{}, kernel{}, user{}; if (!GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user)) return 3;
             ULARGE_INTEGER timestamp{}; timestamp.LowPart = created.dwLowDateTime; timestamp.HighPart = created.dwHighDateTime;
             auto ticks = timestamp.QuadPart + 504911232000000000ULL;
-            return Spawn(helper, L" --resume " + Quote(target) + L" " + std::to_wstring(GetCurrentProcessId()) + L" " + std::to_wstring(ticks) + parameters, state) ? 0 : 3;
+            return Spawn(helper, std::wstring(localRecovery ? L" --resume-local " : L" --resume ") + Quote(target) + L" " +
+                std::to_wstring(GetCurrentProcessId()) + L" " + std::to_wstring(ticks) + parameters, state) ? 0 : 3;
         }
         return Spawn(target + L"\\xRemote.App.exe", parameters, target) ? 0 : 4;
     } catch (...) { return 1; }

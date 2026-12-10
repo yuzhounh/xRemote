@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../host/ControlHost.csproj" />
+    <Compile Include="../host/HardwareProbe.cs" Link="HardwareProbe.cs" />
     <Compile Include="../../Ui/Service/DeviceControlClient.cs" Link="DeviceControlClient.cs" />
     <Compile Include="../../Ui/Service/DeviceHardwareInfo.cs" Link="DeviceHardwareInfo.cs" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="9.0.0" />

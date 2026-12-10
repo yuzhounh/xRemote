@@ -271,4 +271,10 @@
     <string name="ui_theme_light" formatted="false">"浅色"</string>
     <string name="ui_theme_dark" formatted="false">"深色"</string>
     <string name="ui_theme_system" formatted="false">"跟随系统"</string>
+    <string name="ui_reading_short" formatted="false">"正在读取…"</string>
+    <string name="ui_updating_short" formatted="false">"正在更新…"</string>
+    <string name="ui_certificate_expired_short" formatted="false">"证书已过期"</string>
+    <string name="ui_certificate_expiring_short" formatted="false">"证书将到期"</string>
+    <string name="ui_certificate_expired_detail" formatted="false">"管理证书已过期，请尽快在该电脑上轮换证书并重新导入配对文件："</string>
+    <string name="ui_certificate_expiring_detail" formatted="false">"管理证书即将到期，请在该电脑上轮换证书并重新导入配对文件："</string>
 </resources>

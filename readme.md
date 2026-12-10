@@ -17,7 +17,7 @@
   <a href="https://github.com/yuzhounh/xRemote/releases/latest">下载发布版</a> · <a href="#快速开始">快速开始</a> · <a href="https://yuzhounh.github.io/xRemote/">中文使用手册</a> · <a href="CHANGELOG.md">版本历史</a> · <a href="LICENSE">开源协议</a>
 </p>
 
-xRemote 是基于 [1Remote](https://github.com/1Remote/1Remote) 定制的 Windows 远程会话管理器，集中管理远程桌面、终端与文件传输连接，提供标签页、快捷搜索与多种主题。当前发布版本为 **xRemote 1.3.0 Rev.13**，支持后台下载完整更新包、真正退出后静默升级，下次启动使用新版。
+xRemote 是基于 [1Remote](https://github.com/1Remote/1Remote) 定制的 Windows 远程会话管理器，集中管理远程桌面、终端与文件传输连接，提供标签页、快捷搜索与多种主题。当前发布版本为 **xRemote 1.3.0 Rev.24**，支持后台下载完整更新包、真正退出后静默升级，下次启动使用新版。
 
 <p align="center">
   <strong>浅色主题 · 列表视图</strong><br>
@@ -34,9 +34,9 @@ xRemote 是基于 [1Remote](https://github.com/1Remote/1Remote) 定制的 Window
 - **会话操作**：重做 Chrome 风格圆角标签栏，增加当前标签与最近成功连接菜单，主窗口和会话窗口使用原生 Windows 标题栏按钮。
 - **连接管理**：增加独立的在线与远程使用状态、设备详情、Ctrl+F 搜索条、可保存的列顺序、显隐与列宽，以及应用内 DPAPI 加密的 RDP 密码保存与复用。
 - **界面整理**：统一品牌标志、浅灰/深色主题、圆角菜单和中文设置，重新设计启动器并整理协议设置布局。
-- **发行维护**：采用独立 Rev. 修订号、自有 GitHub 更新源，以及自包含便携版和安装版。
+- **发行维护**：采用 xRemote 独立版本号、自有 GitHub 更新源，以及自包含便携版和安装版。
 
-在 [Release list](https://github.com/yuzhounh/xRemote/releases) 可逐版查看 Rev.1–Rev.13 的改动；[版本变更与开发历史](CHANGELOG.md) 提供汇总。Rev.1–Rev.6 为历史日志补录，关联的归档只含文档；各版独立应用源码标签和正式安装包从 Rev.7 开始提供，首次公开的 Rev.7 源码已包含此前成果。
+在 [Release list](https://github.com/yuzhounh/xRemote/releases) 可逐版查看各次发布的改动；[版本变更与开发历史](CHANGELOG.md) 提供汇总。Rev.1–Rev.6 为历史日志补录，关联的归档只含文档；各版独立应用源码标签和正式安装包从 Rev.7 开始提供，首次公开的 Rev.7 源码已包含此前成果。
 
 ## 功能特点
 
@@ -60,14 +60,14 @@ xRemote 是基于 [1Remote](https://github.com/1Remote/1Remote) 定制的 Window
 
 ## 从源码构建
 
-安装 .NET 9 SDK，在 Windows 下初始化子模块并应用项目维护的依赖补丁：
+安装 .NET 10 SDK，在 Windows 下初始化子模块并应用项目维护的依赖补丁：
 
 ```powershell
 git submodule update --init --recursive
 .\scripts\Prepare-Dependencies.ps1
 dotnet publish Ui/Ui.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish
 .\scripts\Package-WindowsRelease.ps1 -PublishDirectory artifacts/publish
-.\scripts\Build-WindowsInstaller.ps1 -PackageDirectory artifacts/package-1.3.0-r13
+.\scripts\Build-WindowsInstaller.ps1 -PackageDirectory artifacts/package-2.0.0
 ```
 
 生成安装程序还需要 Inno Setup 6；发布时构建无运行库依赖的启动器需要 Visual C++ Build Tools。发行入口为原生 `xRemote.exe`，负责在加载 .NET 前处理未完成更新；主程序宿主 `1Remote.exe` 打包时重命名为 `xRemote.App.exe`，仍使用内部 `1Remote.dll`。发行包只包含程序文件和便携模式标记，不包含本地连接配置、数据库或凭据。
@@ -91,9 +91,8 @@ Release 发布同时包含 `xRemote-update-win-x64.json` 签名清单与完整 Z
 
 ## 版本规则
 
-- `Ui/AppVersion.cs` 分别定义官方基线和 xRemote 修订号；当前界面版本为 `1.3.0 Rev.15`，Windows 数字版本为 `1.3.0.15`。
-- 官方基线只在整合对应上游版本时更新；`ForkRevision` 在同一基线内从 1 递增到 99，整合上游新版后从 1 重新开始，普通编辑和重复编译不递增。
-- Git 标签和新发布包的修订号固定为两位，例如 `v1.3.0-r01`、`xRemote-v1.3.0-r01-x64.zip`；界面仍显示 `Rev.1`。历史发布的原安装附件保持不变。
+- 从 `2.0.0` 起，Windows 桌面端、Windows 控件和安卓端共用由 `Ui/AppVersion.cs` 定义的 xRemote 版本。Windows 文件版本为 `2.0.0.0`，安卓版本码为 `200000000`。
+- 新版本使用 `v2.0.0` 形式的 Git 标签和 `xRemote-v2.0.0-x64.zip` 形式的 Windows 包名。从 Rev.24 首次升级到 2.0.0 时，退出软件后用签名本地更新包升级。
 - 为兼容已有数据，内部程序集、配置文件名及凭据存储标识继续沿用 1Remote。
 
 ## 开源协议与致谢

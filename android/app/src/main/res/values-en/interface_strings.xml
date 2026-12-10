@@ -271,4 +271,10 @@
     <string name="ui_theme_light" formatted="false">"Light"</string>
     <string name="ui_theme_dark" formatted="false">"Dark"</string>
     <string name="ui_theme_system" formatted="false">"Follow system"</string>
+    <string name="ui_reading_short" formatted="false">"Reading…"</string>
+    <string name="ui_updating_short" formatted="false">"Updating…"</string>
+    <string name="ui_certificate_expired_short" formatted="false">"Cert expired"</string>
+    <string name="ui_certificate_expiring_short" formatted="false">"Cert expiring"</string>
+    <string name="ui_certificate_expired_detail" formatted="false">"Management certificate expired; renew it on that computer and import the pairing file again: "</string>
+    <string name="ui_certificate_expiring_detail" formatted="false">"Management certificate expires soon; renew it on that computer and import the pairing file again: "</string>
 </resources>

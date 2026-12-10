@@ -26,15 +26,19 @@ Windows 的配对配置使用当前用户 DPAPI；Android 使用既有 Keystore 
 
 在目标设备的管理员 PowerShell 中执行项目 `scripts/Install-ControlHost.ps1`（候选包根目录也附有同名脚本），参数 `-PackageDirectory` 指向本地候选的 `ControlHost` 文件夹，`-Address` 为该设备的 EasyTier 地址，`-PrivacyMode black` 或 `lock`。
 
-脚本只允许五台已登记设备地址，检查地址确实属于本机。本机（10.126.126.2）的服务根目录为 `D:\Archives\20261015 1Remote\control-private\service`，程序和配置分别位于其中的 `code\control-host` 和 `data\control`；本机更新回滚备份统一存入 `D:\Archives\Backups\20261015 1Remote`。其他远程设备继续使用 `D:\WangJing\xRemote`，也可通过 `-InstallRoot` 显式指定。配置目录使用受保护的 ACL，并排除 Git。服务以 LocalSystem 运行，防火墙仅开放本机 EasyTier 地址的 TCP 24443，来源限定 `10.126.126.0/24`。现有服务或同名目录会停止安装，不覆盖。启动采用自动服务和服务失败重启；不重启 RDP、EasyTier 或 Windows。
+脚本只允许已登记设备地址，检查地址确实属于本机。新安装默认根目录为 `C:\ProgramData\xRemote`，可用 `-InstallRoot` 指定其他目录。程序和配置分别位于其中的 `code\control-host` 和 `data\control`。升级用 `scripts/Update-ControlHost.ps1`，它沿用服务当前注册路径并在失败时回滚。回滚备份默认存入服务根目录下的 `tmp`，也可用 `-BackupRoot` 指定其他目录。配置目录使用受保护的 ACL，并排除 Git。服务以 LocalSystem 运行，防火墙仅开放本机 EasyTier 地址的 TCP 24443，来源限定 `10.126.126.0/24`。现有服务或同名目录会停止安装，不覆盖。启动采用自动服务和服务失败重启；不重启 RDP、EasyTier 或 Windows。证书可用 `xRemote.ControlHost.exe --rotate-cert <server.json>` 轮换，管理密钥不变，重启服务后重新导入 `pairing.json`。
 
 安装后从受保护的配置目录将 `pairing.json` 导入自己的客户端。若要移除，管理员运行 `scripts/Uninstall-ControlHost.ps1`：停止并删除本服务、移除本服务防火墙规则，保留程序和私有配置，不禁用 RDP 或 EasyTier。
 
+控件更新先在同卷暂存完整程序，再切换原服务使用的目录。若安装进程中途终止，下次运行更新脚本会先根据私有配置目录里的事务记录恢复。只需恢复上一套程序时，在管理员 PowerShell 执行 `scripts/Update-ControlHost.ps1 -RecoverOnly`。目录切换未完成时，控件服务可能要等这一步才能重新启动。
+
 ## macOS 只读管理服务
 
-`control/mac-host/` 是 macOS 版的只读 ControlHost，只提供 `v1/hardware` 和 `v1/storage`，返回与 Windows 版相同的 JSON（系统信息放在 `os`，另有 `model`），会话、远程软件探测和断开在 macOS 上均返回 404。它只依赖系统自带的 Python 3.7+（Command Line Tools）、openssl、sysctl、diskutil 和 system_profiler，沿用 HTTPS、固定证书和独立随机管理密钥，只监听本机 EasyTier 地址的 TCP 24443，并在 TLS 握手前拒绝 `10.126.126.0/24` 以外的来源。
+`control/mac-host/` 是 macOS 版的只读 ControlHost，只提供 `v1/hardware` 和 `v1/storage`，返回与 Windows 版相同的 JSON（系统信息放在 `os`，另有 `model`），会话、远程软件探测和断开在 macOS 上均返回 404。它只依赖系统自带的 Python 3.7+（Command Line Tools）、openssl、sysctl、diskutil 和 system_profiler，沿用 HTTPS、固定证书和独立随机管理密钥，只监听指定 EasyTier IPv4 地址的 TCP 24443，并在 TLS 握手前拒绝该地址所在 `/24` 子网之外的来源。
 
 在 Mac 上从自己的账户运行 `sudo bash install-mac-control-host.sh <本机 EasyTier 地址>`：程序位于 `/usr/local/xremote-control/code`（root 所有），配置与配对文件位于仅该账户可读的 `data`，以 LaunchDaemon `com.xremote.controlhost` 按该账户身份开机运行。已有安装或配置目录时停止，不覆盖现有配对。`uninstall-mac-control-host.sh` 只停止并删除服务，保留程序和私有配置。`control_host.py --inspect` 可在不联网的情况下打印采集结果。
+
+已有 Mac 控件由管理员运行 `update-mac-control-host.sh` 原位更新。更新程序保留原配置和配对，重启控件后用已有配对核对 HTTPS 服务版本。验证失败时还原旧程序。Mac 控件从 2.0.0 起与同批 xRemote 版本一致。
 
 Windows 客户端对非 RDP 连接（如 Mac 的 VNC）不轮询会话，设备详情的“远程会话”卡片只说明适用范围；导入配对文件的入口不变。Android 的设备列表目前不含 Mac。
 

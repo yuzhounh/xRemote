@@ -1,5 +1,6 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.NetworkInformation;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.ServiceProcess;
@@ -16,6 +17,11 @@ if (args.Length == 5 && args[0] == "--init")
     Console.WriteLine("Configuration created; the pairing file contains the management key, import it only into your own client.");
     return 0;
 }
+if (args.Length == 2 && args[0] == "--rotate-cert")
+{
+    PairingSetup.Rotate(args[1]);
+    return 0;
+}
 if (args.Length == 1 && args[0] == "--inspect")
 {
     Console.WriteLine(JsonSerializer.Serialize(new WindowsSessions().Read(), new JsonSerializerOptions(JsonSerializerDefaults.Web)));
@@ -29,7 +35,16 @@ var config = JsonSerializer.Deserialize<HostConfig>(File.ReadAllText(configPath)
 if (config.Token.Length != 64 || !config.Token.All(Uri.IsHexDigit) || config.PrivacyMode is not ("black" or "lock")
     || !IPAddress.TryParse(config.BindAddress, out var bind) || IPAddress.Any.Equals(bind) || IPAddress.IPv6Any.Equals(bind)
     || config.Port is < 1024 or > 65535) throw new InvalidOperationException("Invalid service configuration");
-var certificate = X509CertificateLoader.LoadPkcs12FromFile(Path.Combine(Path.GetDirectoryName(configPath)!, config.CertificatePath), null);
+var configDirectory = Path.GetDirectoryName(configPath)!;
+ServiceLog.Open(configDirectory);
+X509Certificate2 certificate;
+try { certificate = X509CertificateLoader.LoadPkcs12FromFile(Path.Combine(configDirectory, config.CertificatePath), null); }
+catch (Exception ex)
+{
+    ServiceLog.Write("certificate load failed: " + ex.GetType().Name);
+    throw;
+}
+ServiceLog.Write($"version {HostVersion.Current}; certificate expires {certificate.NotAfter.ToUniversalTime():O}");
 bool readOnly = args.Contains("--read-only");
 var coordinator = new SessionCoordinator(new WindowsSessions(), readOnly ? new NoDisplay() : new DisplayPower(), config.PrivacyMode);
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = Array.Empty<string>(), ContentRootPath = AppContext.BaseDirectory });
@@ -53,19 +68,24 @@ app.Use(async (context, next) =>
     catch (InvalidOperationException ex) { context.Response.StatusCode = 409; await context.Response.WriteAsJsonAsync(new { message = ex.Message }); }
     catch (System.ComponentModel.Win32Exception) { context.Response.StatusCode = 503; await context.Response.WriteAsJsonAsync(new { message = "Windows session operation did not complete; refresh and check permissions or device state" }); }
 });
-app.MapGet("/v1/status", () => coordinator.Status());
+ControlStatus Describe(ControlStatus status) => status with
+{
+    ServiceVersion = HostVersion.Current,
+    CertificateNotAfter = new DateTimeOffset(certificate.NotAfter.ToUniversalTime(), TimeSpan.Zero)
+};
 var remoteSoftware = new RemoteSoftwareProbe();
+app.MapGet("/v1/status", (bool? tickets) => Describe(coordinator.Status(tickets ?? true)));
+app.MapGet("/v1/version", () => new ControlServiceInfo(1, HostVersion.Current, new DateTimeOffset(certificate.NotAfter.ToUniversalTime(), TimeSpan.Zero), remoteSoftware.Monitoring));
 app.MapGet("/v1/remote-access", () => remoteSoftware.Read());
-var hardware = new HardwareProbe();
+var inventory = new HardwareProbe(HardwareCollector.Collect);
 app.MapGet("/v1/hardware", async (bool? refresh, CancellationToken token) =>
 {
-    try { return Results.Ok(await hardware.Read(refresh == true, token)); }
+    try { return Results.Ok(await inventory.Read(false, refresh == true, token)); }
     catch (System.TimeoutException ex) { return Results.Json(new { message = ex.Message }, statusCode: 503); }
 });
-var storage = new HardwareProbe(storageOnly: true);
 app.MapGet("/v1/storage", async (bool? refresh, CancellationToken token) =>
 {
-    try { return Results.Ok(await storage.Read(refresh == true, token)); }
+    try { return Results.Ok(await inventory.Read(true, refresh == true, token)); }
     catch (System.TimeoutException ex) { return Results.Json(new { message = ex.Message }, statusCode: 503); }
 });
 app.MapPost("/v1/disconnect", (DisconnectRequest request) => readOnly
@@ -74,8 +94,7 @@ app.MapPost("/v1/disconnect", (DisconnectRequest request) => readOnly
 coordinator.Audit = message =>
 {
     // No credentials, client auth tokens, session tickets or remote screen contents in logs.
-    try { File.AppendAllText(Path.Combine(Path.GetDirectoryName(configPath)!, "operations.log"), $"{DateTimeOffset.UtcNow:O} {message}\n"); }
-    catch (IOException) { } // Logging must not prevent local recovery after a successful disconnect.
+    ServiceLog.Append(Path.Combine(configDirectory, "operations.log"), $"{DateTimeOffset.UtcNow:O} {message}");
 };
 if (Environment.UserInteractive || args.Contains("--console"))
 {
@@ -86,6 +105,11 @@ else ServiceBase.Run(new ControlService(app, coordinator, readOnly, bind));
 return 0;
 
 public sealed record HostConfig(string BindAddress, int Port, string CertificatePath, string Token, string PrivacyMode = "black");
+public static class HostVersion
+{
+    public static string Current { get; } = typeof(HostVersion).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+        ?? typeof(HostVersion).Assembly.GetName().Version?.ToString() ?? "0";
+}
 public sealed class NoDisplay : IDisplayPower { public void Request(bool blank) { } }
 
 internal sealed class ControlService : ServiceBase
@@ -107,10 +131,16 @@ internal sealed class ControlService : ServiceBase
         RequestAdditionalTime(125000);
         for (int attempt = 0; !NetworkInterface.GetAllNetworkInterfaces().SelectMany(n => n.GetIPProperties().UnicastAddresses).Any(a => a.Address.Equals(bind)); attempt++)
         {
-            if (attempt >= 120) throw new InvalidOperationException("Private network address not ready; waiting for the service to recover and retry");
+            if (attempt >= 120)
+            {
+                ServiceLog.Write("private network address not ready");
+                throw new InvalidOperationException("Private network address not ready; waiting for the service to recover and retry");
+            }
+            if (attempt > 0 && attempt % 15 == 0) ServiceLog.Write($"waiting for {bind} ({attempt}s)");
             Thread.Sleep(1000);
         }
         app.StartAsync().GetAwaiter().GetResult();
+        ServiceLog.Write($"listening {bind} version {HostVersion.Current}");
         if (readOnly) return;
         timer = new Timer(_ =>
         {

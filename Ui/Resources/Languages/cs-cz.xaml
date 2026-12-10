@@ -513,6 +513,16 @@
     <s:String x:Key="Remote.Summary">{0} · {1}&#10;{2}&#10;Odpojení zachová relace Windows a programy. Předchozí klient se musí znovu připojit ručně.</s:String>
     <s:String x:Key="Remote.ConfirmDisconnect">Odpojit {0} od {1}?&#10;Práce a programy budou zachovány.</s:String>
     <s:String x:Key="Remote.DisconnectFailed">Odpojení selhalo. Obnovte údaje a zkontrolujte stav, oprávnění a párování.</s:String>
+    <s:String x:Key="Remote.Unauthorized">The management key was rejected. Import this device's pairing file again.</s:String>
+    <s:String x:Key="Remote.SessionChanged">The session changed or the operation expired. Refresh and try again.</s:String>
+    <s:String x:Key="Remote.ReadOnly">The management service is in read-only verification mode and did not disconnect.</s:String>
+    <s:String x:Key="Remote.ServiceUnavailable">The management service could not complete the operation. Refresh and try again.</s:String>
+    <s:String x:Key="Remote.NotFound">This management service does not provide that operation. Update xRemote Control on that computer.</s:String>
+    <s:String x:Key="Remote.CertificateExpiring">The management certificate expires on {0:yyyy-MM-dd}. Renew it on that computer and import the pairing file again.</s:String>
+    <s:String x:Key="Remote.CertificateExpired">The management certificate expired on {0:yyyy-MM-dd}. Renew it on that computer and import the pairing file again.</s:String>
+    <s:String x:Key="Remote.CertificateExpiredShort">Cert expired</s:String>
+    <s:String x:Key="Remote.CertificateExpiringShort">Cert expiring</s:String>
+    <s:String x:Key="Remote.ServiceVersion">Management service {0}</s:String>
     <s:String x:Key="Remote.Unknown">Využití neznámé. Ověřte instalaci služby správy a import správného párovacího souboru. Dostupný port neznamená volnou relaci.</s:String>
     <s:String x:Key="Shell.ReorderGroups">Přetažením změníte pořadí skupin</s:String>
     <s:String x:Key="Shell.SearchCount">Položek: {0}</s:String>

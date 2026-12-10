@@ -6,7 +6,7 @@ namespace XRemote.Control;
 
 public sealed record RemoteSoftwareState(string Id, string Name, string State, string Evidence);
 public sealed record RemoteAccessStatus(int Schema, DateTimeOffset ObservedAt,
-    IReadOnlyList<RemoteSoftwareState> Software);
+    IReadOnlyList<RemoteSoftwareState> Software, bool Monitoring = false);
 public sealed record RemoteAccessDecision(bool Block, string[] Active, string[] Unknown);
 
 public static class RemoteAccessPolicy

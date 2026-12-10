@@ -174,7 +174,6 @@ namespace _1RM.View.Host.ProtocolHosts
             GridMessageBox.Visibility = Visibility.Collapsed;
             _invokeOnClosedWhenDisconnected = false;
             Conn();
-            _invokeOnClosedWhenDisconnected = true;
         }
 
         public override void Close()
@@ -218,6 +217,7 @@ namespace _1RM.View.Host.ProtocolHosts
             Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (IsClosing || generation != _connectionGeneration || !Vnc.IsConnected) return;
+                _invokeOnClosedWhenDisconnected = true;
                 Status = ProtocolHostStatus.Connected;
                 VncFormsHost.Visibility = Visibility.Visible;
                 GridLoading.Visibility = Visibility.Collapsed;

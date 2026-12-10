@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using XRemote.Control;
 
 namespace XRemote.ControlHost;
@@ -14,30 +14,36 @@ public interface IDisplayPower { void Request(bool blank); }
 public sealed class SessionCoordinator(ISessionBackend backend, IDisplayPower display, string privacyMode)
 {
     private readonly object gate = new();
-    private readonly Dictionary<string, (int Id, string Identity, DateTimeOffset Expires)> tickets = new();
+    private readonly Dictionary<string, (int Id, string Identity, DateTimeOffset Expires, long Sequence)> tickets = new();
+    private long ticketSequence;
     private HashSet<string>? previousRemote;
     private DateTimeOffset blankPendingUntil;
-    public string DisplayStatus { get; private set; } = "System lock screen";
+    private bool blankRequested;
+    public string DisplayStatus { get; private set; } = DisplayStatuses.Locked;
     public Action<string>? Audit { get; set; }
 
-    public ControlStatus Status()
+    public ControlStatus Status(bool includeTickets = true)
     {
         lock (gate)
         {
             var now = DateTimeOffset.UtcNow;
             foreach (var key in tickets.Where(t => t.Value.Expires <= now).Select(t => t.Key).ToArray()) tickets.Remove(key);
-            // Keep polling bounded even if a paired client repeatedly requests snapshots.
-            if (tickets.Count > 512) tickets.Clear();
             var views = backend.Read().Select(s =>
             {
                 string? ticket = null;
-                if (s.IsRemoteActive)
+                if (includeTickets && s.IsRemoteActive)
                 {
                     ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-                    tickets[ticket] = (s.Id, s.Identity, now.AddSeconds(45));
+                    tickets[ticket] = (s.Id, s.Identity, now.AddSeconds(45), ++ticketSequence);
                 }
                 return new SessionView(s, ticket);
             }).ToArray();
+            // Drop the oldest issued tickets. Never discard the whole pool, or a just-issued ticket dies with it.
+            while (tickets.Count > 512)
+            {
+                var oldest = tickets.OrderBy(item => item.Value.Sequence).First().Key;
+                tickets.Remove(oldest);
+            }
             return new(Environment.MachineName, now, backend.ConsoleId, privacyMode, DisplayStatus, views);
         }
     }
@@ -56,8 +62,11 @@ public sealed class SessionCoordinator(ISessionBackend backend, IDisplayPower di
             // Read back before claiming success; a reconnect is a new identity and a new user action.
             if (backend.Read().Any(s => s.Id == current.Id && s.IsRemoteActive && s.Identity == current.Identity))
                 throw new InvalidOperationException("Session disconnection not yet confirmed; please refresh the state");
-            if (!backend.Read().Any(s => s.IsRemoteActive)) Wake();
-            return new(true, "Connection closed,Windows session and programs are preserved");
+            if (!backend.Read().Any(s => s.IsRemoteActive))
+            {
+                Wake();
+            }
+            return new(true, "Connection closed; Windows session and programs are preserved");
         }
     }
 
@@ -93,19 +102,46 @@ public sealed class SessionCoordinator(ISessionBackend backend, IDisplayPower di
             // Never blank the screen just because the service was installed/restarted.
             bool newConnection = previousRemote != null && active.Except(previousRemote).Any();
             if (newConnection) blankPendingUntil = DateTimeOffset.UtcNow.AddSeconds(10);
-            bool hadRemote = previousRemote?.Count > 0;
             previousRemote = active;
-            if (active.Count == 0) { blankPendingUntil = default; if (hadRemote || DisplayStatus != "System lock screen") Wake(); return; }
+            if (active.Count == 0)
+            {
+                blankPendingUntil = default;
+                if (blankRequested || DisplayStatus != DisplayStatuses.Locked) Wake();
+                return;
+            }
             var console = sessions.SingleOrDefault(s => s.Id == backend.ConsoleId);
-            if (privacyMode == "black" && blankPendingUntil > DateTimeOffset.UtcNow && console?.Locked == true)
+            // Unknown SessionFlags are common on the Winlogon session left after RDP takes the desktop.
+            // Only a positively unlocked console skips the display-off request.
+            bool consoleLocked = console is { } && console.Locked != false;
+            if (privacyMode == "black" && blankPendingUntil > DateTimeOffset.UtcNow && consoleLocked)
             {
                 blankPendingUntil = default;
                 try { display.Request(true); }
-                catch { DisplayStatus = "Display-off unavailable; keeping Windows lock screen"; return; }
+                catch
+                {
+                    blankRequested = false;
+                    DisplayStatus = DisplayStatuses.BlankUnavailable;
+                    return;
+                }
+                blankRequested = true;
                 // A power request is not proof that every physical monitor has gone black.
-                DisplayStatus = "Display-off requested; a local key press wakes the Windows sign-in screen";
+                DisplayStatus = DisplayStatuses.Blanked;
             }
         }
     }
-    public void Wake() { lock (gate) { display.Request(false); DisplayStatus = "System lock screen"; } }
+    public void Wake()
+    {
+        lock (gate)
+        {
+            var shouldWake = blankRequested;
+            blankRequested = false;
+            DisplayStatus = DisplayStatuses.Locked;
+            if (!shouldWake) return;
+            try { display.Request(false); }
+            catch (Exception)
+            {
+                Audit?.Invoke("wake-failed");
+            }
+        }
+    }
 }

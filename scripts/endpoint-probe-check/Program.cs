@@ -14,8 +14,8 @@ static class Program
     static async Task Main()
     {
         var calls = 0;
-        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Task<bool> Probe(string host, int port, CancellationToken token)
+        var gate = new TaskCompletionSource<bool?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<bool?> Probe(string host, int port, CancellationToken token)
         {
             Interlocked.Increment(ref calls);
             Check(host == host.Trim(), "Probe host must be trimmed");
@@ -30,10 +30,23 @@ static class Program
         gate.SetResult(false);
         var offline = await first;
         await Task.WhenAll(otherPort, otherHost);
-        Check(!offline.Online && offline.ObservedAt.Length > 0, "Offline result and observation must be retained");
+        Check(offline.Reachable == false && offline.ObservedAt.Length > 0, "Offline result and observation must be retained");
         Check(ReferenceEquals(first, batch.GetAsync("SERVER.EXAMPLE", 3389)), "Completed result must remain shared for this round");
         await new EndpointProbeBatch(Probe, CancellationToken.None).GetAsync("server.example", 3389);
         Check(calls == 4, "A new refresh must probe again");
+
+        var recoveredAttempts = 0;
+        var recovered = new EndpointProbeBatch((_, _, _) =>
+            Task.FromResult<bool?>(++recoveredAttempts == 1 ? null : true), CancellationToken.None);
+        var timeoutAttempts = 0;
+        var timedOut = new EndpointProbeBatch((_, _, _) =>
+        {
+            timeoutAttempts++;
+            return Task.FromResult<bool?>(null);
+        }, CancellationToken.None);
+        var outcomes = await Task.WhenAll(recovered.GetAsync("server", 3389), timedOut.GetAsync("server", 3389));
+        Check(outcomes[0].Reachable == true && recoveredAttempts == 2, "A short timeout must recover on one retry");
+        Check(outcomes[1].Reachable is null && timeoutAttempts == 2, "Two timeouts must remain distinguishable from a refused connection");
 
         var active = 0;
         var peak = 0;
@@ -68,6 +81,6 @@ static class Program
         catch (OperationCanceledException) { }
         try { _ = cancelled.GetAsync("server", 3389); throw new Exception("Cancelled batch must reject new callers"); }
         catch (OperationCanceledException) { }
-        Console.WriteLine("PASS: endpoint sharing, host/port separation, offline result, refresh lifetime, four-slot bound and cancellation");
+        Console.WriteLine("PASS: endpoint sharing, host/port separation, timeout retry, refresh lifetime, four-slot bound and cancellation");
     }
 }

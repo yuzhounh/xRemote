@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
@@ -43,6 +43,29 @@ public sealed class DisplayPower : IDisplayPower
         var exe = Environment.ProcessPath!;
         if (!Path.GetFileNameWithoutExtension(exe).Equals("xRemote.ControlHost", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Display-off is only supported by the standalone service program");
+        bool locked = true;
+        try
+        {
+            var session = new WindowsSessions().Read().SingleOrDefault(item => item.Id == console);
+            locked = session is not { Locked: false };
+        }
+        catch (Exception) { locked = true; }
+        // The secure desktop is Winlogon while the console is locked; Default does not receive the power broadcast there.
+        var preferred = locked ? @"winsta0\Winlogon" : @"winsta0\default";
+        var alternate = locked ? @"winsta0\default" : @"winsta0\Winlogon";
+        try { Launch(blank, console, exe, preferred); }
+        catch (Exception first)
+        {
+            try { Launch(blank, console, exe, alternate); }
+            catch (Exception)
+            {
+                ServiceLog.Write("display request failed on both desktops");
+                throw first;
+            }
+        }
+    }
+    private static void Launch(bool blank, int console, string exe, string desktop)
+    {
         if (!OpenProcessToken(Process.GetCurrentProcess().Handle, 0x2b, out var token)) throw new Win32Exception();
         IntPtr primary = IntPtr.Zero;
         try
@@ -55,7 +78,7 @@ public sealed class DisplayPower : IDisplayPower
             }
             if (!DuplicateTokenEx(token, 0xF01FF, IntPtr.Zero, 2, 1, out primary)
                 || !SetTokenInformation(primary, 12, ref console, 4)) throw new Win32Exception();
-            var startup = new Startup { Size = Marshal.SizeOf<Startup>(), Desktop = @"winsta0\default" };
+            var startup = new Startup { Size = Marshal.SizeOf<Startup>(), Desktop = desktop };
             var cmd = new StringBuilder($"\"{exe}\" --display {(blank ? "off" : "on")} {console}");
             if (!CreateProcessAsUserW(primary, exe, cmd, IntPtr.Zero, IntPtr.Zero, false, 0x08000000,
                     IntPtr.Zero, AppContext.BaseDirectory, ref startup, out var info)) throw new Win32Exception();
@@ -68,7 +91,7 @@ public sealed class DisplayPower : IDisplayPower
                     throw new InvalidOperationException("Display request timed out; this helper has stopped");
                 }
                 if (!GetExitCodeProcess(info.Process, out uint code) || code != 0)
-                    throw new InvalidOperationException("display wake/off/The display wake/off request did not complete; check the physical monitor");
+                    throw new InvalidOperationException("The display wake/off request did not complete; check the physical monitor");
             }
             finally { CloseHandle(info.Process); CloseHandle(info.Thread); }
         }

@@ -124,7 +124,7 @@ public static class XRemoteAutoUpdate
         }
     }
 
-    private static System.Version CurrentVersion() => new System.Version((int)AppVersion.Major, (int)AppVersion.Minor, (int)AppVersion.Patch, (int)AppVersion.ForkRevision);
+    private static System.Version CurrentVersion() => new System.Version((int)AppVersion.Major, (int)AppVersion.Minor, (int)AppVersion.Patch, 0);
 
     private static string CacheHelper()
     {

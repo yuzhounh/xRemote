@@ -10,5 +10,6 @@
 
 ## xRemote release versioning
 
-- Follow the derivative-project convention in the [release and versioning rules](<D:/Archives/20260924 Multi-Repo Maintenance/docs/Release and Packaging.md#versioning>).
-- Keep Windows and Android on the same upstream and revision. Derive Android `versionCode` from both values, for example `1.3.0 Rev.15` maps to `103000015`.
+- From 2.0.0, use xRemote's own `major.minor.patch` version across Windows desktop, Windows ControlHost and Android. The three components come from `Ui/AppVersion.cs`. Build Windows file versions as `major.minor.patch.0` and derive Android `versionCode` as `major × 100000000 + minor × 1000000 + patch × 10000`.
+- For significant release or daily-update batches, choose the next version proactively under the [shared versioning rules](<D:/Archives/20260924 Multi-Repo Maintenance/docs/Release and Packaging.md#versioning>). Keep upstream provenance in the changelog.
+- Use tags such as `v2.0.0` and Windows packages such as `xRemote-v2.0.0-x64.zip`. The new updater accepts signed historical revision tags. Install 2.0.0 over Rev.24 with the signed local installer for the first transition.

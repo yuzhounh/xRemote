@@ -9,17 +9,17 @@ namespace _1RM.Service;
 /// <summary>Shares reachability results only within one refresh; profiles and authentication remain separate.</summary>
 internal sealed class EndpointProbeBatch
 {
-    private readonly Dictionary<(string Address, int Port), Task<(bool Online, long Latency, string ObservedAt)>> _requests = new();
-    private readonly Func<string, int, CancellationToken, Task<bool>> _probe;
+    private readonly Dictionary<(string Address, int Port), Task<(bool? Reachable, long Latency, string ObservedAt)>> _requests = new();
+    private readonly Func<string, int, CancellationToken, Task<bool?>> _probe;
     private readonly CancellationToken _stop;
 
-    internal EndpointProbeBatch(Func<string, int, CancellationToken, Task<bool>> probe, CancellationToken stop)
+    internal EndpointProbeBatch(Func<string, int, CancellationToken, Task<bool?>> probe, CancellationToken stop)
     {
         _probe = probe;
         _stop = stop;
     }
 
-    internal Task<(bool Online, long Latency, string ObservedAt)> GetAsync(string address, int port)
+    internal Task<(bool? Reachable, long Latency, string ObservedAt)> GetAsync(string address, int port)
     {
         _stop.ThrowIfCancellationRequested();
         var host = address.Trim();
@@ -33,11 +33,17 @@ internal sealed class EndpointProbeBatch
         }
     }
 
-    private async Task<(bool Online, long Latency, string ObservedAt)> MeasureAsync(string address, int port)
+    private async Task<(bool? Reachable, long Latency, string ObservedAt)> MeasureAsync(string address, int port)
     {
         var watch = Stopwatch.StartNew();
-        var online = await _probe(address, port, _stop).ConfigureAwait(false);
+        var reachable = await _probe(address, port, _stop).ConfigureAwait(false);
+        if (reachable == null)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(1), _stop).ConfigureAwait(false);
+            watch.Restart();
+            reachable = await _probe(address, port, _stop).ConfigureAwait(false);
+        }
         _stop.ThrowIfCancellationRequested();
-        return (online, watch.ElapsedMilliseconds, DateTime.Now.ToString("HH:mm:ss"));
+        return (reachable, watch.ElapsedMilliseconds, DateTime.Now.ToString("HH:mm:ss"));
     }
 }

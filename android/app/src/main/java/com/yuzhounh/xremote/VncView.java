@@ -34,6 +34,7 @@ final class VncView extends GLSurfaceView implements GLSurfaceView.Renderer {
     private int pointerX,pointerY,buttons;
     private int program,texture,viewWidth,viewHeight;
     private boolean textureReady;
+    private final FloatBuffer vertexBuffer = ByteBuffer.allocateDirect(16 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
     private final ScaleGestureDetector scale;
     private final GestureDetector gestures;
     private java.util.function.Consumer<Bitmap> capture;
@@ -119,8 +120,13 @@ final class VncView extends GLSurfaceView implements GLSurfaceView.Renderer {
         GLES20.glClearColor(0,0,0,1);GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);VncClient c=client;if(c==null||c.isStopping()||desktopWidth<=0||viewWidth==0)return;
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D,texture);if(dirty.getAndSet(false))textureReady=c.uploadTexture();if(!textureReady)return;
         RectF rect=layoutImage();float left=rect.left*2/viewWidth-1,right=rect.right*2/viewWidth-1,top=1-rect.top*2/viewHeight,bottom=1-rect.bottom*2/viewHeight;
-        float[] vertices={left,top,0,0,right,top,1,0,left,bottom,0,1,right,bottom,1,1};FloatBuffer buffer=ByteBuffer.allocateDirect(vertices.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();buffer.put(vertices).position(0);
-        GLES20.glUseProgram(program);int position=GLES20.glGetAttribLocation(program,"aPosition"),tex=GLES20.glGetAttribLocation(program,"aTex");GLES20.glEnableVertexAttribArray(position);GLES20.glEnableVertexAttribArray(tex);GLES20.glVertexAttribPointer(position,2,GLES20.GL_FLOAT,false,16,buffer);buffer.position(2);GLES20.glVertexAttribPointer(tex,2,GLES20.GL_FLOAT,false,16,buffer);GLES20.glUniform1i(GLES20.glGetUniformLocation(program,"image"),0);GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP,0,4);
+        vertexBuffer.clear();
+        vertexBuffer.put(left).put(top).put(0).put(0)
+            .put(right).put(top).put(1).put(0)
+            .put(left).put(bottom).put(0).put(1)
+            .put(right).put(bottom).put(1).put(1);
+        vertexBuffer.position(0);
+        GLES20.glUseProgram(program);int position=GLES20.glGetAttribLocation(program,"aPosition"),tex=GLES20.glGetAttribLocation(program,"aTex");GLES20.glEnableVertexAttribArray(position);GLES20.glEnableVertexAttribArray(tex);GLES20.glVertexAttribPointer(position,2,GLES20.GL_FLOAT,false,16,vertexBuffer);vertexBuffer.position(2);GLES20.glVertexAttribPointer(tex,2,GLES20.GL_FLOAT,false,16,vertexBuffer);GLES20.glUniform1i(GLES20.glGetUniformLocation(program,"image"),0);GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP,0,4);
         if(capture!=null){var callback=capture;capture=null;Bitmap bitmap=readPreview();post(()->callback.accept(bitmap));}
     }
     void capture(java.util.function.Consumer<Bitmap> callback){queueEvent(()->capture=callback);requestRender();}

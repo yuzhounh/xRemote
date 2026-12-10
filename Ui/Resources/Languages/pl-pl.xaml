@@ -513,6 +513,16 @@
     <s:String x:Key="Remote.Summary">{0} · {1}&#10;{2}&#10;Rozłączenie zachowuje sesje Windows i programy. Poprzedni klient musi ponownie połączyć się ręcznie.</s:String>
     <s:String x:Key="Remote.ConfirmDisconnect">Rozłączyć {0} z {1}?&#10;Praca i programy zostaną zachowane.</s:String>
     <s:String x:Key="Remote.DisconnectFailed">Rozłączenie nie powiodło się. Odśwież i sprawdź stan, uprawnienia i parowanie.</s:String>
+    <s:String x:Key="Remote.Unauthorized">The management key was rejected. Import this device's pairing file again.</s:String>
+    <s:String x:Key="Remote.SessionChanged">The session changed or the operation expired. Refresh and try again.</s:String>
+    <s:String x:Key="Remote.ReadOnly">The management service is in read-only verification mode and did not disconnect.</s:String>
+    <s:String x:Key="Remote.ServiceUnavailable">The management service could not complete the operation. Refresh and try again.</s:String>
+    <s:String x:Key="Remote.NotFound">This management service does not provide that operation. Update xRemote Control on that computer.</s:String>
+    <s:String x:Key="Remote.CertificateExpiring">The management certificate expires on {0:yyyy-MM-dd}. Renew it on that computer and import the pairing file again.</s:String>
+    <s:String x:Key="Remote.CertificateExpired">The management certificate expired on {0:yyyy-MM-dd}. Renew it on that computer and import the pairing file again.</s:String>
+    <s:String x:Key="Remote.CertificateExpiredShort">Cert expired</s:String>
+    <s:String x:Key="Remote.CertificateExpiringShort">Cert expiring</s:String>
+    <s:String x:Key="Remote.ServiceVersion">Management service {0}</s:String>
     <s:String x:Key="Remote.Unknown">Użycie nieznane. Sprawdź instalację usługi zarządzania i import pasującego pliku parowania. Dostępny port nie oznacza wolnej sesji.</s:String>
     <s:String x:Key="Shell.ReorderGroups">Przeciągnij, aby zmienić kolejność grup</s:String>
     <s:String x:Key="Shell.SearchCount">{0} elementów</s:String>

@@ -513,6 +513,16 @@
     <s:String x:Key="Remote.Summary">{0} · {1}&#10;{2}&#10;La disconnessione mantiene attive le sessioni Windows e i programmi. Il client precedente deve riconnettersi manualmente.</s:String>
     <s:String x:Key="Remote.ConfirmDisconnect">Disconnettere {0} da {1}?&#10;Il lavoro e i programmi verranno conservati.</s:String>
     <s:String x:Key="Remote.DisconnectFailed">Disconnessione non riuscita. Aggiornare e controllare stato, autorizzazioni e associazione.</s:String>
+    <s:String x:Key="Remote.Unauthorized">The management key was rejected. Import this device's pairing file again.</s:String>
+    <s:String x:Key="Remote.SessionChanged">The session changed or the operation expired. Refresh and try again.</s:String>
+    <s:String x:Key="Remote.ReadOnly">The management service is in read-only verification mode and did not disconnect.</s:String>
+    <s:String x:Key="Remote.ServiceUnavailable">The management service could not complete the operation. Refresh and try again.</s:String>
+    <s:String x:Key="Remote.NotFound">This management service does not provide that operation. Update xRemote Control on that computer.</s:String>
+    <s:String x:Key="Remote.CertificateExpiring">The management certificate expires on {0:yyyy-MM-dd}. Renew it on that computer and import the pairing file again.</s:String>
+    <s:String x:Key="Remote.CertificateExpired">The management certificate expired on {0:yyyy-MM-dd}. Renew it on that computer and import the pairing file again.</s:String>
+    <s:String x:Key="Remote.CertificateExpiredShort">Cert expired</s:String>
+    <s:String x:Key="Remote.CertificateExpiringShort">Cert expiring</s:String>
+    <s:String x:Key="Remote.ServiceVersion">Management service {0}</s:String>
     <s:String x:Key="Remote.Unknown">Utilizzo sconosciuto. Verificare che il servizio di gestione sia installato e che il file di associazione corrisponda. Una porta in linea non significa che la sessione sia libera.</s:String>
     <s:String x:Key="Shell.ReorderGroups">Trascina per riordinare i gruppi</s:String>
     <s:String x:Key="Shell.SearchCount">{0} elementi</s:String>

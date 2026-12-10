@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <!-- Desktop, ControlHost, and Android all use Ui/AppVersion.cs. -->
+    <_XRemoteVersionSource>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)Ui/AppVersion.cs'))</_XRemoteVersionSource>
+    <_XRemoteMajor>$([System.Text.RegularExpressions.Regex]::Match('$(_XRemoteVersionSource)', '(?&lt;=Major = )\d+').Value)</_XRemoteMajor>
+    <_XRemoteMinor>$([System.Text.RegularExpressions.Regex]::Match('$(_XRemoteVersionSource)', '(?&lt;=Minor = )\d+').Value)</_XRemoteMinor>
+    <_XRemotePatch>$([System.Text.RegularExpressions.Regex]::Match('$(_XRemoteVersionSource)', '(?&lt;=Patch = )\d+').Value)</_XRemotePatch>
+    <Version>$(_XRemoteMajor).$(_XRemoteMinor).$(_XRemotePatch)</Version>
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+    <FileVersion>$(AssemblyVersion)</FileVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>

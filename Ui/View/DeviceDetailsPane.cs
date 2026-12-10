@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
@@ -152,8 +152,8 @@ public sealed class DeviceDetailsPane : UserControl, IDisposable
     private void DeviceChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (disposed) return;
-        if (e.PropertyName == nameof(Device.RemoteStatus)) { UpdateStatus(); RenderSessions(); }
-        else if (e.PropertyName == nameof(Device.ConnectionStatusText)) UpdateStatus();
+        if (e.PropertyName is nameof(Device.RemoteStatus) or nameof(Device.HasFreshRemoteStatus)) { UpdateStatus(); RenderSessions(); }
+        else if (e.PropertyName is nameof(Device.ConnectionStatusText) or nameof(Device.RemoteUsageText) or nameof(Device.RemoteUsageHint)) UpdateStatus();
     }
     private void UpdateStatus()
     {
@@ -250,6 +250,10 @@ public sealed class DeviceDetailsPane : UserControl, IDisposable
         if (state == null) { sessionNote.Text = UiText.Get(Paired() ? "Device.UsageUnknownHint" : "Device.PairingNeeded"); return; }
         sessionNote.Text = state.Machine + " · " + Observed(state.ObservedAt)
             + (Device.HasFreshRemoteStatus ? "" : " · " + UiText.Get("Device.Stale"));
+        if (!string.IsNullOrWhiteSpace(state.ServiceVersion))
+            sessionNote.Text += " · " + UiText.Get("Remote.ServiceVersion", state.ServiceVersion);
+        if (DeviceControlClient.CertificateWarning(state.CertificateNotAfter) is { } warning)
+            sessionNote.Text += " · " + warning;
         var rows = state.Sessions.Where(s => !string.IsNullOrWhiteSpace(s.Session.User) || s.Session.IsRemoteActive)
             .OrderByDescending(s => s.Session.IsRemoteActive).ThenBy(s => s.Session.User).GroupBy(s => s.Session.User);
         if (!rows.Any()) { sessionRows.Children.Add(Label("Remote.Empty")); return; }

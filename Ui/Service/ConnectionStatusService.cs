@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -26,7 +27,10 @@ public sealed class ConnectionStatusService : IDisposable
     // Set when a periodic tick was skipped because the main window was hidden or minimized.
     private volatile bool _stale;
     private readonly Dictionary<string, Task<XRemote.Control.ControlStatus?>> _remoteRequests = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, DateTimeOffset> _informationRetryAfter = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _informationRetryAfter = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, bool> _endpointReachable = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, bool> _managementReachable = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, byte> _informationOutageLogged = new(StringComparer.OrdinalIgnoreCase);
 
     public ConnectionStatusService(GlobalData data) => _data = data;
 
@@ -37,7 +41,7 @@ public sealed class ConnectionStatusService : IDisposable
         _data.OnReloadAll += RequestInformationRefresh;
         Execute.OnUIThread(() => { if (Application.Current != null) Application.Current.Activated += OnApplicationActivated; });
         _timer = new Timer(_ => _ = RunPeriodicAsync(RequestRefresh), null, TimeSpan.Zero, TimeSpan.FromSeconds(30));
-        _informationTimer = new Timer(_ => _ = RunPeriodicAsync(RequestInformationRefresh), null, TimeSpan.Zero, TimeSpan.FromMinutes(1));
+        _informationTimer = new Timer(_ => _ = RunPeriodicAsync(RequestInformationRefresh), null, TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(1));
     }
 
     // Status is only displayed in the main window; while it is hidden to the tray or minimized, skip the
@@ -84,14 +88,21 @@ public sealed class ConnectionStatusService : IDisposable
     private async Task CompleteRemoteStatusAsync(string address, TaskCompletionSource<XRemote.Control.ControlStatus?> completion)
     {
         XRemote.Control.ControlStatus? status = null;
+        var paired = false;
         try
         {
-            if (DeviceControlClient.Find(address) != null)
-                status = await DeviceControlClient.Status(address, _stop.Token).ConfigureAwait(false);
+            paired = DeviceControlClient.Find(address) != null;
+            if (paired)
+                status = await DeviceControlClient.Status(address, false, _stop.Token).ConfigureAwait(false);
         }
         catch { /* An unavailable management service means unknown usage, never idle. */ }
         finally
         {
+            if (paired)
+            {
+                _managementReachable[address] = status != null;
+                if (status != null) _informationRetryAfter.TryRemove(address, out _);
+            }
             lock (_remoteRequests) _remoteRequests.Remove(address);
             completion.TrySetResult(status);
         }
@@ -125,19 +136,29 @@ public sealed class ConnectionStatusService : IDisposable
             foreach (var address in addresses)
             {
                 if (_stop.IsCancellationRequested) return;
+                if (_managementReachable.TryGetValue(address, out var mgmtUp))
+                {
+                    if (!mgmtUp) continue;
+                }
+                else if (_endpointReachable.TryGetValue(address, out var endpointUp) && !endpointUp)
+                {
+                    continue;
+                }
                 if (_informationRetryAfter.TryGetValue(address, out var retry) && DateTimeOffset.UtcNow < retry) continue;
                 try
                 {
                     if (DeviceControlClient.Find(address) == null) continue;
                     await DeviceInformationCache.Read(address, false, false, _stop.Token).ConfigureAwait(false);
                     await DeviceInformationCache.Read(address, true, false, _stop.Token).ConfigureAwait(false);
-                    _informationRetryAfter.Remove(address);
+                    _informationRetryAfter.TryRemove(address, out _);
+                    _informationOutageLogged.TryRemove(address, out _);
                 }
                 catch (OperationCanceledException) when (_stop.IsCancellationRequested) { return; }
                 catch (Exception ex)
                 {
                     _informationRetryAfter[address] = DateTimeOffset.UtcNow.AddMinutes(5);
-                    SimpleLogHelper.Warning("Device information refresh deferred: " + ex.Message);
+                    if (_informationOutageLogged.TryAdd(address, 0))
+                        SimpleLogHelper.Warning($"Device information refresh deferred ({address}): {ex.Message}");
                 }
             }
         }
@@ -145,13 +166,13 @@ public sealed class ConnectionStatusService : IDisposable
         finally { Interlocked.Exchange(ref _refreshingInformation, 0); }
     }
 
-    internal static async Task<bool> ProbeAsync(string address, int port, CancellationToken cancellationToken)
+    internal static async Task<bool?> ProbeAsync(string address, int port, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(3));
         var result = await TcpHelper.TestConnectionAsync(address, port, timeout.Token, 3500).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        return result == true;
+        return result;
     }
 
     private sealed record EndpointRow(ProtocolBaseViewModel Row, ProtocolBaseWithAddressPort Endpoint, string Address, string PortText)
@@ -221,6 +242,7 @@ public sealed class ConnectionStatusService : IDisposable
         var rows = await SnapshotEndpointsAsync().ConfigureAwait(false);
         using var slots = new SemaphoreSlim(4);
         var probes = new EndpointProbeBatch(ProbeAsync, token);
+        var reached = new ConcurrentDictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
 
         async Task UpdateEndpointAsync(EndpointRow entry)
         {
@@ -237,18 +259,30 @@ public sealed class ConnectionStatusService : IDisposable
             await slots.WaitAsync(token).ConfigureAwait(false);
             try
             {
-                var (online, latency, observedAt) = await probes.GetAsync(entry.Address, entry.Port).ConfigureAwait(false);
-                var hintKey = online ? "Shell.ReachableHint" : "Shell.UnreachableHint";
+                var (reachable, latency, observedAt) = await probes.GetAsync(entry.Address, entry.Port).ConfigureAwait(false);
+                reached.AddOrUpdate(entry.Address, reachable == true, (_, any) => any || reachable == true);
+                var hintKey = reachable switch
+                {
+                    true => "Shell.ReachableHint",
+                    false => "Shell.UnreachableHint",
+                    null => "Shell.PortProbeTimeoutHint"
+                };
                 await Execute.OnUIThreadAsync(() =>
                 {
                     if (IsCurrent(entry))
-                        entry.Row.SetConnectionStatus(online, hintKey, entry.Address, entry.Port, latency, observedAt);
+                        entry.Row.SetConnectionStatus(reachable == true, hintKey, entry.Address, entry.Port,
+                            latency, observedAt, entry.Endpoint.ProtocolDisplayName);
                 });
             }
             finally { slots.Release(); }
         }
 
         await Task.WhenAll(rows.Select(UpdateEndpointAsync)).ConfigureAwait(false);
+        foreach (var pair in reached)
+        {
+            _endpointReachable[pair.Key] = pair.Value;
+            if (pair.Value) _informationRetryAfter.TryRemove(pair.Key, out _);
+        }
     }
 
     private async Task RefreshManagementAsync()

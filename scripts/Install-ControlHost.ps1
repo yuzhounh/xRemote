@@ -12,9 +12,8 @@ $source=(Resolve-Path -LiteralPath $PackageDirectory).Path
 if(!(Test-Path -LiteralPath (Join-Path $source 'xRemote.ControlHost.exe'))){throw 'ControlHost package missing'}
 if(!(Get-NetIPAddress -IPAddress $Address -ErrorAction SilentlyContinue)){throw 'Selected EasyTier address is not assigned to this computer'}
 Get-Service AIComputeEasyTier -ErrorAction Stop | Out-Null
-if(!$InstallRoot){
-    $InstallRoot=if($Address -eq '10.126.126.2'){'D:\Archives\20261015 1Remote\control-private\service'}else{'D:\WangJing\xRemote'}
-}
+# New installs use the five-PC layout. An existing service is never moved or overwritten.
+if(!$InstallRoot){ $InstallRoot='C:\ProgramData\xRemote' }
 $InstallRoot=[IO.Path]::GetFullPath($InstallRoot)
 $target=Join-Path $InstallRoot 'code\control-host'
 $configuration=Join-Path $InstallRoot 'data\control'

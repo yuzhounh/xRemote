@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using MessageBox = _1RM.Utils.ThemedMessageBox;
 using System.Windows;
@@ -64,9 +64,15 @@ public sealed class RemoteSessionsWindow : Window
         if (busy) return; busy = true; refresh.IsEnabled = false; sessions.Children.Clear(); UiText.Bind(message, TextBlock.TextProperty, "Remote.Querying");
         try
         {
-            var state = await DeviceControlClient.Status(address);
-            UiText.BindComputed(message, TextBlock.TextProperty, () => UiText.Get("Remote.Summary", state.Machine,
-                state.ObservedAt.ToLocalTime().ToString("HH:mm:ss"), DisplayStatusText(state.DisplayStatus)));
+            var state = await DeviceControlClient.Status(address, includeTickets: false);
+            UiText.BindComputed(message, TextBlock.TextProperty, () =>
+            {
+                var text = UiText.Get("Remote.Summary", state.Machine, state.ObservedAt.ToLocalTime().ToString("HH:mm:ss"), DisplayStatusText(state.DisplayStatus));
+                if (!string.IsNullOrWhiteSpace(state.ServiceVersion)) text += "\n" + UiText.Get("Remote.ServiceVersion", state.ServiceVersion);
+                if (DeviceControlClient.CertificateWarning(state.CertificateNotAfter) is { } warning)
+                    text += "\n" + warning;
+                return text;
+            });
             if (!state.Sessions.Any())
             {
                 var empty = new TextBlock(); UiText.Bind(empty, TextBlock.TextProperty, "Remote.Empty"); sessions.Children.Add(empty);
@@ -82,7 +88,7 @@ public sealed class RemoteSessionsWindow : Window
                 var origin = new TextBlock { TextWrapping = TextWrapping.Wrap };
                 UiText.BindComputed(origin, TextBlock.TextProperty, () => UiText.Get("Remote.Origin", string.IsNullOrEmpty(s.Client) ? UiText.Get("Remote.LocalUnknown") : s.Client, s.Id));
                 item.Children.Add(origin);
-                if (s.IsRemoteActive && row.Ticket != null)
+                if (s.IsRemoteActive)
                 {
                     var stop = new Button { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0) };
                     UiText.Bind(stop, ContentControl.ContentProperty, "Remote.Disconnect");
@@ -90,7 +96,14 @@ public sealed class RemoteSessionsWindow : Window
                     {
                         if (busy || MessageBox.Show(this, UiText.Get("Remote.ConfirmDisconnect", s.Client, s.User), UiText.Get("Remote.Disconnect"), MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
                         busy = true; stop.IsEnabled = false;
-                        try { await DeviceControlClient.Disconnect(address, row); }
+                        try
+                        {
+                            var fresh = await DeviceControlClient.Status(address, includeTickets: true);
+                            var target = MatchDisconnectTarget(fresh, s)
+                                ?? throw new InvalidOperationException(UiText.Get("Remote.SessionChanged"));
+                            await DeviceControlClient.Disconnect(address, target);
+                        }
+                        catch (InvalidOperationException ex) { MessageBox.Show(this, ex.Message, "xRemote"); }
                         catch (Exception) { MessageBox.Show(this, UiText.Get("Remote.DisconnectFailed"), "xRemote"); }
                         finally { busy = false; await Reload(); }
                     };
@@ -99,15 +112,23 @@ public sealed class RemoteSessionsWindow : Window
                 sessions.Children.Add(item);
             }
         }
+        catch (InvalidOperationException ex) { message.Text = ex.Message; }
         catch (Exception) { UiText.Bind(message, TextBlock.TextProperty, "Remote.Unknown"); }
         finally { busy = false; refresh.IsEnabled = true; }
     }
 
+    internal static SessionView? MatchDisconnectTarget(ControlStatus status, RemoteSession selected) =>
+        status.Sessions.FirstOrDefault(candidate =>
+            candidate.Session.Id == selected.Id
+            && candidate.Session.IsRemoteActive
+            && string.Equals(candidate.Session.Identity, selected.Identity, StringComparison.Ordinal)
+            && !string.IsNullOrEmpty(candidate.Ticket));
+
     internal static string DisplayStatusText(string status) => UiText.Get(status switch
     {
-        "System lock screen" => "Remote.DisplayLocked",
-        "Display-off unavailable; keeping Windows lock screen" => "Remote.DisplayUnavailable",
-        "Display-off requested; a local key press wakes the Windows sign-in screen" => "Remote.DisplayBlanked",
+        DisplayStatuses.Locked or "System lock screen" => "Remote.DisplayLocked",
+        DisplayStatuses.BlankUnavailable or "Display-off unavailable; keeping Windows lock screen" => "Remote.DisplayUnavailable",
+        DisplayStatuses.Blanked or "Display-off requested; a local key press wakes the Windows sign-in screen" => "Remote.DisplayBlanked",
         _ => status
     });
 }

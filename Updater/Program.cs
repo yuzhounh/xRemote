@@ -15,10 +15,21 @@ internal static class Program
         string? state = null;
         UpdateRequest? request = null;
         string? requestFile = null;
+        string? localManifest = null;
+        bool local = false;
         try
         {
-            if (args.Length >= 4 && args[0] == "--resume")
+            if (args.Length == 3 && args[0] == "--install-local")
+            {
+                local = true;
+                localManifest = Path.GetFullPath(args[2]);
+                request = new UpdateRequest { Target = args[1] };
+            }
+            else if (args.Length >= 4 && (args[0] == "--resume" || args[0] == "--resume-local"))
+            {
+                local = args[0] == "--resume-local";
                 request = new UpdateRequest { Target = args[1], ParentPid = int.Parse(args[2]), ParentStarted = long.Parse(args[3]), Restart = true, Arguments = args.Skip(4).ToArray() };
+            }
             else if (args.Length == 1)
             {
                 requestFile = args[0];
@@ -26,25 +37,46 @@ internal static class Program
             }
             else return 2;
             var target = UpdateCore.Canonical(request.Target);
-            state = UpdateCore.StateDirectory(target);
+            var regularState = UpdateCore.StateDirectory(target);
+            var localState = UpdateCore.LocalStateDirectory(target);
+            state = local ? localState : regularState;
             if (requestFile != null && !UpdateCore.Canonical(Path.GetDirectoryName(Path.GetFullPath(requestFile))!).Equals(state, StringComparison.OrdinalIgnoreCase)) return 2;
-            UpdateCore.RejectLinks(state, state);
+            UpdateCore.RejectLinks(local ? target : state, state);
+            if (request.ParentPid > 0)
+            {
+                try
+                {
+                    using var parent = Process.GetProcessById(request.ParentPid);
+                    if (parent.StartTime.ToUniversalTime().Ticks == request.ParentStarted && !parent.WaitForExit(120000)) return 3;
+                }
+                catch (ArgumentException) { } // Parent has already exited.
+            }
+            UpdateCore.RejectLinks(regularState, regularState);
+            Directory.CreateDirectory(regularState);
+            using var gate = AcquireGate(Path.Combine(regularState, "apply.lock"));
+            Directory.CreateDirectory(state);
+            using var localGate = local ? AcquireGate(Path.Combine(state, "apply.lock")) : null;
+            if (HasRunningApplication(target)) return 3; // Never close or kill a running application.
             try
             {
-                using var parent = Process.GetProcessById(request.ParentPid);
-                if (parent.StartTime.ToUniversalTime().Ticks == request.ParentStarted && !parent.WaitForExit(120000)) return 3;
+                if (localManifest != null)
+                {
+                    if (File.Exists(Path.Combine(regularState, "pending.json")) || File.Exists(Path.Combine(regularState, "transaction.json")))
+                        throw new IOException("An automatic update is already pending");
+                    UpdateCore.ApplyLocal(target, localManifest, installerPath:
+                        Environment.ProcessPath ?? throw new IOException("Cannot identify the running update helper"));
+                }
+                else if (local) UpdateCore.Recover(target, state);
+                else
+                {
+                    if (File.Exists(Path.Combine(localState, "transaction.json"))) return 3;
+                    UpdateCore.Apply(target, state);
+                }
+                if (request.Restart) StartApplication(request);
+                if (requestFile != null) File.Delete(requestFile);
+                return 0;
             }
-            catch (ArgumentException) { } // Parent has already exited.
-            using var gate = AcquireGate(Path.Combine(state, "apply.lock"));
-            if (HasRunningApplication(target)) return 3; // Never close or kill a running application.
-            UpdateCore.Apply(target, state);
-            if (request.Restart) StartApplication(request);
-            if (requestFile != null) File.Delete(requestFile);
-            return 0;
-        }
-        catch (Exception e)
-        {
-            if (state != null)
+            catch (Exception e)
             {
                 try
                 {
@@ -58,9 +90,10 @@ internal static class Program
                     }
                 }
                 catch { }
+                return 1;
             }
-            return 1;
         }
+        catch { return 1; }
     }
 
     private static FileStream AcquireGate(string path)
